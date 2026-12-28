@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CorpCRM.Web/CorpCRM.Web.csproj" />
+    <Project Path="src/CorpERP.Web/CorpERP.Web.csproj" />
+    <Project Path="src/CorpHelpdesk.Web/CorpHelpdesk.Web.csproj" />
+    <Project Path="src/CorpRH.Web/CorpRH.Web.csproj" />
+    <Project Path="src/CorpSec.Shared/CorpSec.Shared.csproj" />
+    <Project Path="src/CorpSOC.Web/CorpSOC.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CorpSec.Tests/CorpSec.Tests.csproj" />
+  </Folder>
+</Solution>
