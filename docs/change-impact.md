@@ -5,7 +5,7 @@ Cada mudança proposta é classificada antes da execução. **Nada com aprovaç�
 | ID | Mudança | Host | Afeta existente? | Risco | Reversível | Aprovação | Status |
 |---|---|---|---|---|---|---|---|
 | CHG-000 | Executar diagnóstico somente leitura | DC01, CORP1 | Não (só grava em `C:\CorpSec\diag`) | Nenhum | Sim (apagar pasta) | Não necessária | ⏳ aguardando operador |
-| CHG-001 | Criar VM **APP01** (Windows Server, membro do domínio) para IIS + SQL Express | Hypervisor | Adiciona 1 objeto computador no AD | Baixo | Sim | **Necessária** (infraestrutura) | ⏳ |
+| CHG-001 | Criar VM **APP01** (Windows Server, membro do domínio) para IIS + SQL Express | Hypervisor | Adiciona 1 objeto computador no AD (container padrão `Computers`) | Baixo | Sim (remover do domínio + apagar objeto) | **Aprovada pelo operador em 2026-12-28** | 🟡 VM em criação — `scripts/Prepare-APP01.ps1` |
 | CHG-002 | Criar VM **SOC01** (Linux) para Wazuh | Hypervisor | Não | Baixo (consumo de RAM do host) | Sim | **Necessária** (infraestrutura) | ⏳ |
 | CHG-003 | Criar **nova OU** `CorpSecLab` para contas de serviço e APP01 | DC01 / AD | Não altera OUs existentes | Baixo | Sim | **Necessária** (AD) | ⏳ |
 | CHG-004 | Criar **gMSAs** por aplicação (ex.: `gmsa-corperp$`) — sem privilégios de domínio | DC01 / AD | Requer KDS Root Key (uma vez por floresta) | Baixo | Parcial (a KDS key não é removida) | **Necessária** (AD) | ⏳ |
