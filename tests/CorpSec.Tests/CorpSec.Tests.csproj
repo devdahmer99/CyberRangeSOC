@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\CorpSec.Shared\CorpSec.Shared.csproj" />
+    <ProjectReference Include="..\..\src\CorpSOC.Web\CorpSOC.Web.csproj" />
   </ItemGroup>
 
 </Project>
