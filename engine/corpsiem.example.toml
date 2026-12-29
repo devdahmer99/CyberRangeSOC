@@ -1,0 +1,23 @@
+# Configuracao de exemplo do CorpSIEM Engine (Rust)
+# Copie para corpsiem.toml e ajuste conforme o host (Linux/Kali ou APP01 Windows).
+
+bind = "0.0.0.0:9201"
+data_dir = "./data"
+rules_dir = "./rules"
+commit_interval_ms = 1000
+retention_days = 30
+# api_key = "troque-por-uma-chave-do-lab"
+
+# Exemplos opcionais de leitura direta de arquivos locais (tailer com checkpoint):
+#
+# [[tail]]
+# path = "/var/ossec/logs/alerts/alerts.json"
+# source = "wazuh"
+# read_from_beginning = true
+#
+# [[tail]]
+# path = 'C:\Windows\System32\LogFiles\Firewall\pfirewall.log'
+# source = "pfirewall"
+# host = "APP01"
+# tz_offset_minutes = -180
+# read_from_beginning = true

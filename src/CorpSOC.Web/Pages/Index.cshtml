@@ -1,124 +1,271 @@
 @page
 @model IndexModel
 @{
-    ViewData["Title"] = "Firewall Dashboard";
+    ViewData["Title"] = "CorpSIEM Console";
 }
 
 <section id="statusBanner" class="banner banner-info hidden"></section>
 
-<section class="kpi-grid">
-    <div class="card kpi">
-        <div class="kpi-label">Total de Eventos</div>
-        <div id="kpiTotal" class="kpi-value">0</div>
-        <div class="kpi-sub">Janela carregada</div>
-    </div>
-    <div class="card kpi kpi-drop">
-        <div class="kpi-label">Bloqueados (DROP)</div>
-        <div id="kpiDrop" class="kpi-value">0</div>
-        <div id="kpiDropRate" class="kpi-sub">0% do tráfego</div>
-    </div>
-    <div class="card kpi kpi-allow">
-        <div class="kpi-label">Permitidos (ALLOW)</div>
-        <div id="kpiAllow" class="kpi-value">0</div>
-        <div class="kpi-sub">Conexões liberadas</div>
-    </div>
-    <div class="card kpi">
-        <div class="kpi-label">IPs de Origem Únicos</div>
-        <div id="kpiSrcIps" class="kpi-value">0</div>
-        <div id="kpiDstPorts" class="kpi-sub">0 portas destino</div>
-    </div>
-    <div class="card kpi kpi-alert">
-        <div class="kpi-label">Alertas Ativos</div>
-        <div id="kpiAlerts" class="kpi-value">0</div>
-        <div class="kpi-sub">MITRE T1046 / T1021</div>
-    </div>
-</section>
+<!-- ==================== ABA 1: SIEM UNIFICADO (RUST TANTIVY) ==================== -->
+<div id="viewSiem" class="tab-view">
+    <section class="search-bar card">
+        <div class="search-row">
+            <input id="siemQuery" class="search-input" type="text"
+                   placeholder='Busca Tantivy/Lucene — ex.: src_ip:192.168.10.1  |  powershell  |  event_code:4625  |  outcome:blocked' />
+            <select id="siemKind">
+                <option value="">Tipo: Eventos + Alertas</option>
+                <option value="event">Somente Eventos</option>
+                <option value="alert">Somente Alertas</option>
+            </select>
+            <select id="siemSource">
+                <option value="">Fonte: Todas</option>
+                <option value="pfirewall">pfirewall (Firewall)</option>
+                <option value="winevent">winevent (AD/Security/Sysmon/PS)</option>
+                <option value="app_audit">app_audit (.NET Apps)</option>
+                <option value="wazuh">wazuh (alerts.json)</option>
+                <option value="corpsiem">corpsiem (Alertas Motor)</option>
+            </select>
+            <input id="siemHost" type="text" placeholder="Host (DC01, APP01...)" style="max-width:170px;" />
+            <select id="siemSeverity">
+                <option value="0">Severidade: 0+</option>
+                <option value="4">Média+ (4+)</option>
+                <option value="7">Alta+ (7+)</option>
+                <option value="10">Crítica (10+)</option>
+            </select>
+            <button id="btnSiemSearch" class="btn btn-primary" type="button">Buscar</button>
+            <button id="btnSiemClear" class="btn btn-ghost" type="button">Limpar</button>
+        </div>
+    </section>
 
-<section class="card panel">
-    <div class="panel-header">
-        <h2>Alertas de Detecção</h2>
-        <span class="panel-hint">Heurísticas locais sobre o pfirewall.log</span>
-    </div>
-    <div id="alertsList" class="alerts-list">
-        <div class="empty">Nenhum alerta detectado na janela atual.</div>
-    </div>
-</section>
+    <section class="kpi-grid">
+        <div class="card kpi">
+            <div class="kpi-label">Eventos na Janela</div>
+            <div id="sKpiEvents" class="kpi-value">0</div>
+            <div id="sKpiDocs" class="kpi-sub">0 docs indexados no Tantivy</div>
+        </div>
+        <div class="card kpi kpi-alert">
+            <div class="kpi-label">Alertas Disparados</div>
+            <div id="sKpiAlerts" class="kpi-value">0</div>
+            <div id="sKpiRules" class="kpi-sub">0 regras ativas</div>
+        </div>
+        <div class="card kpi kpi-allow">
+            <div class="kpi-label">Hosts Monitorados</div>
+            <div id="sKpiHosts" class="kpi-value">0</div>
+            <div id="sKpiSources" class="kpi-sub">0 fontes</div>
+        </div>
+        <div class="card kpi kpi-drop">
+            <div class="kpi-label">Bloqueios / Falhas</div>
+            <div id="sKpiBad" class="kpi-value">0</div>
+            <div class="kpi-sub">blocked + failure + denied</div>
+        </div>
+        <div class="card kpi">
+            <div class="kpi-label">Latência do Motor Rust</div>
+            <div id="sKpiLatency" class="kpi-value">—</div>
+            <div id="sKpiUptime" class="kpi-sub">Tantivy Mmap Index</div>
+        </div>
+    </section>
 
-<section class="charts-grid">
-    <div class="card panel">
+    <section class="card panel">
         <div class="panel-header">
-            <h2>Linha do Tempo (por minuto)</h2>
-            <div class="legend">
-                <span><i class="swatch swatch-drop"></i>DROP</span>
-                <span><i class="swatch swatch-allow"></i>ALLOW</span>
+            <h2>Fila de Alertas de Detecção (Streaming Engine)</h2>
+            <span id="sAlertsHint" class="panel-hint">0 alertas</span>
+        </div>
+        <div id="siemAlertsList" class="alerts-list">
+            <div class="empty">Nenhum alerta disparado na janela selecionada.</div>
+        </div>
+    </section>
+
+    <section class="charts-grid">
+        <div class="card panel">
+            <div class="panel-header">
+                <h2>Volume Temporal <span id="sIntervalHint" class="panel-hint"></span></h2>
+                <div class="legend">
+                    <span><i class="swatch swatch-accent"></i>Eventos</span>
+                    <span><i class="swatch swatch-drop"></i>Alertas</span>
+                </div>
             </div>
+            <div id="siemTimeline" class="timeline-chart"></div>
         </div>
-        <div id="timelineChart" class="timeline-chart"></div>
-    </div>
 
-    <div class="card panel">
+        <div class="card panel">
+            <div class="panel-header">
+                <h2>MITRE ATT&amp;CK &amp; Regras</h2>
+                <span class="panel-hint">Clique para filtrar</span>
+            </div>
+            <div id="siemMitre" class="rank-list"></div>
+        </div>
+
+        <div class="card panel">
+            <div class="panel-header">
+                <h2>Hosts &amp; Top Origens</h2>
+                <span class="panel-hint">Clique para filtrar</span>
+            </div>
+            <div id="siemTopEntities" class="rank-list"></div>
+        </div>
+    </section>
+
+    <section class="card panel">
         <div class="panel-header">
-            <h2>Top IPs de Origem</h2>
-            <span class="panel-hint">Clique para filtrar</span>
+            <h2>Explorador de Eventos Normalizados</h2>
+            <span id="siemEventsHint" class="panel-hint">0 resultados</span>
         </div>
-        <div id="topIps" class="rank-list"></div>
-    </div>
+        <div class="table-wrap">
+            <table class="events-table">
+                <thead>
+                    <tr>
+                        <th>Horário</th>
+                        <th>Sev</th>
+                        <th>Fonte</th>
+                        <th>Host</th>
+                        <th>Categoria / Ação</th>
+                        <th>Origem / Usuário</th>
+                        <th>Mensagem</th>
+                    </tr>
+                </thead>
+                <tbody id="siemEventsBody">
+                    <tr><td colspan="7" class="empty">Consultando CorpSIEM Engine...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
 
-    <div class="card panel">
+<!-- ==================== ABA 2: REGRAS YAML DE DETECCAO ==================== -->
+<div id="viewRules" class="tab-view hidden">
+    <section class="card panel">
         <div class="panel-header">
-            <h2>Top Portas de Destino</h2>
-            <span class="panel-hint">Clique para filtrar</span>
+            <h2>Catálogo de Regras Ativas no Motor Rust (`engine/rules/*.yml`)</h2>
+            <span id="rulesCountHint" class="panel-hint">0 regras</span>
         </div>
-        <div id="topPorts" class="rank-list"></div>
-    </div>
-</section>
+        <div id="rulesGrid" class="rules-grid">
+            <div class="empty">Carregando regras...</div>
+        </div>
+    </section>
+</div>
 
-<section class="card panel">
-    <div class="panel-header">
-        <h2>Eventos Recentes do Firewall</h2>
-        <span id="eventCountHint" class="panel-hint">0 exibidos</span>
-    </div>
+<!-- ==================== ABA 3: LEITOR DIRETO DO PFIREWALL.LOG ==================== -->
+<div id="viewFirewall" class="tab-view hidden">
+    <section class="card panel" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <div>
+            <strong>Modo Local Direto (`pfirewall.log`)</strong>
+            <div class="panel-hint">Lê diretamente o arquivo local do Windows Firewall no APP01 sem precisar do motor Rust.</div>
+        </div>
+        <div style="display:flex;gap:8px;">
+            <button id="btnToggleSim" class="btn btn-ghost" type="button">Demo Local: OFF</button>
+            <button id="btnExport" class="btn btn-ghost" type="button">Exportar CSV</button>
+        </div>
+    </section>
 
-    <form id="filterForm" class="filters" onsubmit="return false;">
-        <select id="fAction">
-            <option value="">Ação: Todas</option>
-            <option value="DROP">DROP (Bloqueado)</option>
-            <option value="ALLOW">ALLOW (Permitido)</option>
-        </select>
-        <select id="fProtocol">
-            <option value="">Protocolo: Todos</option>
-            <option value="TCP">TCP</option>
-            <option value="UDP">UDP</option>
-            <option value="ICMP">ICMP</option>
-        </select>
-        <select id="fPath">
-            <option value="">Direção: Todas</option>
-            <option value="RECEIVE">RECEIVE (Entrada)</option>
-            <option value="SEND">SEND (Saída)</option>
-        </select>
-        <input id="fSrcIp" type="text" placeholder="IP origem (ex: 192.168.10.1)" />
-        <input id="fDstPort" type="text" placeholder="Porta destino (ex: 3389)" />
-        <input id="fSearch" type="text" placeholder="Busca livre..." />
-        <button id="btnClearFilters" class="btn btn-ghost" type="button">Limpar</button>
-    </form>
+    <section class="kpi-grid">
+        <div class="card kpi">
+            <div class="kpi-label">Total Firewall</div>
+            <div id="kpiTotal" class="kpi-value">0</div>
+            <div class="kpi-sub">Janela carregada</div>
+        </div>
+        <div class="card kpi kpi-drop">
+            <div class="kpi-label">Bloqueados (DROP)</div>
+            <div id="kpiDrop" class="kpi-value">0</div>
+            <div id="kpiDropRate" class="kpi-sub">0% do tráfego</div>
+        </div>
+        <div class="card kpi kpi-allow">
+            <div class="kpi-label">Permitidos (ALLOW)</div>
+            <div id="kpiAllow" class="kpi-value">0</div>
+            <div class="kpi-sub">Conexões liberadas</div>
+        </div>
+        <div class="card kpi">
+            <div class="kpi-label">IPs Únicos</div>
+            <div id="kpiSrcIps" class="kpi-value">0</div>
+            <div id="kpiDstPorts" class="kpi-sub">0 portas destino</div>
+        </div>
+        <div class="card kpi kpi-alert">
+            <div class="kpi-label">Alertas Locais</div>
+            <div id="kpiAlerts" class="kpi-value">0</div>
+            <div class="kpi-sub">MITRE T1046 / T1021</div>
+        </div>
+    </section>
 
-    <div class="table-wrap">
-        <table class="events-table">
-            <thead>
-                <tr>
-                    <th>Horário</th>
-                    <th>Ação</th>
-                    <th>Proto</th>
-                    <th>Origem</th>
-                    <th>Destino</th>
-                    <th>Flags</th>
-                    <th>Tam.</th>
-                    <th>Direção</th>
-                </tr>
-            </thead>
-            <tbody id="eventsBody">
-                <tr><td colspan="8" class="empty">Carregando eventos...</td></tr>
-            </tbody>
-        </table>
+    <section class="card panel">
+        <div class="panel-header">
+            <h2>Alertas Locais do Firewall</h2>
+        </div>
+        <div id="alertsList" class="alerts-list"></div>
+    </section>
+
+    <section class="charts-grid">
+        <div class="card panel">
+            <div class="panel-header">
+                <h2>Linha do Tempo Firewall</h2>
+                <div class="legend">
+                    <span><i class="swatch swatch-drop"></i>DROP</span>
+                    <span><i class="swatch swatch-allow"></i>ALLOW</span>
+                </div>
+            </div>
+            <div id="timelineChart" class="timeline-chart"></div>
+        </div>
+        <div class="card panel">
+            <div class="panel-header"><h2>Top IPs de Origem</h2></div>
+            <div id="topIps" class="rank-list"></div>
+        </div>
+        <div class="card panel">
+            <div class="panel-header"><h2>Top Portas de Destino</h2></div>
+            <div id="topPorts" class="rank-list"></div>
+        </div>
+    </section>
+
+    <section class="card panel">
+        <div class="panel-header">
+            <h2>Eventos do pfirewall.log</h2>
+            <span id="eventCountHint" class="panel-hint">0 exibidos</span>
+        </div>
+        <form id="filterForm" class="filters" onsubmit="return false;">
+            <select id="fAction">
+                <option value="">Ação: Todas</option>
+                <option value="DROP">DROP</option>
+                <option value="ALLOW">ALLOW</option>
+            </select>
+            <select id="fProtocol">
+                <option value="">Protocolo: Todos</option>
+                <option value="TCP">TCP</option>
+                <option value="UDP">UDP</option>
+                <option value="ICMP">ICMP</option>
+            </select>
+            <select id="fPath">
+                <option value="">Direção: Todas</option>
+                <option value="RECEIVE">RECEIVE</option>
+                <option value="SEND">SEND</option>
+            </select>
+            <input id="fSrcIp" type="text" placeholder="IP origem" />
+            <input id="fDstPort" type="text" placeholder="Porta destino" />
+            <input id="fSearch" type="text" placeholder="Busca livre..." />
+            <button id="btnClearFilters" class="btn btn-ghost" type="button">Limpar</button>
+        </form>
+        <div class="table-wrap">
+            <table class="events-table">
+                <thead>
+                    <tr>
+                        <th>Horário</th>
+                        <th>Ação</th>
+                        <th>Proto</th>
+                        <th>Origem</th>
+                        <th>Destino</th>
+                        <th>Flags</th>
+                        <th>Tam.</th>
+                        <th>Direção</th>
+                    </tr>
+                </thead>
+                <tbody id="eventsBody"></tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<!-- Drawer / Modal de inspecao de evento JSON -->
+<div id="eventModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+        <div class="panel-header">
+            <h2 id="modalTitle">Detalhes do Evento</h2>
+            <button id="btnCloseModal" class="btn btn-ghost" type="button">Fechar</button>
+        </div>
+        <pre id="modalJson" class="json-pre"></pre>
     </div>
-</section>
+</div>

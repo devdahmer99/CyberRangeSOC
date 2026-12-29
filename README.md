@@ -1,58 +1,54 @@
-# CorpSec Cyber Range
+# CorpSec Cyber Range & CorpSIEM
 
-Laboratório corporativo **isolado e offline** para treinar Red Team, Blue Team, Pentest, SOC e Detection Engineering sobre um Active Directory Windows **já existente**.
+Laboratório corporativo **isolado e offline** para treinar Red Team, Blue Team, Pentest, SOC e Detection Engineering sobre um Active Directory Windows **já existente**, acompanhado do **CorpSIEM** — um SIEM híbrido ultraleve com motor de indexação/detecção em **Rust (`Tantivy` + `Axum`)** e console web em **ASP.NET Core 10**.
 
-> ⚠️ **Somente para treinamento.** As variantes *Training* das aplicações contêm vulnerabilidades intencionais. Rode-as apenas na rede host-only do laboratório, nunca com adaptador NAT/Bridge e nunca expostas à internet. Todos os dados são fictícios.
+> ⚠️ **Somente para treinamento.** As variantes *Training* das aplicações contêm vulnerabilidades intencionais. Rode-as apenas na rede host-only do laboratório (`vboxnet0`), nunca com adaptador NAT/Bridge e nunca expostas à internet. Todos os dados são fictícios.
 
-## Status por fase
+---
 
-| Fase | Status | Entregáveis |
-|---|---|---|
-| 0 — Diagnóstico | 🟡 Script pronto; **aguardando execução no DC01/CORP1** | `scripts/Diagnose-CorpSecCyberRange.ps1`, `docs/initial-inventory.md`, `docs/current-state.md`, `docs/change-impact.md` |
-| 1 — Arquitetura | 🟡 Proposta; **aguardando decisão de hospedagem** | `docs/architecture.md` |
-| 2 — Preparação | 🟢 Solução .NET 10 criada e compilando; núcleo compartilhado testado | `CorpSec.slnx`, `src/`, `tests/` |
-| 3 — Aplicações | ⏳ | CorpERP, CorpRH, CorpCRM, CorpHelpdesk |
-| 4 — Deploy | ⏸️ Bloqueado (host não aprovado) | — |
-| 5 — Integração AD | ⏸️ Bloqueado (inventário de grupos + matriz de acesso) | — |
-| 6 — SOC | ⏳ | CorpSOC, Wazuh |
-| 7 — Cenários | ⏳ | `scenarios/`, `detections/` |
-| 8 — Testes | 🟡 Testes unitários do núcleo | — |
-| 9 — Documentação final | ⏳ | — |
+## Destaques Implementados
 
-## Arquitetura (proposta)
+- **CorpSIEM Engine (`engine/`, Rust):** substitui o pesado OpenSearch/JVM (~2–4 GB de RAM) por um binário nativo em Rust usando **Tantivy** (`mmap`), consumindo apenas dezenas de MB de RAM com busca full-text em milissegundos, agregações temporais e **14 regras YAML estilo Sigma** avaliadas em streaming (mapeadas ao **MITRE ATT&CK**).
+- **CorpSOC Console (`src/CorpSOC.Web/`, .NET 10):** interface web escura 100% offline com busca Lucene/Tantivy, fila de alertas com resposta recomendada, ranking MITRE ATT&CK, catálogo de regras YAML, inspetor de eventos JSON e modo de leitura local direta do `pfirewall.log`.
+- **Shipper Windows (`scripts/Start-CorpSiemShipper.ps1`):** agente leve em PowerShell 5.1 nativo com checkpoints para enviar `Security`, `PowerShell/Operational`, `Sysmon/Operational`, `pfirewall.log` e trilhas JSONL das aplicações `.NET` a partir do `DC01`, `APP01` e `CORP1`.
+- **Automação de Infra & Hardening (`scripts/`):**
+  - `Diagnose-CorpSecCyberRange.ps1` — inventário somente leitura (Fase 0).
+  - `Prepare-APP01.ps1` — preparação e ingresso seguro do `APP01` no domínio.
+  - `Set-CorpSecFirewall.ps1` — hardening realista do Windows Defender Firewall no `APP01` com backup, logging (`pfirewall.log` + evento `5152`) e rollback.
 
-DC01 (existente) mantém apenas identidade/DNS/arquivos. Um novo **APP01** (membro do domínio) hospeda IIS + SQL Express + apps; um **SOC01** Linux opcional roda Wazuh. Detalhes e alternativas em [docs/architecture.md](docs/architecture.md).
+---
 
-## Pré-requisitos
+## Quickstart — Rodando o CorpSIEM no seu Linux (`operations`)
 
-- Host com VirtualBox e rede host-only (`vboxnet0`) com o **DHCP do VirtualBox desabilitado**.
-- DC01 e estação de domínio funcionando.
-- Para build: .NET SDK 10.
-- Para o deploy (offline, via ISO): Hosting Bundle ASP.NET Core 10, SQL Server Express, Sysmon, agente Wazuh.
-
-## Primeiro passo (operador)
-
-```powershell
-# No DC01 e depois na estação, PowerShell como Administrador:
-powershell -ExecutionPolicy Bypass -File .\scripts\Diagnose-CorpSecCyberRange.ps1
-```
-
-Devolva a pasta/zip gerado em `C:\CorpSec\diag\`. Não contém senhas, hashes nem tokens.
-
-## Build e testes
+Como o seu host Linux já está na rede `vboxnet0` (`192.168.10.1`), você pode rodar o SIEM **direto no host** sem gastar memória de mais uma VM:
 
 ```bash
-dotnet build CorpSec.slnx -c Release
-dotnet test  CorpSec.slnx -c Release
+# Terminal 1 — Motor Rust (Tantivy Indexer + Streaming Detections na porta 9201)
+cd engine
+CORPSIEM_BIND="0.0.0.0:9201" cargo run --release
+
+# Terminal 2 — Console Web .NET 10 (porta 5080)
+CorpSOC__Engine__BaseUrl="http://127.0.0.1:9201" \
+  dotnet run --project src/CorpSOC.Web -c Release --urls "http://127.0.0.1:5080"
 ```
 
-## Segurança do próprio projeto
+Abra **`http://127.0.0.1:5080`** no navegador:
+- Clique em **`+ Injetar Demo`** no topo caso queira validar imediatamente buscas Tantivy e alertas multi-estágio (`[SIMULADO]`), **ou**
+- Rode o shipper nas VMs Windows (`DC01`, `APP01`, `CORP1`) para receber telemetria real:
+  ```powershell
+  powershell -ExecutionPolicy Bypass -File .\scripts\Start-CorpSiemShipper.ps1 -EngineUrl "http://192.168.10.1:9201"
+  ```
 
-- Variante *Training* é **desligada por padrão** e, mesmo ligada, recusa (403) requisições de fora de `192.168.10.0/24`/loopback (`CorpSec.Shared.Training`).
-- Cada app grava auditoria estruturada JSONL para o SOC (`CorpSec.Shared.Auditing`).
-- Nenhuma credencial é versionada; contas de serviço serão gMSAs sem privilégio de domínio.
+Mais detalhes técnicos em [docs/corpsiem-architecture.md](docs/corpsiem-architecture.md) e [docs/architecture.md](docs/architecture.md).
 
-## Limitações atuais
+---
 
-- Nenhum dado do ambiente real foi verificado ainda (ver inventário).
-- O script de diagnóstico passou na análise sintática em PowerShell 7, mas **não pôde ser executado** neste ambiente de build (Linux, sem acesso às VMs).
+## Build e Testes Automatizados
+
+```bash
+# Testes .NET 10 (Core, Firewall Parser, SIEM HTTP Sink & Client)
+dotnet test CorpSec.slnx -c Release
+
+# Testes Rust (Parsers, Tantivy Store, Aggregations, Retention & Sigma YAML Detector)
+cd engine && cargo test --release
+```

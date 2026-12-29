@@ -1,0 +1,73 @@
+# CorpSIEM - Regras de identidade e Active Directory
+id: CSIEM-AUTH-001
+name: Forca bruta contra uma conta
+description: Muitas falhas de logon (4625) para a mesma conta em poucos minutos.
+severity: 9
+mitre: [T1110.001]
+match:
+  source: winevent
+  event_code: 4625
+threshold:
+  group_by: user
+  count: 5
+  window_secs: 300
+response: Verifique a origem das falhas, se a conta foi bloqueada (4740) e se houve logon bem-sucedido (4624) logo depois.
+---
+id: CSIEM-AUTH-002
+name: Password spraying
+description: Um mesmo IP falhou logon em muitas contas distintas (uma senha, varios usuarios).
+severity: 10
+mitre: [T1110.003]
+match:
+  source: winevent
+  event_code: 4625
+threshold:
+  group_by: src_ip
+  distinct: user
+  count: 5
+  window_secs: 600
+response: Bloqueie temporariamente o IP de origem e procure logons bem-sucedidos (4624) das contas atingidas.
+---
+id: CSIEM-AUTH-003
+name: Conta bloqueada
+description: O controlador de dominio bloqueou uma conta por excesso de tentativas (4740).
+severity: 6
+mitre: [T1110]
+match:
+  source: winevent
+  event_code: 4740
+---
+id: CSIEM-AUTH-004
+name: Possivel Kerberoasting (tickets RC4 em massa)
+description: Muitos tickets de servico Kerberos (4769) com cifra RC4 pedidos pela mesma conta.
+severity: 9
+mitre: [T1558.003]
+match:
+  source: winevent
+  event_code: 4769
+  message|contains: "cifra=0x17"
+threshold:
+  group_by: user
+  distinct: message
+  count: 3
+  window_secs: 300
+response: Revise as contas de servico com SPN e prefira AES e senhas longas ou gMSA.
+---
+id: CSIEM-IAM-001
+name: Membro adicionado a grupo de seguranca
+description: Alteracao de membros em grupo de seguranca (4728/4732/4756). Critico quando o grupo e privilegiado.
+severity: 12
+mitre: [T1098]
+match:
+  source: winevent
+  event_code: [4728, 4732, 4756]
+response: Confirme se a mudanca tem chamado aprovado. Grupos como Domain Admins exigem resposta imediata.
+---
+id: CSIEM-IAM-002
+name: Conta de usuario criada
+description: Nova conta criada no dominio ou localmente (4720).
+severity: 8
+mitre: [T1136.002]
+match:
+  source: winevent
+  event_code: 4720

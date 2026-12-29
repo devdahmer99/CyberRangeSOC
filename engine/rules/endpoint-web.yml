@@ -1,0 +1,57 @@
+# CorpSIEM - Regras de endpoint, aplicacoes e integracao Wazuh
+id: CSIEM-EXEC-001
+name: PowerShell com padrao suspeito
+description: Linha de comando ou script block com codificacao, download ou execucao dinamica.
+severity: 9
+mitre: [T1059.001]
+match:
+  source: winevent
+  event_code: [4104, 4688, 1]
+  message|contains: ["-enc ", "-encodedcommand", "frombase64string", "downloadstring", "invoke-expression", "iex(", "-executionpolicy bypass", "net.webclient"]
+response: Recupere o script completo (4104), identifique o processo pai e o usuario e verifique conexoes de rede do mesmo processo.
+---
+id: CSIEM-EXEC-002
+name: Acesso ao processo LSASS
+description: Um processo abriu handle para o lsass.exe (Sysmon 10). Pode indicar tentativa de ler credenciais da memoria.
+severity: 12
+mitre: [T1003.001]
+match:
+  source: winevent
+  action: process_access
+  message|contains: "lsass.exe"
+response: Isole o host, identifique o binario de origem e revise logons recentes neste host.
+---
+id: CSIEM-WEB-001
+name: Rajada de acessos negados em aplicacao
+description: Um mesmo IP recebeu muitas negacoes de autorizacao em uma aplicacao (possivel IDOR/BOLA ou enumeracao).
+severity: 7
+mitre: [T1190]
+match:
+  source: app_audit
+  outcome: denied
+threshold:
+  group_by: src_ip
+  count: 10
+  window_secs: 60
+---
+id: CSIEM-WEB-002
+name: Falhas de login em aplicacao
+description: Muitas falhas de autenticacao na mesma aplicacao a partir do mesmo IP.
+severity: 7
+mitre: [T1110]
+match:
+  source: app_audit
+  action|startswith: auth.login
+  outcome: failure
+threshold:
+  group_by: src_ip
+  count: 8
+  window_secs: 120
+---
+id: CSIEM-WAZUH-001
+name: Alerta de alta severidade do Wazuh
+description: Repassa alertas do Wazuh com nivel 10 ou maior para a fila de alertas do CorpSIEM.
+severity: 10
+match:
+  source: wazuh
+  severity|gte: 10

@@ -3,34 +3,50 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - CorpSOC</title>
+    <title>@ViewData["Title"] - CorpSIEM</title>
     <link rel="stylesheet" href="~/css/soc.css" asp-append-version="true" />
 </head>
 <body>
     <header class="topbar">
         <div class="brand">
-            <span class="brand-dot"></span>
+            <span id="brandDot" class="brand-dot"></span>
             <div>
-                <div class="brand-title">CorpSOC <span class="brand-sub">Firewall Monitor</span></div>
-                <div class="brand-meta">Windows Defender Firewall &middot; Telemetria Defensiva</div>
+                <div class="brand-title">CorpSIEM <span class="brand-sub">Rust Engine + .NET 10 Console</span></div>
+                <div class="brand-meta">Tantivy Search &middot; Streaming Sigma Detections &middot; MITRE ATT&amp;CK</div>
             </div>
         </div>
+
+        <nav class="mode-tabs" role="tablist">
+            <button id="tabSiem" class="tab-btn active" type="button" data-tab="siem">SIEM Unificado (Rust)</button>
+            <button id="tabRules" class="tab-btn" type="button" data-tab="rules">Regras YAML</button>
+            <button id="tabFirewall" class="tab-btn" type="button" data-tab="firewall">Firewall Local (pfirewall.log)</button>
+        </nav>
+
         <div class="topbar-actions">
-            <span id="sourceBadge" class="badge badge-neutral">Carregando...</span>
+            <span id="sourceBadge" class="badge badge-neutral">Conectando...</span>
             <label class="ctrl-inline">
-                <span>Auto-refresh</span>
+                <span>Janela</span>
+                <select id="siemWindow">
+                    <option value="15">15 min</option>
+                    <option value="60">1 hora</option>
+                    <option value="360">6 horas</option>
+                    <option value="1440" selected>24 horas</option>
+                    <option value="10080">7 dias</option>
+                </select>
+            </label>
+            <label class="ctrl-inline">
+                <span>Refresh</span>
                 <select id="refreshInterval">
                     <option value="5000" selected>5s</option>
                     <option value="10000">10s</option>
                     <option value="30000">30s</option>
-                    <option value="0">Desligado</option>
+                    <option value="0">Off</option>
                 </select>
             </label>
-            <button id="btnToggleSim" class="btn btn-ghost" type="button" title="Alternar entre pfirewall.log real e dados de demonstracao">
-                Demo: OFF
+            <button id="btnSeedDemo" class="btn btn-ghost" type="button" title="Injetar eventos rotulados [SIMULADO] no motor Rust para testar buscas e alertas">
+                + Injetar Demo
             </button>
             <button id="btnRefresh" class="btn btn-primary" type="button">Atualizar</button>
-            <button id="btnExport" class="btn btn-ghost" type="button">Exportar CSV</button>
         </div>
     </header>
 
@@ -39,7 +55,7 @@
     </main>
 
     <footer class="footer">
-        <span>CorpSec Cyber Range &middot; CorpSOC (100% offline, sem CDNs externos)</span>
+        <span>CorpSec Cyber Range &middot; CorpSIEM (Tantivy Rust Indexer + ASP.NET Core 10 &middot; 100% offline)</span>
         <span id="lastUpdated">—</span>
     </footer>
 

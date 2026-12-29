@@ -1,0 +1,43 @@
+# CorpSIEM - Regras de rede (Windows Firewall)
+id: CSIEM-NET-001
+name: Varredura de portas bloqueada pelo firewall
+description: Um mesmo IP teve conexoes bloqueadas em muitas portas distintas em pouco tempo.
+severity: 8
+mitre: [T1046]
+match:
+  source: pfirewall
+  action: drop
+threshold:
+  group_by: src_ip
+  distinct: dst_port
+  count: 10
+  window_secs: 60
+response: Identifique o host de origem, confirme se o scan estava autorizado e verifique se alguma porta aberta foi acessada em seguida.
+---
+id: CSIEM-NET-002
+name: Tentativas bloqueadas em servicos administrativos
+description: Conexoes bloqueadas repetidas em RDP, SMB, WinRM, SQL ou SSH vindas do mesmo IP.
+severity: 7
+mitre: [T1021]
+match:
+  source: pfirewall
+  action: drop
+  dst_port: [22, 445, 1433, 3389, 5985, 5986]
+threshold:
+  group_by: src_ip
+  count: 5
+  window_secs: 120
+response: Verifique se o IP de origem e um host administrativo legitimo. Se nao for, investigue o que mais ele acessou.
+---
+id: CSIEM-NET-003
+name: Varredura de rede horizontal (muitos destinos)
+description: Um IP tocou muitos hosts distintos (sweep) em pouco tempo.
+severity: 7
+mitre: [T1018]
+match:
+  source: pfirewall
+threshold:
+  group_by: src_ip
+  distinct: dst_ip
+  count: 5
+  window_secs: 120
