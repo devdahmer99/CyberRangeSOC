@@ -1,17 +1,8 @@
-//! API HTTP REST (Axum) do CorpSIEM Engine.
-//!
-//! Endpoints:
-//! - GET  /health
-//! - POST /api/v1/ingest?source=auto&host=APP01&tz=-180
-//! - GET  /api/v1/search?q=...&kind=event|alert&source=...&host=...&min_severity=...&from=...&to=...&limit=200
-//! - GET  /api/v1/alerts?q=...&host=...&min_severity=...&window_minutes=...&limit=200
-//! - GET  /api/v1/stats?window_minutes=60  (ou from/to ISO-8601)
-//! - GET  /api/v1/rules
-//! - POST /api/v1/rules/reload
+//! API HTTP REST (Axum) do CorpSIEM Engine (SIEM + XDR).
 
 use std::sync::Arc;
 
-use axum::extract::{DefaultBodyLimit, Query, State};
+use axum::extract::{DefaultBodyLimit, Path as AxumPath, Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::IntoResponse;
 use axum::routing::{get, post};
@@ -24,6 +15,10 @@ use tower_http::cors::CorsLayer;
 use crate::index::SearchParams;
 use crate::parsers::{IngestContext, SourceKind};
 use crate::pipeline::Pipeline;
+use crate::xdr::{
+    ActiveResponseRequest, AgentHeartbeat, FimSnapshotRequest, HostInventorySubmission,
+    ScaSubmission,
+};
 
 pub fn router(pipeline: Arc<Pipeline>) -> Router {
     Router::new()
@@ -35,12 +30,27 @@ pub fn router(pipeline: Arc<Pipeline>) -> Router {
         .route("/api/v1/stats", get(stats))
         .route("/api/v1/rules", get(list_rules))
         .route("/api/v1/rules/reload", post(reload_rules))
-        .layer(DefaultBodyLimit::max(16 * 1024 * 1024)) // 16 MB por lote
+        // ---------------- Endpoints XDR (Paridade & Evolucao Wazuh) ----------------
+        .route("/api/v1/agents", get(list_agents))
+        .route("/api/v1/agents/heartbeat", post(agent_heartbeat))
+        .route("/api/v1/fim", get(list_fim).post(submit_fim))
+        .route("/api/v1/sca", get(list_sca).post(submit_sca))
+        .route("/api/v1/inventory", get(list_inventory).post(submit_inventory))
+        .route("/api/v1/vulnerabilities", get(list_vulnerabilities))
+        .route("/api/v1/incidents", get(list_incidents))
+        .route("/api/v1/active-response", get(list_ar).post(create_ar))
+        .route("/api/v1/active-response/{id}/decision", post(decide_ar))
+        .route("/api/v1/active-response/poll/{host}", get(poll_ar))
+        .route("/api/v1/active-response/{id}/complete", post(complete_ar))
+        .layer(DefaultBodyLimit::max(16 * 1024 * 1024))
         .layer(CorsLayer::permissive())
         .with_state(pipeline)
 }
 
-fn check_api_key(pipe: &Pipeline, headers: &HeaderMap) -> Result<(), (StatusCode, Json<serde_json::Value>)> {
+fn check_api_key(
+    pipe: &Pipeline,
+    headers: &HeaderMap,
+) -> Result<(), (StatusCode, Json<serde_json::Value>)> {
     let Some(expected) = pipe.api_key.as_deref() else {
         return Ok(());
     };
@@ -58,6 +68,13 @@ fn check_api_key(pipe: &Pipeline, headers: &HeaderMap) -> Result<(), (StatusCode
 fn internal_err(err: anyhow::Error) -> (StatusCode, Json<serde_json::Value>) {
     (
         StatusCode::INTERNAL_SERVER_ERROR,
+        Json(json!({ "error": err.to_string() })),
+    )
+}
+
+fn bad_req(err: anyhow::Error) -> (StatusCode, Json<serde_json::Value>) {
+    (
+        StatusCode::BAD_REQUEST,
         Json(json!({ "error": err.to_string() })),
     )
 }
@@ -202,4 +219,164 @@ async fn reload_rules(
     check_api_key(&pipe, &headers)?;
     let count = pipe.reload_rules().map_err(internal_err)?;
     Ok(Json(json!({ "reloaded": true, "active_rules": count })))
+}
+
+// ---------------- Handlers XDR ----------------
+
+async fn list_agents(State(pipe): State<Arc<Pipeline>>) -> impl IntoResponse {
+    let agents = pipe.xdr.list_agents();
+    Json(json!({ "total": agents.len(), "agents": agents }))
+}
+
+async fn agent_heartbeat(
+    State(pipe): State<Arc<Pipeline>>,
+    headers: HeaderMap,
+    Json(hb): Json<AgentHeartbeat>,
+) -> Result<impl IntoResponse, (StatusCode, Json<serde_json::Value>)> {
+    check_api_key(&pipe, &headers)?;
+    let rec = pipe.xdr.record_heartbeat(hb);
+    Ok(Json(rec))
+}
+
+#[derive(Debug, Deserialize, Default)]
+struct HostFilterQuery {
+    host: Option<String>,
+    limit: Option<usize>,
+    commit: Option<bool>,
+    window_minutes: Option<i64>,
+}
+
+async fn list_fim(
+    State(pipe): State<Arc<Pipeline>>,
+    Query(q): Query<HostFilterQuery>,
+) -> impl IntoResponse {
+    let changes = pipe.xdr.list_fim_changes(q.host.as_deref(), q.limit.unwrap_or(200));
+    Json(json!({ "total": changes.len(), "changes": changes }))
+}
+
+async fn submit_fim(
+    State(pipe): State<Arc<Pipeline>>,
+    headers: HeaderMap,
+    Query(q): Query<HostFilterQuery>,
+    Json(req): Json<FimSnapshotRequest>,
+) -> Result<impl IntoResponse, (StatusCode, Json<serde_json::Value>)> {
+    check_api_key(&pipe, &headers)?;
+    let rep = pipe.ingest_fim(req).map_err(internal_err)?;
+    if q.commit.unwrap_or(false) {
+        pipe.store.commit_if_dirty().map_err(internal_err)?;
+    }
+    Ok(Json(rep))
+}
+
+async fn list_sca(State(pipe): State<Arc<Pipeline>>) -> impl IntoResponse {
+    let reports = pipe.xdr.list_sca();
+    Json(json!({ "total": reports.len(), "reports": reports }))
+}
+
+async fn submit_sca(
+    State(pipe): State<Arc<Pipeline>>,
+    headers: HeaderMap,
+    Query(q): Query<HostFilterQuery>,
+    Json(sub): Json<ScaSubmission>,
+) -> Result<impl IntoResponse, (StatusCode, Json<serde_json::Value>)> {
+    check_api_key(&pipe, &headers)?;
+    let rep = pipe.ingest_sca(sub).map_err(internal_err)?;
+    if q.commit.unwrap_or(false) {
+        pipe.store.commit_if_dirty().map_err(internal_err)?;
+    }
+    Ok(Json(rep))
+}
+
+async fn list_inventory(State(pipe): State<Arc<Pipeline>>) -> impl IntoResponse {
+    let inv = pipe.xdr.list_inventories();
+    Json(json!({ "total": inv.len(), "inventories": inv }))
+}
+
+async fn submit_inventory(
+    State(pipe): State<Arc<Pipeline>>,
+    headers: HeaderMap,
+    Query(q): Query<HostFilterQuery>,
+    Json(inv): Json<HostInventorySubmission>,
+) -> Result<impl IntoResponse, (StatusCode, Json<serde_json::Value>)> {
+    check_api_key(&pipe, &headers)?;
+    let vulns = pipe.ingest_inventory(inv).map_err(internal_err)?;
+    if q.commit.unwrap_or(false) {
+        pipe.store.commit_if_dirty().map_err(internal_err)?;
+    }
+    Ok(Json(json!({ "vulnerabilities_found": vulns.len(), "vulnerabilities": vulns })))
+}
+
+async fn list_vulnerabilities(
+    State(pipe): State<Arc<Pipeline>>,
+    Query(q): Query<HostFilterQuery>,
+) -> impl IntoResponse {
+    let vulns = pipe.xdr.list_vulnerabilities(q.host.as_deref());
+    Json(json!({ "total": vulns.len(), "vulnerabilities": vulns }))
+}
+
+async fn list_incidents(
+    State(pipe): State<Arc<Pipeline>>,
+    Query(q): Query<HostFilterQuery>,
+) -> Result<impl IntoResponse, (StatusCode, Json<serde_json::Value>)> {
+    let incs = pipe.incidents(q.window_minutes.unwrap_or(1440)).map_err(internal_err)?;
+    Ok(Json(json!({ "total": incs.len(), "incidents": incs })))
+}
+
+async fn list_ar(State(pipe): State<Arc<Pipeline>>) -> impl IntoResponse {
+    let items = pipe.xdr.list_active_responses();
+    Json(json!({ "total": items.len(), "actions": items }))
+}
+
+async fn create_ar(
+    State(pipe): State<Arc<Pipeline>>,
+    headers: HeaderMap,
+    Json(req): Json<ActiveResponseRequest>,
+) -> Result<impl IntoResponse, (StatusCode, Json<serde_json::Value>)> {
+    check_api_key(&pipe, &headers)?;
+    let act = pipe.xdr.queue_active_response(req).map_err(bad_req)?;
+    Ok(Json(act))
+}
+
+#[derive(Debug, Deserialize)]
+struct ArDecisionBody {
+    approve: bool,
+}
+
+async fn decide_ar(
+    State(pipe): State<Arc<Pipeline>>,
+    headers: HeaderMap,
+    AxumPath(id): AxumPath<String>,
+    Json(body): Json<ArDecisionBody>,
+) -> Result<impl IntoResponse, (StatusCode, Json<serde_json::Value>)> {
+    check_api_key(&pipe, &headers)?;
+    let act = pipe.xdr.approve_or_cancel_ar(&id, body.approve).map_err(bad_req)?;
+    Ok(Json(act))
+}
+
+async fn poll_ar(
+    State(pipe): State<Arc<Pipeline>>,
+    headers: HeaderMap,
+    AxumPath(host): AxumPath<String>,
+) -> Result<impl IntoResponse, (StatusCode, Json<serde_json::Value>)> {
+    check_api_key(&pipe, &headers)?;
+    let items = pipe.xdr.poll_queued_ar_for_host(&host);
+    Ok(Json(json!({ "actions": items })))
+}
+
+#[derive(Debug, Deserialize)]
+struct ArCompleteBody {
+    success: bool,
+    #[serde(default)]
+    output: Option<String>,
+}
+
+async fn complete_ar(
+    State(pipe): State<Arc<Pipeline>>,
+    headers: HeaderMap,
+    AxumPath(id): AxumPath<String>,
+    Json(body): Json<ArCompleteBody>,
+) -> Result<impl IntoResponse, (StatusCode, Json<serde_json::Value>)> {
+    check_api_key(&pipe, &headers)?;
+    let act = pipe.xdr.complete_ar(&id, body.success, body.output).map_err(bad_req)?;
+    Ok(Json(act))
 }

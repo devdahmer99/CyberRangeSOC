@@ -8,13 +8,7 @@ namespace CorpSOC.Web.Services;
 public sealed class SiemEngineOptions
 {
     public const string SectionName = "CorpSOC:Engine";
-
-    /// <summary>
-    /// URL do CorpSIEM Engine em Rust (sobrescrevivel via CorpSOC__Engine__BaseUrl).
-    /// </summary>
     public string BaseUrl { get; set; } = "http://127.0.0.1:9201";
-
-    /// <summary>Chave opcional enviada em X-Api-Key para ingestao/reload.</summary>
     public string? ApiKey { get; set; }
 }
 
@@ -27,7 +21,10 @@ public sealed record SiemHealthDto(
     [property: JsonPropertyName("ingested_events_total")] ulong IngestedEventsTotal,
     [property: JsonPropertyName("generated_alerts_total")] ulong GeneratedAlertsTotal,
     [property: JsonPropertyName("skipped_lines_total")] ulong SkippedLinesTotal,
-    [property: JsonPropertyName("active_rules")] int ActiveRules
+    [property: JsonPropertyName("active_rules")] int ActiveRules,
+    [property: JsonPropertyName("registered_agents")] int RegisteredAgents = 0,
+    [property: JsonPropertyName("online_agents")] int OnlineAgents = 0,
+    [property: JsonPropertyName("open_vulnerabilities")] int OpenVulnerabilities = 0
 );
 
 public sealed record SiemBucketDto(
@@ -99,7 +96,8 @@ public sealed record SiemOverviewResponse(
     SiemHealthDto? Health,
     SiemStatsDto? Stats,
     SiemSearchResultDto? Alerts,
-    SiemSearchResultDto? Events
+    SiemSearchResultDto? Events,
+    JsonElement? Incidents = null
 );
 
 public sealed class SiemEngineClient(HttpClient http, IOptions<SiemEngineOptions> options)
@@ -138,8 +136,9 @@ public sealed class SiemEngineClient(HttpClient http, IOptions<SiemEngineOptions
             var statsTask = http.GetFromJsonAsync<SiemStatsDto>($"{BaseUrl}/api/v1/stats?window_minutes={win}", JsonOpts, ct);
             var alertsTask = http.GetFromJsonAsync<SiemSearchResultDto>($"{BaseUrl}/api/v1/alerts?{string.Join("&", alertQs)}", JsonOpts, ct);
             var eventsTask = http.GetFromJsonAsync<SiemSearchResultDto>($"{BaseUrl}/api/v1/search?{string.Join("&", qs)}", JsonOpts, ct);
+            var incidentsTask = http.GetFromJsonAsync<JsonElement>($"{BaseUrl}/api/v1/incidents?window_minutes={win}", JsonOpts, ct);
 
-            await Task.WhenAll(healthTask, statsTask, alertsTask, eventsTask);
+            await Task.WhenAll(healthTask, statsTask, alertsTask, eventsTask, incidentsTask);
 
             return new SiemOverviewResponse(
                 EngineOnline: true,
@@ -148,7 +147,8 @@ public sealed class SiemEngineClient(HttpClient http, IOptions<SiemEngineOptions
                 Health: await healthTask,
                 Stats: await statsTask,
                 Alerts: await alertsTask,
-                Events: await eventsTask
+                Events: await eventsTask,
+                Incidents: await incidentsTask
             );
         }
         catch (Exception ex)
@@ -160,14 +160,28 @@ public sealed class SiemEngineClient(HttpClient http, IOptions<SiemEngineOptions
                 Health: null,
                 Stats: null,
                 Alerts: null,
-                Events: null
+                Events: null,
+                Incidents: null
             );
         }
     }
 
-    public async Task<JsonElement> GetRulesAsync(CancellationToken ct = default)
+    public Task<JsonElement> GetJsonAsync(string pathAndQuery, CancellationToken ct = default)
+        => http.GetFromJsonAsync<JsonElement>($"{BaseUrl}{pathAndQuery}", JsonOpts, ct);
+
+    public async Task<(int StatusCode, string JsonBody)> PostJsonRawAsync(string pathAndQuery, object payload, CancellationToken ct = default)
     {
-        return await http.GetFromJsonAsync<JsonElement>($"{BaseUrl}/api/v1/rules", JsonOpts, ct);
+        using var req = new HttpRequestMessage(HttpMethod.Post, $"{BaseUrl}{pathAndQuery}")
+        {
+            Content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json")
+        };
+        if (!string.IsNullOrWhiteSpace(_options.ApiKey))
+        {
+            req.Headers.Add("X-Api-Key", _options.ApiKey);
+        }
+        using var resp = await http.SendAsync(req, ct);
+        var body = await resp.Content.ReadAsStringAsync(ct);
+        return ((int)resp.StatusCode, body);
     }
 
     public async Task<JsonElement> IngestRawAsync(
@@ -192,28 +206,115 @@ public sealed class SiemEngineClient(HttpClient http, IOptions<SiemEngineOptions
     }
 
     /// <summary>
-    /// Injeta um cenario multi-estagio claramente rotulado [SIMULADO] no motor Rust
-    /// apenas quando o operador aciona manualmente o botao de demonstracao.
+    /// Injeta um cenario XDR completo claramente rotulado [SIMULADO] (Agentes, FIM Webshell,
+    /// SCA CIS Compliance, Vulnerabilidades CVE e Kill-Chain Multi-Estagio) para demonstracao.
     /// </summary>
     public async Task SeedDemoScenarioAsync(CancellationToken ct = default)
     {
+        // 1. Heartbeats de 3 Agentes XDR
+        var demoAgents = new object[]
+        {
+            new { host = "DC01-DEMO", ip = "192.168.10.10", os = "Windows Server 2022 Datacenter [SIMULADO]", os_version = "10.0.20348", domain = "corp.local", role = "DomainController", agent_version = "0.2.0-xdr", cpu_percent = 14.2, ram_total_mb = 4096, ram_used_mb = 1820, disk_free_gb = 41.5, active_response_enabled = false },
+            new { host = "APP01-DEMO", ip = "192.168.10.20", os = "Windows Server 2022 Standard [SIMULADO]", os_version = "10.0.20348", domain = "corp.local", role = "AppServer", agent_version = "0.2.0-xdr", cpu_percent = 28.7, ram_total_mb = 4096, ram_used_mb = 2310, disk_free_gb = 47.8, active_response_enabled = true },
+            new { host = "CORP1-DEMO", ip = "192.168.10.100", os = "Windows 11 Enterprise [SIMULADO]", os_version = "10.0.22631", domain = "corp.local", role = "Workstation", agent_version = "0.2.0-xdr", cpu_percent = 9.5, ram_total_mb = 4096, ram_used_mb = 1950, disk_free_gb = 38.2, active_response_enabled = true }
+        };
+        foreach (var ag in demoAgents)
+        {
+            await PostJsonRawAsync("/api/v1/agents/heartbeat", ag, ct);
+        }
+
+        // 2. FIM: inicializa baseline limpa e em seguida simula drop de Webshell + chave Run
+        await PostJsonRawAsync("/api/v1/fim", new
+        {
+            host = "APP01-DEMO",
+            full_snapshot = true,
+            items = new object[]
+            {
+                new { path = @"C:\Windows\System32\drivers\etc\hosts", item_type = "file", sha256 = "e3b0c44298fc1c149afbf4c8996fb924", size = 824 },
+                new { path = @"C:\inetpub\wwwroot\index.html", item_type = "file", sha256 = "11112222333344445555666677778888", size = 1040 }
+            }
+        }, ct);
+
+        await PostJsonRawAsync("/api/v1/fim", new
+        {
+            host = "APP01-DEMO",
+            full_snapshot = true,
+            items = new object[]
+            {
+                new { path = @"C:\Windows\System32\drivers\etc\hosts", item_type = "file", sha256 = "e3b0c44298fc1c149afbf4c8996fb924", size = 824 },
+                new { path = @"C:\inetpub\wwwroot\index.html", item_type = "file", sha256 = "99998888777766665555444433332222", size = 1190 },
+                new { path = @"C:\inetpub\wwwroot\shell_simulado.aspx", item_type = "file", sha256 = "deadbeefcafebabe0011223344556677", size = 2480 },
+                new { path = @"HKLM:\Software\Microsoft\Windows\CurrentVersion\Run\UpdaterSimulado", item_type = "registry", sha256 = "feedface88776655443322110099aabb", size = 74 }
+            }
+        }, ct);
+
+        // 3. SCA: Hardening CIS reports
+        await PostJsonRawAsync("/api/v1/sca", new
+        {
+            host = "APP01-DEMO",
+            policy = "CorpSec Windows Hardening Baseline v1 [SIMULADO]",
+            checks = new object[]
+            {
+                new { id = "CIS-SMB-01", title = "Protocolo SMBv1 desabilitado", category = "SMB", passed = true, severity = "critical", current_value = "False", expected_value = "False" },
+                new { id = "CIS-FW-01", title = "Windows Firewall ativo em todos os perfis", category = "Firewall", passed = true, severity = "critical", current_value = "Todos True", expected_value = "Todos True" },
+                new { id = "CIS-PS-01", title = "PowerShell ScriptBlock Logging (4104) ativo", category = "Telemetry", passed = true, severity = "high", current_value = "1", expected_value = "1" },
+                new { id = "CIS-SMB-02", title = "SMB Signing obrigatório", category = "SMB", passed = false, severity = "high", current_value = "False", expected_value = "True", remediation = "Set-SmbServerConfiguration -RequireSecuritySignature $true -Force", mitre = "T1557.001" },
+                new { id = "CIS-LSA-01", title = "Proteção LSASS (RunAsPPL)", category = "Credentials", passed = false, severity = "high", current_value = "0", expected_value = "1", remediation = "New-ItemProperty -Path HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Lsa -Name RunAsPPL -Value 1 -PropertyType DWord -Force", mitre = "T1003.001" }
+            }
+        }, ct);
+
+        // 4. Syscollector: Inventario com pacotes desatualizados que batem no catalogo CVE offline
+        await PostJsonRawAsync("/api/v1/inventory", new
+        {
+            host = "APP01-DEMO",
+            os = "Windows Server 2022 Standard [SIMULADO]",
+            os_build = "20348",
+            hotfixes = new[] { "KB5034129", "KB5035857" },
+            packages = new object[]
+            {
+                new { name = "Microsoft.AspNetCore.App", version = "8.0.4", vendor = "Microsoft" },
+                new { name = "Git version 2.44.0.windows.1", version = "2.44.0", vendor = "Git" },
+                new { name = "7-Zip 23.01 (x64)", version = "23.01", vendor = "Igor Pavlov" }
+            },
+            listening_ports = new object[]
+            {
+                new { port = 80, protocol = "TCP", address = "0.0.0.0", process = "w3wp" },
+                new { port = 443, protocol = "TCP", address = "0.0.0.0", process = "w3wp" },
+                new { port = 1433, protocol = "TCP", address = "127.0.0.1", process = "sqlservr" }
+            }
+        }, ct);
+
+        await PostJsonRawAsync("/api/v1/inventory", new
+        {
+            host = "CORP1-DEMO",
+            os = "Windows 11 Enterprise [SIMULADO]",
+            os_build = "22631",
+            hotfixes = new[] { "KB5034765" },
+            packages = new object[]
+            {
+                new { name = "WinRAR 6.21 (64-bit)", version = "6.21", vendor = "win.rar GmbH" }
+            },
+            listening_ports = new object[]
+            {
+                new { port = 3389, protocol = "TCP", address = "0.0.0.0", process = "svchost" }
+            }
+        }, ct);
+
+        // 5. Telemetria de Ataque Multi-Estagio (192.168.10.99 -> Recon -> Spray -> Web Exploit -> PowerShell)
         var fwLines = new StringBuilder();
         var ports = new[] { 21, 22, 23, 25, 135, 139, 445, 1433, 3306, 3389, 5985, 5986, 8080, 8443 };
         for (var i = 0; i < ports.Length; i++)
         {
             var ts = DateTime.UtcNow.AddHours(-3).AddSeconds(-90 + i * 2).ToString("yyyy-MM-dd HH:mm:ss");
-            fwLines.AppendLine($"{ts} DROP TCP 192.168.10.1 192.168.10.20 {44000 + i} {ports[i]} 52 S 1 0 64240 - - - RECEIVE");
+            fwLines.AppendLine($"{ts} DROP TCP 192.168.10.99 192.168.10.20 {44000 + i} {ports[i]} 52 S 1 0 64240 - - - RECEIVE");
         }
-        var okTs = DateTime.UtcNow.AddHours(-3).AddSeconds(-15).ToString("yyyy-MM-dd HH:mm:ss");
-        fwLines.AppendLine($"{okTs} ALLOW TCP 192.168.10.1 192.168.10.20 50111 80 52 S 1 0 64240 - - - RECEIVE");
         await IngestRawAsync("pfirewall", "APP01-DEMO", fwLines.ToString(), commit: false, ct);
 
-        // Password spraying contra 5 usuarios no DC01-DEMO
         var winLines = new StringBuilder();
         var users = new[] { "ana.souza", "carlos.silva", "mariana.lima", "joao.pereira", "roberto.almeida" };
         for (var i = 0; i < users.Length; i++)
         {
-            var evt = new
+            winLines.AppendLine(JsonSerializer.Serialize(new
             {
                 host = "DC01-DEMO",
                 channel = "Security",
@@ -223,19 +324,9 @@ public sealed class SiemEngineClient(HttpClient http, IOptions<SiemEngineOptions
                 time_created = DateTimeOffset.UtcNow.AddSeconds(-60 + i * 3).ToString("o"),
                 level = "Information",
                 message = "[SIMULADO] An account failed to log on.",
-                data = new
-                {
-                    TargetUserName = users[i],
-                    TargetDomainName = "CORP",
-                    IpAddress = "192.168.10.1",
-                    LogonType = "3",
-                    SubStatus = "0xc000006a"
-                }
-            };
-            winLines.AppendLine(JsonSerializer.Serialize(evt));
+                data = new { TargetUserName = users[i], TargetDomainName = "CORP", IpAddress = "192.168.10.99", LogonType = "3", SubStatus = "0xc000006a" }
+            }));
         }
-
-        // PowerShell codificado suspeito na estacao CORP1-DEMO
         winLines.AppendLine(JsonSerializer.Serialize(new
         {
             host = "CORP1-DEMO",
@@ -246,14 +337,10 @@ public sealed class SiemEngineClient(HttpClient http, IOptions<SiemEngineOptions
             time_created = DateTimeOffset.UtcNow.AddSeconds(-20).ToString("o"),
             level = "Warning",
             message = "[SIMULADO] ScriptBlock",
-            data = new
-            {
-                ScriptBlockText = "[SIMULADO] powershell.exe -ExecutionPolicy Bypass -EncodedCommand SQBFAFgAKABOAGUAdwAtAE8AYgBqAGUAYwB0ACAATgBlAHQALgBXAGUAYgBDAGwAaQBlAG4AdAApAA=="
-            }
+            data = new { ScriptBlockText = "[SIMULADO] powershell.exe -ExecutionPolicy Bypass -EncodedCommand SQBFAFgAKABOAGUAdwAtAE8AYgBqAGUAYwB0ACAATgBlAHQALgBXAGUAYgBDAGwAaQBlAG4AdAApAA==" }
         }));
         await IngestRawAsync("winevent", "DC01-DEMO", winLines.ToString(), commit: false, ct);
 
-        // Rajada de IDOR negado no CorpERP
         var appLines = new StringBuilder();
         for (var i = 1; i <= 11; i++)
         {
@@ -265,7 +352,7 @@ public sealed class SiemEngineClient(HttpClient http, IOptions<SiemEngineOptions
                 action = "authz.denied",
                 outcome = "denied",
                 user = "CORP\\ana.souza",
-                sourceIp = "192.168.10.1",
+                sourceIp = "192.168.10.99",
                 resource = "financeiro/fatura",
                 resourceId = (1000 + i).ToString()
             }));

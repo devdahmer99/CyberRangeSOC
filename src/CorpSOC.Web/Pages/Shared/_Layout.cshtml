@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - CorpSIEM</title>
+    <title>@ViewData["Title"] - CorpSIEM XDR</title>
     <link rel="stylesheet" href="~/css/soc.css" asp-append-version="true" />
 </head>
 <body>
@@ -11,15 +11,20 @@
         <div class="brand">
             <span id="brandDot" class="brand-dot"></span>
             <div>
-                <div class="brand-title">CorpSIEM <span class="brand-sub">Rust Engine + .NET 10 Console</span></div>
-                <div class="brand-meta">Tantivy Search &middot; Streaming Sigma Detections &middot; MITRE ATT&amp;CK</div>
+                <div class="brand-title">CorpSIEM <span class="brand-sub">XDR &amp; SIEM Platform (Rust + .NET 10)</span></div>
+                <div class="brand-meta">Tantivy &middot; Kill-Chain Correlation &middot; FIM &middot; SCA CIS &middot; CVE &middot; Active Response</div>
             </div>
         </div>
 
         <nav class="mode-tabs" role="tablist">
-            <button id="tabSiem" class="tab-btn active" type="button" data-tab="siem">SIEM Unificado (Rust)</button>
-            <button id="tabRules" class="tab-btn" type="button" data-tab="rules">Regras YAML</button>
-            <button id="tabFirewall" class="tab-btn" type="button" data-tab="firewall">Firewall Local (pfirewall.log)</button>
+            <button class="tab-btn active" type="button" data-tab="siem">SIEM &amp; Kill-Chain</button>
+            <button class="tab-btn" type="button" data-tab="agents">Agentes</button>
+            <button class="tab-btn" type="button" data-tab="fim">FIM (Integridade)</button>
+            <button class="tab-btn" type="button" data-tab="sca">SCA (Hardening)</button>
+            <button class="tab-btn" type="button" data-tab="vulns">CVEs &amp; Portas</button>
+            <button class="tab-btn" type="button" data-tab="ar">Active Response</button>
+            <button class="tab-btn" type="button" data-tab="rules">Regras YAML</button>
+            <button class="tab-btn" type="button" data-tab="firewall">Firewall Local</button>
         </nav>
 
         <div class="topbar-actions">
@@ -27,11 +32,11 @@
             <label class="ctrl-inline">
                 <span>Janela</span>
                 <select id="siemWindow">
-                    <option value="15">15 min</option>
-                    <option value="60">1 hora</option>
-                    <option value="360">6 horas</option>
-                    <option value="1440" selected>24 horas</option>
-                    <option value="10080">7 dias</option>
+                    <option value="15">15m</option>
+                    <option value="60">1h</option>
+                    <option value="360">6h</option>
+                    <option value="1440" selected>24h</option>
+                    <option value="10080">7d</option>
                 </select>
             </label>
             <label class="ctrl-inline">
@@ -43,8 +48,8 @@
                     <option value="0">Off</option>
                 </select>
             </label>
-            <button id="btnSeedDemo" class="btn btn-ghost" type="button" title="Injetar eventos rotulados [SIMULADO] no motor Rust para testar buscas e alertas">
-                + Injetar Demo
+            <button id="btnSeedDemo" class="btn btn-ghost" type="button" title="Injetar cenario XDR completo rotulado [SIMULADO]">
+                + Injetar Demo XDR
             </button>
             <button id="btnRefresh" class="btn btn-primary" type="button">Atualizar</button>
         </div>
@@ -55,7 +60,7 @@
     </main>
 
     <footer class="footer">
-        <span>CorpSec Cyber Range &middot; CorpSIEM (Tantivy Rust Indexer + ASP.NET Core 10 &middot; 100% offline)</span>
+        <span>CorpSec Cyber Range &middot; CorpSIEM v0.2 XDR (Tantivy Rust Engine + ASP.NET Core 10 &middot; 100% offline)</span>
         <span id="lastUpdated">—</span>
     </footer>
 

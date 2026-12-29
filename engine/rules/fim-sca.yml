@@ -1,0 +1,44 @@
+# CorpSIEM - Regras de Integridade de Arquivos/Registro (FIM) e Hardening (SCA)
+id: CSIEM-FIM-001
+name: Possivel Webshell ou artefato executavel em diretorio Web (FIM)
+description: Arquivo executavel ou script (.aspx, .ashx, .ps1, .dll, web.config) adicionado ou alterado em wwwroot.
+severity: 13
+mitre: [T1505.003]
+match:
+  source: fim
+  action: [added, modified]
+  message|contains: ["wwwroot"]
+  severity|gte: 11
+response: Isole imediatamente o servidor de aplicacoes, compare o hash SHA-256 do arquivo em wwwroot e audite os logs W3C do IIS no minuto anterior.
+---
+id: CSIEM-FIM-002
+name: Alteracao em chave de persistencia do Registro (Run / RunOnce)
+description: Mudanca detectada pelo FIM nas chaves de inicializacao automatica do Windows.
+severity: 11
+mitre: [T1547.001]
+match:
+  source: fim
+  event_code: registry
+  message|contains: ["\\run"]
+response: Verifique o comando configurado na chave Run/RunOnce, o processo que realizou a escrita (Sysmon ID 13) e remova entradas nao autorizadas.
+---
+id: CSIEM-FIM-003
+name: Modificacao do arquivo hosts do sistema
+description: O arquivo C:\Windows\System32\drivers\etc\hosts foi alterado (possivel sequestro de resolucao DNS local).
+severity: 9
+mitre: [T1565.001]
+match:
+  source: fim
+  message|contains: ["drivers\\etc\\hosts"]
+response: Inspecione o conteudo de drivers\etc\hosts e restaure a versao padrao caso haja redirecionamentos indevidos.
+---
+id: CSIEM-SCA-001
+name: Controle critico de Hardening desabilitado (SCA)
+description: Avaliacao de configuracao de seguranca (SCA) encontrou um controle critico reprovado no host.
+severity: 9
+mitre: [T1562.001]
+match:
+  source: sca
+  outcome: failure
+  severity|gte: 9
+response: Consulte a aba SCA (Hardening / CIS) do CorpSIEM e aplique o comando de remediacao recomendado para o controle reprovado.

@@ -26,7 +26,7 @@ app.UseRouting();
 app.UseStaticFiles();
 app.UseAuthorization();
 
-// ---------------- CorpSIEM Engine (Rust Tantivy) BFF Endpoints ----------------
+// ---------------- CorpSIEM & XDR Engine (Rust) BFF Endpoints ----------------
 
 app.MapGet("/api/siem/overview", async (
     SiemEngineClient siem,
@@ -51,17 +51,38 @@ app.MapGet("/api/siem/overview", async (
     return Results.Ok(res);
 });
 
-app.MapGet("/api/siem/rules", async (SiemEngineClient siem, CancellationToken ct) =>
+static async Task<IResult> ProxyGet(SiemEngineClient siem, string path, CancellationToken ct)
 {
     try
     {
-        var rules = await siem.GetRulesAsync(ct);
-        return Results.Ok(rules);
+        return Results.Ok(await siem.GetJsonAsync(path, ct));
     }
     catch (Exception ex)
     {
         return Results.Problem(detail: ex.Message, statusCode: 503);
     }
+}
+
+app.MapGet("/api/siem/rules", (SiemEngineClient siem, CancellationToken ct) => ProxyGet(siem, "/api/v1/rules", ct));
+app.MapGet("/api/siem/agents", (SiemEngineClient siem, CancellationToken ct) => ProxyGet(siem, "/api/v1/agents", ct));
+app.MapGet("/api/siem/fim", (SiemEngineClient siem, string? host, CancellationToken ct) =>
+    ProxyGet(siem, string.IsNullOrWhiteSpace(host) ? "/api/v1/fim" : $"/api/v1/fim?host={Uri.EscapeDataString(host)}", ct));
+app.MapGet("/api/siem/sca", (SiemEngineClient siem, CancellationToken ct) => ProxyGet(siem, "/api/v1/sca", ct));
+app.MapGet("/api/siem/vulnerabilities", (SiemEngineClient siem, string? host, CancellationToken ct) =>
+    ProxyGet(siem, string.IsNullOrWhiteSpace(host) ? "/api/v1/vulnerabilities" : $"/api/v1/vulnerabilities?host={Uri.EscapeDataString(host)}", ct));
+app.MapGet("/api/siem/inventory", (SiemEngineClient siem, CancellationToken ct) => ProxyGet(siem, "/api/v1/inventory", ct));
+app.MapGet("/api/siem/active-response", (SiemEngineClient siem, CancellationToken ct) => ProxyGet(siem, "/api/v1/active-response", ct));
+
+app.MapPost("/api/siem/active-response", async (SiemEngineClient siem, System.Text.Json.JsonElement payload, CancellationToken ct) =>
+{
+    var (code, body) = await siem.PostJsonRawAsync("/api/v1/active-response", payload, ct);
+    return Results.Content(body, "application/json", Encoding.UTF8, code);
+});
+
+app.MapPost("/api/siem/active-response/{id}/decision", async (SiemEngineClient siem, string id, System.Text.Json.JsonElement payload, CancellationToken ct) =>
+{
+    var (code, body) = await siem.PostJsonRawAsync($"/api/v1/active-response/{Uri.EscapeDataString(id)}/decision", payload, ct);
+    return Results.Content(body, "application/json", Encoding.UTF8, code);
 });
 
 app.MapPost("/api/siem/demo-seed", async (SiemEngineClient siem, CancellationToken ct) =>
@@ -69,7 +90,7 @@ app.MapPost("/api/siem/demo-seed", async (SiemEngineClient siem, CancellationTok
     try
     {
         await siem.SeedDemoScenarioAsync(ct);
-        return Results.Ok(new { seeded = true, note = "Eventos rotulados [SIMULADO] enviados ao CorpSIEM Engine." });
+        return Results.Ok(new { seeded = true, note = "Cenário XDR completo rotulado [SIMULADO] enviado ao CorpSIEM Engine." });
     }
     catch (Exception ex)
     {

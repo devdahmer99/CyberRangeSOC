@@ -1,17 +1,17 @@
 @page
 @model IndexModel
 @{
-    ViewData["Title"] = "CorpSIEM Console";
+    ViewData["Title"] = "CorpSIEM XDR Console";
 }
 
 <section id="statusBanner" class="banner banner-info hidden"></section>
 
-<!-- ==================== ABA 1: SIEM UNIFICADO (RUST TANTIVY) ==================== -->
+<!-- ==================== ABA 1: SIEM & KILL-CHAIN ==================== -->
 <div id="viewSiem" class="tab-view">
     <section class="search-bar card">
         <div class="search-row">
             <input id="siemQuery" class="search-input" type="text"
-                   placeholder='Busca Tantivy/Lucene — ex.: src_ip:192.168.10.1  |  powershell  |  event_code:4625  |  outcome:blocked' />
+                   placeholder='Busca Tantivy/Lucene — ex.: src_ip:192.168.10.99  |  wwwroot  |  event_code:4625  |  CVE-2023-38831' />
             <select id="siemKind">
                 <option value="">Tipo: Eventos + Alertas</option>
                 <option value="event">Somente Eventos</option>
@@ -21,13 +21,16 @@
                 <option value="">Fonte: Todas</option>
                 <option value="pfirewall">pfirewall (Firewall)</option>
                 <option value="winevent">winevent (AD/Security/Sysmon/PS)</option>
+                <option value="fim">fim (Integridade SHA-256)</option>
+                <option value="sca">sca (Hardening CIS)</option>
+                <option value="vuln">vuln (Scanner CVE)</option>
                 <option value="app_audit">app_audit (.NET Apps)</option>
                 <option value="wazuh">wazuh (alerts.json)</option>
                 <option value="corpsiem">corpsiem (Alertas Motor)</option>
             </select>
-            <input id="siemHost" type="text" placeholder="Host (DC01, APP01...)" style="max-width:170px;" />
+            <input id="siemHost" type="text" placeholder="Host (DC01, APP01...)" style="max-width:165px;" />
             <select id="siemSeverity">
-                <option value="0">Severidade: 0+</option>
+                <option value="0">Sev: 0+</option>
                 <option value="4">Média+ (4+)</option>
                 <option value="7">Alta+ (7+)</option>
                 <option value="10">Crítica (10+)</option>
@@ -41,27 +44,37 @@
         <div class="card kpi">
             <div class="kpi-label">Eventos na Janela</div>
             <div id="sKpiEvents" class="kpi-value">0</div>
-            <div id="sKpiDocs" class="kpi-sub">0 docs indexados no Tantivy</div>
+            <div id="sKpiDocs" class="kpi-sub">0 docs no Tantivy</div>
         </div>
         <div class="card kpi kpi-alert">
-            <div class="kpi-label">Alertas Disparados</div>
+            <div class="kpi-label">Alertas &amp; Incidentes</div>
             <div id="sKpiAlerts" class="kpi-value">0</div>
-            <div id="sKpiRules" class="kpi-sub">0 regras ativas</div>
+            <div id="sKpiRules" class="kpi-sub">0 regras YAML</div>
         </div>
         <div class="card kpi kpi-allow">
-            <div class="kpi-label">Hosts Monitorados</div>
+            <div class="kpi-label">Agentes Online</div>
             <div id="sKpiHosts" class="kpi-value">0</div>
-            <div id="sKpiSources" class="kpi-sub">0 fontes</div>
+            <div id="sKpiSources" class="kpi-sub">0 registrados</div>
         </div>
         <div class="card kpi kpi-drop">
-            <div class="kpi-label">Bloqueios / Falhas</div>
+            <div class="kpi-label">CVEs Detectadas</div>
             <div id="sKpiBad" class="kpi-value">0</div>
-            <div class="kpi-sub">blocked + failure + denied</div>
+            <div id="sKpiBadSub" class="kpi-sub">0 bloqueios/falhas</div>
         </div>
         <div class="card kpi">
-            <div class="kpi-label">Latência do Motor Rust</div>
+            <div class="kpi-label">Latência Motor Rust</div>
             <div id="sKpiLatency" class="kpi-value">—</div>
             <div id="sKpiUptime" class="kpi-sub">Tantivy Mmap Index</div>
+        </div>
+    </section>
+
+    <section class="card panel">
+        <div class="panel-header">
+            <h2>Incidentes Correlacionados — Kill-Chain Multi-Estágio</h2>
+            <span id="sIncidentsHint" class="panel-hint">Correlação automática de táticas MITRE ATT&amp;CK por ator/host</span>
+        </div>
+        <div id="siemIncidentsList" class="alerts-list">
+            <div class="empty">Nenhum incidente multi-estágio correlacionado na janela atual.</div>
         </div>
     </section>
 
@@ -130,7 +143,141 @@
     </section>
 </div>
 
-<!-- ==================== ABA 2: REGRAS YAML DE DETECCAO ==================== -->
+<!-- ==================== ABA 2: AGENTES XDR (FLEET) ==================== -->
+<div id="viewAgents" class="tab-view hidden">
+    <section class="card panel">
+        <div class="panel-header">
+            <h2>Frota de Agentes XDR Registrados (`DC01`, `APP01`, `CORP1`)</h2>
+            <span id="agentsCountHint" class="panel-hint">0 agentes</span>
+        </div>
+        <div id="agentsGrid" class="rules-grid">
+            <div class="empty">Nenhum agente enviou heartbeat ainda.</div>
+        </div>
+    </section>
+</div>
+
+<!-- ==================== ABA 3: FIM (INTEGRIDADE DE ARQUIVOS & REGISTRO) ==================== -->
+<div id="viewFim" class="tab-view hidden">
+    <section class="card panel">
+        <div class="panel-header">
+            <h2>FIM — Monitoramento de Integridade de Arquivos e Registro (SHA-256)</h2>
+            <span id="fimCountHint" class="panel-hint">0 alterações</span>
+        </div>
+        <div class="table-wrap">
+            <table class="events-table">
+                <thead>
+                    <tr>
+                        <th>Horário</th>
+                        <th>Host</th>
+                        <th>Mudança</th>
+                        <th>Tipo</th>
+                        <th>Caminho / Chave</th>
+                        <th>SHA-256 Anterior &rarr; Novo</th>
+                        <th>Sev</th>
+                    </tr>
+                </thead>
+                <tbody id="fimBody">
+                    <tr><td colspan="7" class="empty">Nenhuma alteração de integridade registrada após a baseline.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<!-- ==================== ABA 4: SCA (HARDENING / CIS BENCHMARK) ==================== -->
+<div id="viewSca" class="tab-view hidden">
+    <section class="card panel">
+        <div class="panel-header">
+            <h2>SCA — Security Configuration Assessment (CIS / Hardening Windows)</h2>
+            <span id="scaCountHint" class="panel-hint">0 hosts avaliados</span>
+        </div>
+        <div id="scaContainer" style="display:flex;flex-direction:column;gap:16px;">
+            <div class="empty">Nenhum relatório SCA recebido ainda.</div>
+        </div>
+    </section>
+</div>
+
+<!-- ==================== ABA 5: VULNERABILIDADES (CVE) & PORTAS ==================== -->
+<div id="viewVulns" class="tab-view hidden">
+    <section class="card panel">
+        <div class="panel-header">
+            <h2>Vulnerabilidades Detectadas (Catálogo CVE Offline)</h2>
+            <span id="vulnsCountHint" class="panel-hint">0 CVEs</span>
+        </div>
+        <div class="table-wrap">
+            <table class="events-table">
+                <thead>
+                    <tr>
+                        <th>Host</th>
+                        <th>CVE</th>
+                        <th>CVSS / KEV</th>
+                        <th>Pacote Afetado</th>
+                        <th>Instalado &rarr; Corrigido</th>
+                        <th>Descrição &amp; Remediação</th>
+                    </tr>
+                </thead>
+                <tbody id="vulnsBody">
+                    <tr><td colspan="6" class="empty">Nenhuma vulnerabilidade detectada nos inventários atuais.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="card panel">
+        <div class="panel-header">
+            <h2>Superfície de Portas em Escuta por Host (Syscollector)</h2>
+        </div>
+        <div id="inventoryPortsGrid" class="rules-grid">
+            <div class="empty">Sem inventário de portas recebido.</div>
+        </div>
+    </section>
+</div>
+
+<!-- ==================== ABA 6: ACTIVE RESPONSE ==================== -->
+<div id="viewAr" class="tab-view hidden">
+    <section class="card panel">
+        <div class="panel-header">
+            <h2>Disparar Resposta Ativa Controlada (Guardrail: DC01 e APP01 protegidos contra auto-bloqueio)</h2>
+        </div>
+        <form id="arForm" class="search-row" onsubmit="return false;">
+            <input id="arHost" type="text" placeholder="Host agente (ex: APP01)" required style="max-width:170px;" />
+            <select id="arCommand">
+                <option value="block_ip">Bloquear IP no Windows Firewall</option>
+                <option value="unblock_ip">Desbloquear IP no Windows Firewall</option>
+            </select>
+            <input id="arTargetIp" type="text" placeholder="IP alvo (ex: 192.168.10.99)" required style="max-width:210px;" />
+            <input id="arReason" class="search-input" type="text" placeholder="Motivo / ID do Incidente..." />
+            <button id="btnQueueAr" class="btn btn-primary" type="button">Enfileirar Ação Aprovada</button>
+        </form>
+        <div id="arFeedback" class="panel-hint" style="margin-top:8px;"></div>
+    </section>
+
+    <section class="card panel">
+        <div class="panel-header">
+            <h2>Histórico e Fila de Active Response</h2>
+        </div>
+        <div class="table-wrap">
+            <table class="events-table">
+                <thead>
+                    <tr>
+                        <th>Horário</th>
+                        <th>Host</th>
+                        <th>Comando</th>
+                        <th>IP Alvo</th>
+                        <th>Status</th>
+                        <th>Motivo / Retorno do Agente</th>
+                        <th>Ação</th>
+                    </tr>
+                </thead>
+                <tbody id="arBody">
+                    <tr><td colspan="7" class="empty">Nenhuma ação de resposta ativa registrada.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<!-- ==================== ABA 7: REGRAS YAML ==================== -->
 <div id="viewRules" class="tab-view hidden">
     <section class="card panel">
         <div class="panel-header">
@@ -143,7 +290,7 @@
     </section>
 </div>
 
-<!-- ==================== ABA 3: LEITOR DIRETO DO PFIREWALL.LOG ==================== -->
+<!-- ==================== ABA 8: LEITOR DIRETO DO PFIREWALL.LOG ==================== -->
 <div id="viewFirewall" class="tab-view hidden">
     <section class="card panel" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
         <div>
@@ -185,31 +332,8 @@
     </section>
 
     <section class="card panel">
-        <div class="panel-header">
-            <h2>Alertas Locais do Firewall</h2>
-        </div>
+        <div class="panel-header"><h2>Alertas Locais do Firewall</h2></div>
         <div id="alertsList" class="alerts-list"></div>
-    </section>
-
-    <section class="charts-grid">
-        <div class="card panel">
-            <div class="panel-header">
-                <h2>Linha do Tempo Firewall</h2>
-                <div class="legend">
-                    <span><i class="swatch swatch-drop"></i>DROP</span>
-                    <span><i class="swatch swatch-allow"></i>ALLOW</span>
-                </div>
-            </div>
-            <div id="timelineChart" class="timeline-chart"></div>
-        </div>
-        <div class="card panel">
-            <div class="panel-header"><h2>Top IPs de Origem</h2></div>
-            <div id="topIps" class="rank-list"></div>
-        </div>
-        <div class="card panel">
-            <div class="panel-header"><h2>Top Portas de Destino</h2></div>
-            <div id="topPorts" class="rank-list"></div>
-        </div>
     </section>
 
     <section class="card panel">
@@ -259,7 +383,6 @@
     </section>
 </div>
 
-<!-- Drawer / Modal de inspecao de evento JSON -->
 <div id="eventModal" class="modal-backdrop hidden">
     <div class="modal-card">
         <div class="panel-header">

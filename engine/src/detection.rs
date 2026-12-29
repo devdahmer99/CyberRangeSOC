@@ -176,7 +176,14 @@ impl Detector {
         }
         let mut paths: Vec<_> = std::fs::read_dir(dir)?
             .filter_map(|e| e.ok().map(|e| e.path()))
-            .filter(|p| matches!(p.extension().and_then(|x| x.to_str()), Some("yml" | "yaml")))
+            .filter(|p| {
+                let is_yaml = matches!(p.extension().and_then(|x| x.to_str()), Some("yml" | "yaml"));
+                let is_cve = p
+                    .file_name()
+                    .and_then(|n| n.to_str())
+                    .is_some_and(|n| n.starts_with("cve-"));
+                is_yaml && !is_cve
+            })
             .collect();
         paths.sort();
         for p in paths {

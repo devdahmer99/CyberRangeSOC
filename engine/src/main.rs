@@ -1,4 +1,4 @@
-//! CorpSIEM Engine — motor leve de ingestao, deteccao e indexacao em Rust (Tantivy + Axum).
+//! CorpSIEM Engine — motor SIEM & XDR em Rust (Tantivy + Axum + Sigma YAML + FIM/SCA/CVE/Kill-Chain).
 
 mod api;
 mod config;
@@ -8,6 +8,7 @@ mod index;
 mod parsers;
 mod pipeline;
 mod tailer;
+mod xdr;
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -20,6 +21,7 @@ use crate::config::EngineConfig;
 use crate::detection::Detector;
 use crate::index::Store;
 use crate::pipeline::Pipeline;
+use crate::xdr::XdrManager;
 
 #[tokio::main]
 async fn main() -> Result<()> {
@@ -42,6 +44,7 @@ async fn main() -> Result<()> {
     let cfg = EngineConfig::load(cfg_path.as_deref())?;
     let index_dir = cfg.data_dir.join("index");
     let store = Store::open(&index_dir)?;
+    let xdr = XdrManager::open(&cfg.data_dir, &cfg.rules_dir)?;
 
     let rules = Detector::load_dir(&cfg.rules_dir)?;
     let rule_count = rules.len();
@@ -49,12 +52,12 @@ async fn main() -> Result<()> {
 
     let pipeline = Arc::new(Pipeline::new(
         store,
+        xdr,
         detector,
         cfg.rules_dir.clone(),
         cfg.api_key.clone(),
     ));
 
-    // Loop de commit em lote (evita flush por evento e mantem busca quase em tempo real)
     {
         let pipe = Arc::clone(&pipeline);
         let interval = Duration::from_millis(cfg.commit_interval_ms.max(200));
@@ -68,7 +71,6 @@ async fn main() -> Result<()> {
         });
     }
 
-    // Loop de retencao (roda a cada 6 horas)
     if cfg.retention_days > 0 {
         let pipe = Arc::clone(&pipeline);
         let days = cfg.retention_days;
@@ -82,7 +84,6 @@ async fn main() -> Result<()> {
         });
     }
 
-    // Tailers de arquivos locais configurados
     tailer::spawn_tailers(Arc::clone(&pipeline), cfg.data_dir.clone(), cfg.tail.clone());
 
     info!(
@@ -90,7 +91,7 @@ async fn main() -> Result<()> {
         data_dir = %cfg.data_dir.display(),
         rules_dir = %cfg.rules_dir.display(),
         rules = rule_count,
-        "CorpSIEM Engine online"
+        "CorpSIEM XDR Engine online"
     );
 
     let app = api::router(Arc::clone(&pipeline));

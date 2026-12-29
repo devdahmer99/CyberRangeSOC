@@ -1,17 +1,21 @@
-//! Pipeline central: Normalizacao -> Motor de Deteccao -> Indexacao Tantivy.
+//! Pipeline central: Normalizacao -> Motor de Deteccao -> Indexacao Tantivy + Subsistema XDR.
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 
 use anyhow::Result;
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, Duration, Utc};
 use serde::Serialize;
 
 use crate::detection::{Detector, Rule};
 use crate::event::Event;
-use crate::index::Store;
+use crate::index::{SearchParams, Store};
 use crate::parsers::{parse_line, IngestContext, SourceKind};
+use crate::xdr::{
+    correlate_incidents, CorrelatedIncident, FimReportResponse, FimSnapshotRequest,
+    HostInventorySubmission, ScaHostReport, ScaSubmission, VulnerabilityFinding, XdrManager,
+};
 
 #[derive(Debug, Default, Serialize, Clone)]
 pub struct IngestReport {
@@ -31,10 +35,14 @@ pub struct EngineHealth {
     pub generated_alerts_total: u64,
     pub skipped_lines_total: u64,
     pub active_rules: usize,
+    pub registered_agents: usize,
+    pub online_agents: usize,
+    pub open_vulnerabilities: usize,
 }
 
 pub struct Pipeline {
     pub store: Store,
+    pub xdr: XdrManager,
     detector: Mutex<Detector>,
     rules_dir: PathBuf,
     started_at: DateTime<Utc>,
@@ -47,12 +55,14 @@ pub struct Pipeline {
 impl Pipeline {
     pub fn new(
         store: Store,
+        xdr: XdrManager,
         detector: Detector,
         rules_dir: PathBuf,
         api_key: Option<String>,
     ) -> Self {
         Self {
             store,
+            xdr,
             detector: Mutex::new(detector),
             rules_dir,
             started_at: Utc::now(),
@@ -75,7 +85,6 @@ impl Pipeline {
             return Ok(IngestReport::default());
         }
 
-        // Suporta array JSON: [{...}, {...}]
         if trimmed.starts_with('[') {
             if let Ok(arr) = serde_json::from_str::<Vec<serde_json::Value>>(trimmed) {
                 let mut report = IngestReport::default();
@@ -140,6 +149,69 @@ impl Pipeline {
         Ok(count)
     }
 
+    pub fn ingest_fim(&self, req: FimSnapshotRequest) -> Result<FimReportResponse> {
+        let (mut rep, events) = self.xdr.process_fim(req);
+        let mut total_alerts = 0usize;
+        for ev in events {
+            total_alerts += self.ingest_event(ev)?;
+        }
+        rep.generated_alerts = total_alerts;
+        Ok(rep)
+    }
+
+    pub fn ingest_sca(&self, sub: ScaSubmission) -> Result<ScaHostReport> {
+        let (report, events) = self.xdr.submit_sca(sub);
+        for ev in events {
+            let _ = self.ingest_event(ev)?;
+        }
+        Ok(report)
+    }
+
+    pub fn ingest_inventory(&self, inv: HostInventorySubmission) -> Result<Vec<VulnerabilityFinding>> {
+        let findings = self.xdr.submit_inventory(inv);
+        for v in &findings {
+            let mut ev = Event::new("vuln", v.detected_at);
+            ev.host = Some(v.host.clone());
+            ev.category = Some("vulnerability".into());
+            ev.action = Some("cve_detected".into());
+            ev.outcome = Some("vulnerable".into());
+            ev.event_code = Some(v.cve.clone());
+            ev.severity = if v.kev || v.cvss >= 9.0 {
+                10
+            } else if v.cvss >= 7.0 {
+                7
+            } else {
+                4
+            };
+            ev.message = format!(
+                "[{}] {} {} (instalado {} < corrigido {}) — CVSS {}{}",
+                v.cve,
+                v.severity,
+                v.package_name,
+                v.installed_version,
+                v.fixed_version,
+                v.cvss,
+                if v.kev { " [CISA KEV]" } else { "" }
+            );
+            ev.raw = Some(serde_json::to_value(v).unwrap_or_default());
+            let _ = self.ingest_event(ev)?;
+        }
+        Ok(findings)
+    }
+
+    pub fn incidents(&self, window_minutes: i64) -> Result<Vec<CorrelatedIncident>> {
+        let to = Utc::now();
+        let from = to - Duration::minutes(window_minutes.clamp(5, 60 * 24 * 30));
+        let res = self.store.search(&SearchParams {
+            kind: Some("alert".into()),
+            from: Some(from),
+            to: Some(to),
+            limit: 1000,
+            ..Default::default()
+        })?;
+        Ok(correlate_incidents(&res.events))
+    }
+
     pub fn rules(&self) -> Vec<Rule> {
         self.detector.lock().expect("detector lock").rules()
     }
@@ -149,11 +221,15 @@ impl Pipeline {
         let count = loaded.len();
         let new_det = Detector::new(loaded)?;
         *self.detector.lock().expect("detector lock") = new_det;
+        let _ = self.xdr.reload_cves(&self.rules_dir)?;
         Ok(count)
     }
 
     pub fn health(&self) -> EngineHealth {
         let rules_len = self.detector.lock().expect("detector lock").rules().len();
+        let agents = self.xdr.list_agents();
+        let online = agents.iter().filter(|a| a.status == "online").count();
+        let vulns = self.xdr.list_vulnerabilities(None).len();
         EngineHealth {
             status: "ok",
             version: env!("CARGO_PKG_VERSION"),
@@ -164,6 +240,9 @@ impl Pipeline {
             generated_alerts_total: self.alerts_total.load(Ordering::Relaxed),
             skipped_lines_total: self.skipped_total.load(Ordering::Relaxed),
             active_rules: rules_len,
+            registered_agents: agents.len(),
+            online_agents: online,
+            open_vulnerabilities: vulns,
         }
     }
 }

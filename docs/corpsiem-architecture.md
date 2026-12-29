@@ -1,102 +1,45 @@
-# CorpSIEM — Arquitetura Híbrida (Rust Tantivy Engine + .NET 10 Console)
+# CorpSIEM v0.2 — Plataforma SIEM & XDR Híbrida (Rust Tantivy + .NET 10)
 
-## Motivação
+## Matriz de Paridade e Evolução vs. Wazuh
 
-O **Wazuh Indexer** tradicional utiliza **OpenSearch (JVM)**, que consome tipicamente **2 a 4 GB de RAM** apenas para subir vazio — inviável ou pesado em laboratórios locais com múltiplas VMs Windows Server.
-
-O **CorpSIEM** resolve isso dividindo responsabilidades:
-1. **`corpsiem-engine` (`engine/`, Rust):** motor nativo ultraleve (`tokio` + `axum` + `tantivy`) responsável por **ingestão em alta velocidade, normalização ECS-lite, motor de detecção em streaming (regras YAML estilo Sigma com janelas deslizantes) e indexação invertida/colunar em disco via `mmap`**. Consome dezenas de MB de RAM em vez de gigabytes.
-2. **`CorpSOC.Web` (`src/CorpSOC.Web/`, ASP.NET Core 10):** console web interativo 100% offline (sem CDNs), BFF tipado (`SiemEngineClient`) e integração nativa com as demais aplicações `.NET` do Cyber Range via `HttpSiemAuditSink` / `CompositeAuditSink`.
-3. **`Start-CorpSiemShipper.ps1` (`scripts/`, PowerShell 5.1 nativo):** coletor leve com checkpoints para os hosts Windows (`DC01`, `APP01`, `CORP1`), sem exigir instalação de agentes pesados.
-
-```mermaid
-flowchart LR
-    subgraph win["Hosts Windows (DC01 / APP01 / CORP1)"]
-        ev["Security / Sysmon / PowerShell Logs"]
-        fw["pfirewall.log"]
-        apps["Apps .NET 10 (CorpERP, CorpRH...)"]
-        ship["Start-CorpSiemShipper.ps1"]
-        ev --> ship
-        fw --> ship
-        apps -->|"HttpSiemAuditSink ou JSONL"| ship
-    end
-
-    subgraph siem["CorpSIEM (Host Linux / Kali ou APP01)"]
-        rust["corpsiem-engine (Rust: Axum + Tantivy + Sigma YAML) :9201"]
-        dotnet["CorpSOC.Web (.NET 10 Console) :5080"]
-        wazuh["wazuh-manager opcional (/var/ossec/logs/alerts/alerts.json)"]
-        wazuh -.->|"Tailer com checkpoint"| rust
-        dotnet <-->|"REST JSON"| rust
-    end
-
-    ship -->|"POST /api/v1/ingest"| rust
-```
+| Capacidade | Wazuh Tradicional | CorpSIEM v0.2 (Rust + .NET 10) | Status |
+| :--- | :--- | :--- | :---: |
+| **Motor de Indexação e Busca** | OpenSearch (Java/JVM, ~2.5 a 4 GB RAM) | **Tantivy em Rust (`mmap`)** (~16–30 MB RAM, `< 1 ms` de busca) | **Superior** |
+| **Regras de Detecção de Logs** | XML proprietário (`frequency` limitada) | **YAML estilo Sigma em streaming** + janelas deslizantes + `distinct` | **Superior** |
+| **Correlação Multi-Estágio (Kill-Chain)** | Alertas isolados (exige SIEM externo) | **Correlacionador nativo de Kill-Chain** agrupando táticas MITRE ATT&CK por ator/host com score de risco `0–100` | **Superior** |
+| **Gestão de Agentes & Heartbeat** | `wazuh-agent` + Manager TCP 1514 | `/api/v1/agents` (CPU, RAM, Disco, SO, Papel no AD, status online/stale/offline) | **Implementado** |
+| **FIM — Integridade de Arquivos & Registro** | `syscheck` | `/api/v1/fim` (baseline SHA-256 persistente + diff `added`/`modified`/`deleted` em `wwwroot`, `hosts` e `Run`/`RunOnce`) | **Implementado** |
+| **SCA — Hardening / CIS Benchmark** | `sca` | `/api/v1/sca` (10 controles CIS Windows Server/AD somente leitura + Compliance Score `0–100%` + comando de remediação) | **Implementado** |
+| **Inventário & Detecção de CVEs** | `syscollector` + Vulnerability Detector | `/api/v1/inventory` & `/api/v1/vulnerabilities` (comparador semver em Rust contra `engine/rules/cve-catalog.yml` 100% offline, com CVSS e flag CISA KEV) | **Implementado** |
+| **Active Response** | `active-response` | `/api/v1/active-response` com **guardrail de infraestrutura** (impede auto-bloqueio de `DC01`/`APP01`/loopback) e aprovação explícita do operador | **Implementado** |
 
 ---
 
-## Fontes Suportadas Nativamente (`engine/src/parsers.rs`)
+## Endpoints REST do Motor Rust (`engine/src/api.rs`)
 
-| Fonte (`source`) | Formato | Exemplos de Eventos Normalizados |
-| :--- | :--- | :--- |
-| `pfirewall` | W3C (`pfirewall.log`) | `ALLOW` / `DROP`, protocolo, IPs, portas, flags TCP e fuso ajustado |
-| `winevent` | NDJSON do Shipper | Security (`4624`, `4625`, `4688`, `4720`, `4728/4732/4756`, `4740`, `4768`, `4769` c/ cifra RC4 `0x17`, `5136`, `5152`), PowerShell (`4104`), Sysmon (`1`, `3`, `10` LSASS, `22` DNS) |
-| `app_audit` | `CorpSec.Shared.AuditEvent` | Logins, falhas de autenticação, negações RBAC/IDOR (`authz.denied`), alterações críticas |
-| `wazuh` | `alerts.json` | Compatibilidade direta caso você rode apenas o `wazuh-manager` (C/C++) sem o OpenSearch |
-| `json` / `auto` | Autodetecção | Detecta automaticamente qualquer formato acima |
-
----
-
-## Motor de Regras YAML (`engine/rules/*.yml`)
-
-As regras são avaliadas **em streaming no momento da ingestão**, antes mesmo do flush em disco, gerando documentos `kind: "alert"` indexados no próprio Tantivy:
-
-- `engine/rules/network.yml`:
-  - `CSIEM-NET-001` — Varredura de portas (`T1046`, portas distintas por `src_ip` em 60s)
-  - `CSIEM-NET-002` — Tentativas bloqueadas em serviços administrativos (`T1021`: RDP, SMB, WinRM, SQL, SSH)
-  - `CSIEM-NET-003` — Varredura horizontal de hosts (`T1018`)
-- `engine/rules/identity.yml`:
-  - `CSIEM-AUTH-001` — Força bruta em conta (`T1110.001`)
-  - `CSIEM-AUTH-002` — Password Spraying (`T1110.003`, múltiplos usuários distintos por `src_ip`)
-  - `CSIEM-AUTH-003` — Bloqueio de conta no AD (`4740`, `T1110`)
-  - `CSIEM-AUTH-004` — Possível Kerberoasting RC4 (`4769` com `0x17`, `T1558.003`)
-  - `CSIEM-IAM-001` — Alteração em grupos de segurança (`4728/4732/4756`, `T1098`)
-  - `CSIEM-IAM-002` — Criação de conta de usuário (`4720`, `T1136.002`)
-- `engine/rules/endpoint-web.yml`:
-  - `CSIEM-EXEC-001` — PowerShell ofuscado / download cradle (`4104/4688/Sysmon 1`, `T1059.001`)
-  - `CSIEM-EXEC-002` — Acesso ao `lsass.exe` (`Sysmon 10`, `T1003.001`)
-  - `CSIEM-WEB-001` — Rajada de `authz.denied` em aplicações `.NET` (IDOR/enumeração, `T1190`)
-  - `CSIEM-WEB-002` — Força bruta de login em aplicação web (`T1110`)
-  - `CSIEM-WAZUH-001` — Promoção automática de alertas Wazuh nível ≥ 10
-
-Para recarregar regras sem reiniciar o motor:
-```bash
-curl -X POST http://127.0.0.1:9201/api/v1/rules/reload
-```
+- **Core SIEM:**
+  - `GET /health` — Saúde, contadores, agentes online e vulnerabilidades abertas
+  - `POST /api/v1/ingest` — Ingestão multi-formato (`pfirewall`, `winevent`, `app_audit`, `wazuh`, `json`)
+  - `GET /api/v1/search` — Busca full-text Lucene/Tantivy + filtros
+  - `GET /api/v1/alerts` — Fila de alertas gerados pelas 18 regras YAML
+  - `GET /api/v1/stats` — 9 agregações simultâneas + histograma temporal
+  - `GET /api/v1/rules` & `POST /api/v1/rules/reload` — Catálogo e hot-reload de regras YAML + catálogo CVE
+- **XDR:**
+  - `GET /api/v1/agents` & `POST /api/v1/agents/heartbeat`
+  - `GET /api/v1/fim` & `POST /api/v1/fim`
+  - `GET /api/v1/sca` & `POST /api/v1/sca`
+  - `GET /api/v1/inventory` & `POST /api/v1/inventory` & `GET /api/v1/vulnerabilities`
+  - `GET /api/v1/incidents` — Incidentes correlacionados em múltiplas táticas MITRE ATT&CK
+  - `GET /api/v1/active-response`, `POST /api/v1/active-response`, `POST /api/v1/active-response/{id}/decision`, `GET /api/v1/active-response/poll/{host}`, `POST /api/v1/active-response/{id}/complete`
 
 ---
 
-## Como Executar
+## Como Executar o Agente XDR nas VMs Windows (`DC01`, `APP01`, `CORP1`)
 
-### 1. Subir o Motor Rust (`corpsiem-engine`)
-Pode rodar direto no seu **Kali/Linux físico** escutando em `192.168.10.1:9201` (economizando 100% da RAM das VMs!):
-```bash
-cd engine
-CORPSIEM_BIND="0.0.0.0:9201" cargo run --release
-```
-
-### 2. Subir o Console Web `.NET 10` (`CorpSOC.Web`)
-```bash
-CorpSOC__Engine__BaseUrl="http://127.0.0.1:9201" \
-  dotnet run --project src/CorpSOC.Web -c Release --urls "http://127.0.0.1:5080"
-```
-Abra `http://127.0.0.1:5080` no navegador.
-
-### 3. Apontar os Hosts Windows (`DC01`, `APP01`, `CORP1`) para o Motor
-Em cada VM Windows (PowerShell como Administrador):
 ```powershell
-# Execucao continua na sessao:
+# Coleta completa (Heartbeat + Logs + FIM SHA-256 + 10 controles CIS SCA + Inventario CVE):
 powershell -ExecutionPolicy Bypass -File .\scripts\Start-CorpSiemShipper.ps1 -EngineUrl "http://192.168.10.1:9201"
 
-# Ou instalar como Scheduled Task rodando como SYSTEM no boot:
-powershell -ExecutionPolicy Bypass -File .\scripts\Start-CorpSiemShipper.ps1 -EngineUrl "http://192.168.10.1:9201" -InstallScheduledTask
+# Opcional: habilitar execucao de bloqueios de IP aprovados no console Active Response:
+powershell -ExecutionPolicy Bypass -File .\scripts\Start-CorpSiemShipper.ps1 -EngineUrl "http://192.168.10.1:9201" -EnableActiveResponse
 ```

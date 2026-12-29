@@ -39,20 +39,33 @@
         if (e.target === $('eventModal')) $('eventModal').classList.add('hidden');
     });
 
-    // -------------------- TABS --------------------
-    document.querySelectorAll('.tab-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-            document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
-            btn.classList.add('active');
-            activeTab = btn.getAttribute('data-tab');
-            $('viewSiem').classList.toggle('hidden', activeTab !== 'siem');
-            $('viewRules').classList.toggle('hidden', activeTab !== 'rules');
-            $('viewFirewall').classList.toggle('hidden', activeTab !== 'firewall');
-            refreshActiveTab();
+    const tabViews = {
+        siem: 'viewSiem',
+        agents: 'viewAgents',
+        fim: 'viewFim',
+        sca: 'viewSca',
+        vulns: 'viewVulns',
+        ar: 'viewAr',
+        rules: 'viewRules',
+        firewall: 'viewFirewall'
+    };
+
+    function switchTab(tab) {
+        activeTab = tab;
+        document.querySelectorAll('.tab-btn').forEach((b) => {
+            b.classList.toggle('active', b.getAttribute('data-tab') === tab);
         });
+        Object.entries(tabViews).forEach(([k, viewId]) => {
+            $(viewId).classList.toggle('hidden', k !== tab);
+        });
+        refreshActiveTab();
+    }
+
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
     });
 
-    // ==================== ABA 1: SIEM UNIFICADO (RUST) ====================
+    // ==================== ABA 1: SIEM & KILL-CHAIN ====================
     function buildSiemQuery() {
         const p = new URLSearchParams();
         p.set('windowMinutes', $('siemWindow').value || '1440');
@@ -63,6 +76,58 @@
         if ($('siemHost').value.trim()) p.set('host', $('siemHost').value.trim());
         if (Number($('siemSeverity').value) > 0) p.set('minSeverity', $('siemSeverity').value);
         return p.toString();
+    }
+
+    function renderIncidents(incObj) {
+        const list = (incObj && incObj.incidents) || [];
+        const el = $('siemIncidentsList');
+        if (list.length === 0) {
+            el.innerHTML = '<div class="empty">Nenhum incidente multi-estágio correlacionado na janela atual.</div>';
+            return;
+        }
+        el.innerHTML = list.map((inc, idx) => {
+            const tactics = (inc.tactics || []).map((t) => `<span class="badge badge-sim">${escapeHtml(t)}</span>`).join(' &rarr; ');
+            const mitre = (inc.mitre_techniques || []).map((m) => `<span class="badge badge-mitre">${escapeHtml(m)}</span>`).join(' ');
+            const canBlock = inc.primary_actor && !inc.primary_actor.startsWith('host:');
+            const hostTarget = (inc.affected_hosts && inc.affected_hosts[0]) || 'APP01';
+            const blockBtn = canBlock
+                ? `<button class="btn btn-warn" type="button" data-ar-ip="${escapeHtml(inc.primary_actor)}" data-ar-host="${escapeHtml(hostTarget)}" data-ar-inc="${escapeHtml(inc.id)}">Bloquear IP (${escapeHtml(inc.primary_actor)})</button>`
+                : '';
+            return `
+                <div class="alert-card sev-high" data-inc-idx="${idx}">
+                    <div style="flex:1 1 520px;">
+                        <div class="alert-title">
+                            ${sevPill(inc.severity)} &nbsp; <span class="badge badge-err">RISCO ${inc.risk_score}/100</span> &nbsp;
+                            ${escapeHtml(inc.title)}
+                        </div>
+                        <div class="alert-meta" style="margin-top:6px;">${tactics}</div>
+                        <div class="alert-meta" style="margin-top:6px;">${escapeHtml(inc.summary)}</div>
+                        <div class="alert-response">Regras correlacionadas: ${escapeHtml((inc.rules_triggered || []).join(' · '))}</div>
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end;">
+                        <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;">${mitre}</div>
+                        ${blockBtn}
+                    </div>
+                </div>`;
+        }).join('');
+
+        el.querySelectorAll('[data-ar-ip]').forEach((btn) => {
+            btn.addEventListener('click', (ev) => {
+                ev.stopPropagation();
+                $('arHost').value = btn.getAttribute('data-ar-host');
+                $('arTargetIp').value = btn.getAttribute('data-ar-ip');
+                $('arCommand').value = 'block_ip';
+                $('arReason').value = `Contenção do incidente ${btn.getAttribute('data-ar-inc')}`;
+                switchTab('ar');
+            });
+        });
+
+        el.querySelectorAll('[data-inc-idx]').forEach((card) => {
+            card.addEventListener('click', () => {
+                const inc = list[Number(card.getAttribute('data-inc-idx'))];
+                openModal(`Incidente Correlacionado ${inc.id}`, inc);
+            });
+        });
     }
 
     function renderSiemTimeline(buckets) {
@@ -108,7 +173,7 @@
             el.innerHTML = '<div class="empty">Nenhum alerta disparado na janela atual.</div>';
             return;
         }
-        el.innerHTML = alerts.slice(0, 12).map((a, idx) => {
+        el.innerHTML = alerts.slice(0, 14).map((a, idx) => {
             const mitre = (a.mitre || []).map((m) => `<span class="badge badge-mitre">${escapeHtml(m)}</span>`).join(' ');
             const resp = a.raw && a.raw.response ? `<div class="alert-response">Resposta recomendada: ${escapeHtml(a.raw.response)}</div>` : '';
             return `
@@ -159,11 +224,8 @@
             row.addEventListener('click', () => {
                 const f = row.getAttribute('data-qfield');
                 const v = row.getAttribute('data-qval');
-                if (f === 'host') {
-                    $('siemHost').value = v;
-                } else {
-                    $('siemQuery').value = `${f}:"${v}"`;
-                }
+                if (f === 'host') $('siemHost').value = v;
+                else $('siemQuery').value = `${f}:"${v}"`;
                 loadSiemOverview();
             });
         });
@@ -217,26 +279,29 @@
 
             $('brandDot').classList.remove('offline');
             $('sourceBadge').className = 'badge badge-real';
-            $('sourceBadge').textContent = `RUST ENGINE v${data.health.version} · ONLINE`;
+            $('sourceBadge').textContent = `RUST XDR v${data.health.version} · ONLINE`;
             $('statusBanner').classList.add('hidden');
 
             const st = data.stats;
             const hl = data.health;
+            const incCount = (data.incidents && data.incidents.total) || 0;
             $('sKpiEvents').textContent = st.total_events;
             $('sKpiDocs').textContent = `${hl.indexed_docs} docs totais no Tantivy`;
-            $('sKpiAlerts').textContent = st.total_alerts;
+            $('sKpiAlerts').textContent = `${st.total_alerts} (${incCount} inc)`;
             $('sKpiRules').textContent = `${hl.active_rules} regras YAML ativas`;
-            $('sKpiHosts').textContent = (st.by_host || []).length;
-            $('sKpiSources').textContent = `${(st.by_source || []).length} fontes ativas`;
+            $('sKpiHosts').textContent = `${hl.online_agents} / ${hl.registered_agents}`;
+            $('sKpiSources').textContent = `${(st.by_source || []).length} fontes de telemetria`;
 
             const badOutcomes = (st.by_outcome || [])
-                .filter((b) => ['blocked', 'failure', 'denied'].includes(b.key))
+                .filter((b) => ['blocked', 'failure', 'denied', 'vulnerable'].includes(b.key))
                 .reduce((acc, b) => acc + b.count, 0);
-            $('sKpiBad').textContent = badOutcomes;
+            $('sKpiBad').textContent = hl.open_vulnerabilities;
+            $('sKpiBadSub').textContent = `${badOutcomes} bloqueios / falhas`;
             $('sKpiLatency').textContent = `${st.took_ms} ms`;
-            $('sKpiUptime').textContent = `Uptime ${Math.floor(hl.uptime_secs / 60)}m · intervalo ${st.interval}`;
+            $('sKpiUptime').textContent = `Uptime ${Math.floor(hl.uptime_secs / 60)}m · bucket ${st.interval}`;
             $('sIntervalHint').textContent = `(bucket ${st.interval})`;
 
+            renderIncidents(data.incidents);
             renderSiemAlerts((data.alerts && data.alerts.events) || []);
             renderSiemTimeline(st.timeline || []);
 
@@ -259,17 +324,256 @@
             $('brandDot').classList.add('offline');
             $('sourceBadge').className = 'badge badge-err';
             $('sourceBadge').textContent = 'ERRO DE CONEXÃO';
-            $('statusBanner').className = 'banner banner-err';
-            $('statusBanner').textContent = `Falha ao consultar /api/siem/overview: ${err.message}`;
         }
     }
 
-    // ==================== ABA 2: REGRAS YAML ====================
+    // ==================== ABA 2: AGENTES XDR ====================
+    async function loadAgents() {
+        const grid = $('agentsGrid');
+        try {
+            const res = await fetch('/api/siem/agents', { cache: 'no-store' });
+            const data = await res.json();
+            const agents = data.agents || [];
+            $('agentsCountHint').textContent = `${agents.length} agentes registrados`;
+            if (agents.length === 0) {
+                grid.innerHTML = '<div class="empty">Nenhum agente enviou heartbeat ainda. Rode Start-CorpSiemShipper.ps1 nas VMs ou clique em "+ Injetar Demo XDR".</div>';
+                return;
+            }
+            grid.innerHTML = agents.map((a) => {
+                const stBadge = a.status === 'online'
+                    ? '<span class="badge badge-real">ONLINE</span>'
+                    : (a.status === 'stale' ? '<span class="badge badge-sim">STALE</span>' : '<span class="badge badge-err">OFFLINE</span>');
+                const ramPct = a.ram_total_mb ? Math.round((a.ram_used_mb || 0) * 100 / a.ram_total_mb) : 0;
+                const scaBadge = a.sca_score != null
+                    ? `<span class="badge ${a.sca_score >= 80 ? 'badge-real' : 'badge-sim'}">SCA ${a.sca_score}%</span>`
+                    : '<span class="badge badge-neutral">SCA —</span>';
+                const vulnBadge = a.vuln_count > 0
+                    ? `<span class="badge badge-err">${a.vuln_count} CVEs</span>`
+                    : '<span class="badge badge-real">0 CVEs</span>';
+                return `
+                    <div class="rule-card">
+                        <div class="rule-head">
+                            <strong>${escapeHtml(a.host)} <span class="rule-id">(${escapeHtml(a.ip || '-')})</span></strong>
+                            ${stBadge}
+                        </div>
+                        <div class="rule-desc">${escapeHtml(a.os || '-')} &middot; Papel: <strong>${escapeHtml(a.role || '-')}</strong></div>
+                        <div class="rule-id">CPU: ${a.cpu_percent ?? 0}% &middot; RAM: ${a.ram_used_mb ?? 0}/${a.ram_total_mb ?? 0} MB (${ramPct}%) &middot; Disco livre: ${a.disk_free_gb ?? 0} GB</div>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+                            ${scaBadge}
+                            ${vulnBadge}
+                            <span class="badge badge-mitre">FIM ${a.fim_tracked} itens</span>
+                            <span class="badge badge-neutral">AR: ${a.active_response_enabled ? 'ON' : 'OFF'}</span>
+                        </div>
+                        <div class="rule-id" style="margin-top:4px;">Último heartbeat: ${escapeHtml(formatTime(a.last_seen))}</div>
+                    </div>`;
+            }).join('');
+        } catch (err) {
+            grid.innerHTML = `<div class="empty">Erro carregando agentes: ${escapeHtml(err.message)}</div>`;
+        }
+    }
+
+    // ==================== ABA 3: FIM ====================
+    async function loadFim() {
+        const tbody = $('fimBody');
+        try {
+            const res = await fetch('/api/siem/fim', { cache: 'no-store' });
+            const data = await res.json();
+            const changes = data.changes || [];
+            $('fimCountHint').textContent = `${changes.length} mudanças pós-baseline`;
+            if (changes.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="empty">Nenhuma violação de integridade detectada após a baseline.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = changes.map((c) => {
+                const chPill = c.change === 'added'
+                    ? '<span class="pill-warn">ADDED</span>'
+                    : (c.change === 'deleted' ? '<span class="pill-drop">DELETED</span>' : '<span class="pill-drop">MODIFIED</span>');
+                const oldH = c.old_sha256 ? c.old_sha256.slice(0, 12) : '—';
+                const newH = c.new_sha256 ? c.new_sha256.slice(0, 12) : '—';
+                return `
+                    <tr>
+                        <td>${escapeHtml(formatTime(c.timestamp))}</td>
+                        <td><strong>${escapeHtml(c.host)}</strong></td>
+                        <td>${chPill}</td>
+                        <td><span class="pill-src">${escapeHtml(c.item_type)}</span></td>
+                        <td class="msg-cell">${escapeHtml(c.path)}</td>
+                        <td><code>${escapeHtml(oldH)} &rarr; ${escapeHtml(newH)}</code></td>
+                        <td>${sevPill(c.severity)}</td>
+                    </tr>`;
+            }).join('');
+        } catch (err) {
+            tbody.innerHTML = `<tr><td colspan="7" class="empty">Erro: ${escapeHtml(err.message)}</td></tr>`;
+        }
+    }
+
+    // ==================== ABA 4: SCA ====================
+    async function loadSca() {
+        const box = $('scaContainer');
+        try {
+            const res = await fetch('/api/siem/sca', { cache: 'no-store' });
+            const data = await res.json();
+            const reports = data.reports || [];
+            $('scaCountHint').textContent = `${reports.length} hosts avaliados`;
+            if (reports.length === 0) {
+                box.innerHTML = '<div class="empty">Nenhum relatório CIS/Hardening recebido ainda.</div>';
+                return;
+            }
+            box.innerHTML = reports.map((r) => {
+                const rows = (r.checks || []).map((c) => `
+                    <tr>
+                        <td>${c.passed ? '<span class="pill-allow">PASS</span>' : '<span class="pill-drop">FAIL</span>'}</td>
+                        <td>${escapeHtml(c.id)}</td>
+                        <td><strong>${escapeHtml(c.title)}</strong><div class="panel-hint">${escapeHtml(c.remediation || '')}</div></td>
+                        <td>${escapeHtml(c.current_value || '-')}</td>
+                        <td>${escapeHtml(c.expected_value || '-')}</td>
+                    </tr>`).join('');
+                return `
+                    <div class="rule-card">
+                        <div class="rule-head">
+                            <div>
+                                <strong style="font-size:15px;">${escapeHtml(r.host)}</strong> &mdash;
+                                <span class="rule-desc">${escapeHtml(r.policy)}</span>
+                            </div>
+                            <span class="badge ${r.score_percent >= 80 ? 'badge-real' : 'badge-sim'}">
+                                Compliance Score: ${r.score_percent}% (${r.passed_checks}/${r.total_checks})
+                            </span>
+                        </div>
+                        <div class="table-wrap" style="max-height:320px;margin-top:8px;">
+                            <table class="events-table">
+                                <thead><tr><th>Status</th><th>ID</th><th>Controle &amp; Remediação</th><th>Atual</th><th>Esperado</th></tr></thead>
+                                <tbody>${rows}</tbody>
+                            </table>
+                        </div>
+                    </div>`;
+            }).join('');
+        } catch (err) {
+            box.innerHTML = `<div class="empty">Erro: ${escapeHtml(err.message)}</div>`;
+        }
+    }
+
+    // ==================== ABA 5: VULNERABILIDADES & PORTAS ====================
+    async function loadVulns() {
+        const tbody = $('vulnsBody');
+        const portsGrid = $('inventoryPortsGrid');
+        try {
+            const [vRes, iRes] = await Promise.all([
+                fetch('/api/siem/vulnerabilities', { cache: 'no-store' }),
+                fetch('/api/siem/inventory', { cache: 'no-store' })
+            ]);
+            const vData = await vRes.json();
+            const iData = await iRes.json();
+
+            const vulns = vData.vulnerabilities || [];
+            $('vulnsCountHint').textContent = `${vulns.length} vulnerabilidades ativas`;
+            tbody.innerHTML = vulns.length === 0
+                ? '<tr><td colspan="6" class="empty">Nenhuma CVE encontrada nos pacotes inventariados.</td></tr>'
+                : vulns.map((v) => `
+                    <tr>
+                        <td><strong>${escapeHtml(v.host)}</strong></td>
+                        <td><span class="pill-drop">${escapeHtml(v.cve)}</span></td>
+                        <td>CVSS <strong>${v.cvss}</strong> (${escapeHtml(v.severity)}) ${v.kev ? '<span class="badge badge-err">CISA KEV</span>' : ''}</td>
+                        <td>${escapeHtml(v.package_name)}</td>
+                        <td><code>${escapeHtml(v.installed_version)} &lt; ${escapeHtml(v.fixed_version)}</code></td>
+                        <td class="msg-cell">${escapeHtml(v.description)}<div class="alert-response">Fix: ${escapeHtml(v.remediation)}</div></td>
+                    </tr>`).join('');
+
+            const invs = iData.inventories || [];
+            portsGrid.innerHTML = invs.length === 0
+                ? '<div class="empty">Nenhum inventário Syscollector recebido.</div>'
+                : invs.map((inv) => {
+                    const ports = (inv.listening_ports || []).map((p) =>
+                        `<span class="badge badge-mitre">${p.port}/${escapeHtml(p.protocol)} (${escapeHtml(p.process || '?')})</span>`
+                    ).join(' ');
+                    return `
+                        <div class="rule-card">
+                            <div class="rule-head">
+                                <strong>${escapeHtml(inv.host)}</strong>
+                                <span class="rule-id">${(inv.packages || []).length} pacotes &middot; ${(inv.hotfixes || []).length} KBs</span>
+                            </div>
+                            <div class="rule-desc">${escapeHtml(inv.os || '')}</div>
+                            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">${ports || '<span class="panel-hint">Sem portas reportadas</span>'}</div>
+                        </div>`;
+                }).join('');
+        } catch (err) {
+            tbody.innerHTML = `<tr><td colspan="6" class="empty">Erro: ${escapeHtml(err.message)}</td></tr>`;
+        }
+    }
+
+    // ==================== ABA 6: ACTIVE RESPONSE ====================
+    async function loadAr() {
+        const tbody = $('arBody');
+        try {
+            const res = await fetch('/api/siem/active-response', { cache: 'no-store' });
+            const data = await res.json();
+            const actions = data.actions || [];
+            if (actions.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="empty">Nenhuma ação enfileirada.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = actions.map((a) => {
+                const btns = a.status === 'pending_approval'
+                    ? `<button class="btn btn-primary" data-ar-decide="${escapeHtml(a.id)}" data-approve="true">Aprovar</button>
+                       <button class="btn btn-ghost" data-ar-decide="${escapeHtml(a.id)}" data-approve="false">Cancelar</button>`
+                    : '—';
+                return `
+                    <tr>
+                        <td>${escapeHtml(formatTime(a.created_at))}</td>
+                        <td><strong>${escapeHtml(a.host)}</strong></td>
+                        <td><span class="pill-src">${escapeHtml(a.command)}</span></td>
+                        <td><code>${escapeHtml(a.target_ip)}</code></td>
+                        <td><span class="badge badge-neutral">${escapeHtml(a.status)}</span></td>
+                        <td class="msg-cell">${escapeHtml(a.reason)} ${a.agent_output ? '<div class="alert-response">' + escapeHtml(a.agent_output) + '</div>' : ''}</td>
+                        <td>${btns}</td>
+                    </tr>`;
+            }).join('');
+
+            tbody.querySelectorAll('[data-ar-decide]').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                    const id = btn.getAttribute('data-ar-decide');
+                    const approve = btn.getAttribute('data-approve') === 'true';
+                    await fetch(`/api/siem/active-response/${encodeURIComponent(id)}/decision`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ approve })
+                    });
+                    loadAr();
+                });
+            });
+        } catch (err) {
+            tbody.innerHTML = `<tr><td colspan="7" class="empty">Erro: ${escapeHtml(err.message)}</td></tr>`;
+        }
+    }
+
+    $('btnQueueAr').addEventListener('click', async () => {
+        const host = $('arHost').value.trim();
+        const target_ip = $('arTargetIp').value.trim();
+        const command = $('arCommand').value;
+        const reason = $('arReason').value.trim();
+        if (!host || !target_ip) {
+            $('arFeedback').textContent = 'Preencha o host agente e o IP alvo.';
+            return;
+        }
+        const res = await fetch('/api/siem/active-response', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ host, command, target_ip, ttl_minutes: 15, reason, approved: true })
+        });
+        const body = await res.json();
+        if (!res.ok) {
+            $('arFeedback').textContent = `Bloqueado pelo Guardrail: ${body.error || res.status}`;
+            $('arFeedback').style.color = '#f87171';
+        } else {
+            $('arFeedback').textContent = `Ação ${body.command} para ${body.target_ip} enfileirada para o agente ${body.host}!`;
+            $('arFeedback').style.color = '#4ade80';
+            loadAr();
+        }
+    });
+
+    // ==================== ABA 7: REGRAS YAML ====================
     async function loadRules() {
         const grid = $('rulesGrid');
         try {
             const res = await fetch('/api/siem/rules', { cache: 'no-store' });
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
             const data = await res.json();
             const rules = data.rules || [];
             $('rulesCountHint').textContent = `${rules.length} regras carregadas`;
@@ -291,11 +595,11 @@
                     </div>`;
             }).join('');
         } catch (err) {
-            grid.innerHTML = `<div class="empty">Não foi possível carregar regras do CorpSIEM Engine (${escapeHtml(err.message)}).</div>`;
+            grid.innerHTML = `<div class="empty">Erro ao carregar regras (${escapeHtml(err.message)}).</div>`;
         }
     }
 
-    // ==================== ABA 3: FIREWALL LOCAL DIRETO ====================
+    // ==================== ABA 8: FIREWALL LOCAL ====================
     function buildFwQuery() {
         const p = new URLSearchParams();
         if ($('fAction').value) p.set('action', $('fAction').value);
@@ -312,7 +616,6 @@
     async function loadLocalFirewall() {
         const res = await fetch(`/api/firewall/snapshot?${buildFwQuery()}`, { cache: 'no-store' });
         const data = await res.json();
-
         $('kpiTotal').textContent = data.totalEvents;
         $('kpiDrop').textContent = data.dropCount;
         $('kpiDropRate').textContent = `${data.dropRatePercent}% do tráfego`;
@@ -322,24 +625,11 @@
         $('kpiAlerts').textContent = data.alerts.length;
         $('eventCountHint').textContent = `${data.recentEvents.length} exibidos`;
 
-        if (data.sourceMode === 'MISSING' || data.sourceMode === 'ERROR') {
-            $('statusBanner').className = 'banner banner-warn';
-            $('statusBanner').textContent = `${data.statusMessage} (Use "Demo Local" para testar sem arquivo local.)`;
-        } else if (data.sourceMode === 'SIMULATED') {
-            $('statusBanner').className = 'banner banner-warn';
-            $('statusBanner').textContent = data.statusMessage;
-        } else {
-            $('statusBanner').classList.add('hidden');
-        }
-
         $('alertsList').innerHTML = (data.alerts || []).length === 0
             ? '<div class="empty">Nenhum alerta local.</div>'
             : data.alerts.map((a) => `
                 <div class="alert-card ${a.severity === 'HIGH' ? 'sev-high' : ''}">
-                    <div>
-                        <div class="alert-title">[${escapeHtml(a.severity)}] ${escapeHtml(a.title)}</div>
-                        <div class="alert-meta">${escapeHtml(a.details)}</div>
-                    </div>
+                    <div><div class="alert-title">[${escapeHtml(a.severity)}] ${escapeHtml(a.title)}</div><div class="alert-meta">${escapeHtml(a.details)}</div></div>
                     <span class="badge badge-mitre">${escapeHtml(a.mitreTechnique)}</span>
                 </div>`).join('');
 
@@ -358,9 +648,14 @@
                 </tr>`).join('');
     }
 
-    // -------------------- CONTROLES GERAIS --------------------
+    // -------------------- REFRESH & EVENTOS --------------------
     function refreshActiveTab() {
         if (activeTab === 'siem') loadSiemOverview();
+        else if (activeTab === 'agents') loadAgents();
+        else if (activeTab === 'fim') loadFim();
+        else if (activeTab === 'sca') loadSca();
+        else if (activeTab === 'vulns') loadVulns();
+        else if (activeTab === 'ar') loadAr();
         else if (activeTab === 'rules') loadRules();
         else loadLocalFirewall();
     }
@@ -393,9 +688,9 @@
         try {
             const res = await fetch('/api/siem/demo-seed', { method: 'POST' });
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            await loadSiemOverview();
+            refreshActiveTab();
         } catch (err) {
-            alert(`Não foi possível injetar o cenário Demo no CorpSIEM Engine: ${err.message}`);
+            alert(`Não foi possível injetar o cenário XDR Demo: ${err.message}`);
         } finally {
             $('btnSeedDemo').disabled = false;
         }
