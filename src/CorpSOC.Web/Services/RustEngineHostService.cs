@@ -137,14 +137,15 @@ public sealed class RustEngineHostService(
 
     private void StopChildProcess()
     {
-        if (_process is null) return;
+        var proc = Interlocked.Exchange(ref _process, null);
+        if (proc is null) return;
         try
         {
-            if (!_process.HasExited)
+            if (!proc.HasExited)
             {
-                logger.LogInformation("Encerrando corpsiem-engine (PID {Pid})...", _process.Id);
-                _process.Kill(entireProcessTree: true);
-                _process.WaitForExit(3000);
+                logger.LogInformation("Encerrando corpsiem-engine (PID {Pid})...", proc.Id);
+                proc.Kill(entireProcessTree: true);
+                proc.WaitForExit(3000);
             }
         }
         catch
@@ -153,8 +154,7 @@ public sealed class RustEngineHostService(
         }
         finally
         {
-            _process.Dispose();
-            _process = null;
+            proc.Dispose();
         }
     }
 
