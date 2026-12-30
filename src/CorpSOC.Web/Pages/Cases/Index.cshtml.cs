@@ -8,10 +8,17 @@ namespace CorpSOC.Web.Pages.Cases;
 
 public sealed class IndexModel(CorpSocDbContext db, AuditTrailService audit) : PageModel
 {
+    public const int DefaultPageSize = 15;
+
     public List<IncidentCase> Cases { get; set; } = [];
     public List<AppUser> Analysts { get; set; } = [];
     public string? StatusFilter { get; set; }
     public string? SeverityFilter { get; set; }
+    public string? SearchQuery { get; set; }
+    public int PageNumber { get; set; } = 1;
+    public int PageSize { get; set; } = DefaultPageSize;
+    public int TotalFiltered { get; set; }
+    public int TotalPages => Math.Max(1, (int)Math.Ceiling(TotalFiltered / (double)PageSize));
     public int OpenCount { get; set; }
     public int OverdueCount { get; set; }
     public int ClosedCount { get; set; }
@@ -30,6 +37,9 @@ public sealed class IndexModel(CorpSocDbContext db, AuditTrailService audit) : P
     public async Task OnGetAsync(
         string? statusFilter,
         string? severityFilter,
+        string? q,
+        int? pageNum,
+        int? pageSize,
         string? newTitle,
         string? severity,
         string? host,
@@ -39,6 +49,9 @@ public sealed class IndexModel(CorpSocDbContext db, AuditTrailService audit) : P
     {
         StatusFilter = statusFilter;
         SeverityFilter = severityFilter;
+        SearchQuery = q?.Trim();
+        PageSize = pageSize is 10 or 15 or 25 or 50 ? pageSize.Value : DefaultPageSize;
+        PageNumber = Math.Max(1, pageNum ?? 1);
 
         if (!string.IsNullOrWhiteSpace(newTitle)) NewTitle = newTitle;
         if (!string.IsNullOrWhiteSpace(severity)) NewSeverity = severity;
@@ -118,9 +131,22 @@ public sealed class IndexModel(CorpSocDbContext db, AuditTrailService audit) : P
         ClosedCount = all.Count(c => c.Status is CaseStatuses.Contained or CaseStatuses.Resolved or CaseStatuses.Closed);
         OverdueCount = all.Count(c => c.Status is not (CaseStatuses.Resolved or CaseStatuses.Closed) && c.SlaDueAt < now);
 
-        Cases = all
+        var filtered = all
             .Where(c => string.IsNullOrEmpty(StatusFilter) || c.Status == StatusFilter)
             .Where(c => string.IsNullOrEmpty(SeverityFilter) || c.Severity == SeverityFilter)
+            .Where(c => string.IsNullOrEmpty(SearchQuery)
+                || c.CaseNumber.Contains(SearchQuery, StringComparison.OrdinalIgnoreCase)
+                || c.Title.Contains(SearchQuery, StringComparison.OrdinalIgnoreCase)
+                || (c.AffectedHost?.Contains(SearchQuery, StringComparison.OrdinalIgnoreCase) ?? false)
+                || (c.PrimaryActor?.Contains(SearchQuery, StringComparison.OrdinalIgnoreCase) ?? false)
+                || c.MitreTags.Contains(SearchQuery, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        TotalFiltered = filtered.Count;
+        PageNumber = Math.Clamp(PageNumber, 1, TotalPages);
+        Cases = filtered
+            .Skip((PageNumber - 1) * PageSize)
+            .Take(PageSize)
             .ToList();
     }
 }

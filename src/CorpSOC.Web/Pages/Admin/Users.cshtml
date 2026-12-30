@@ -44,9 +44,12 @@
 </section>
 
 <section class="card panel">
-    <div class="panel-header"><h2>Usuários Cadastrados (@Model.Users.Count)</h2></div>
+    <div class="panel-header" style="flex-wrap:wrap;">
+        <h2>Usuários Cadastrados (@Model.Users.Count)</h2>
+        <input id="usersFilterInput" type="search" placeholder="Filtrar usuário, nome, email ou papel..." style="min-width:250px;" />
+    </div>
     <div class="table-wrap">
-        <table class="events-table">
+        <table class="events-table" id="usersTable">
             <thead>
                 <tr>
                     <th>Usuário</th>
@@ -62,7 +65,7 @@
                 @foreach (var u in Model.Users)
                 {
                     var initials = string.IsNullOrWhiteSpace(u.DisplayName) ? u.Username[..Math.Min(2, u.Username.Length)] : u.DisplayName[..Math.Min(2, u.DisplayName.Length)];
-                    <tr>
+                    <tr data-user-search="@($"{u.Username} {u.DisplayName} {u.Email} {u.Role}".ToLowerInvariant())">
                         <td>
                             <div class="user-cell">
                                 <span class="avatar">@initials.ToUpper()</span>
@@ -117,3 +120,11 @@
         </table>
     </div>
 </section>
+<script>
+document.getElementById('usersFilterInput')?.addEventListener('input', (e) => {
+    const q = e.target.value.trim().toLowerCase();
+    document.querySelectorAll('#usersTable tbody tr[data-user-search]').forEach((tr) => {
+        tr.style.display = (!q || tr.getAttribute('data-user-search').includes(q)) ? '' : 'none';
+    });
+});
+</script>

@@ -51,8 +51,86 @@
         firewall: 'viewFirewall'
     };
 
+    const pagerState = {
+        siemEvents: { page: 1, size: 25 },
+        ueba:       { page: 1, size: 15 },
+        fim:        { page: 1, size: 25 },
+        vulns:      { page: 1, size: 20 },
+        ar:         { page: 1, size: 20 },
+        rules:      { page: 1, size: 24 },
+        fw:         { page: 1, size: 25 }
+    };
+
+    function paginate(items, st) {
+        const total = items.length;
+        const totalPages = Math.max(1, Math.ceil(total / st.size));
+        if (st.page > totalPages) st.page = totalPages;
+        if (st.page < 1) st.page = 1;
+        const start = (st.page - 1) * st.size;
+        return { slice: items.slice(start, start + st.size), start, total, totalPages };
+    }
+
+    function renderPager(containerId, st, total, onChange, sizes = [10, 20, 25, 50, 100]) {
+        const el = $(containerId);
+        if (!el) return;
+        const totalPages = Math.max(1, Math.ceil(total / st.size));
+        if (st.page > totalPages) st.page = totalPages;
+        if (st.page < 1) st.page = 1;
+        const from = total === 0 ? 0 : (st.page - 1) * st.size + 1;
+        const to = Math.min(total, st.page * st.size);
+
+        // Janela de paginas com reticencias
+        const pages = [];
+        for (let p = 1; p <= totalPages; p++) {
+            if (p === 1 || p === totalPages || Math.abs(p - st.page) <= 1) {
+                pages.push(p);
+            } else if (pages[pages.length - 1] !== '...') {
+                pages.push('...');
+            }
+        }
+        const pageBtns = pages.map((p) => p === '...'
+            ? '<span class="pager-ellipsis">…</span>'
+            : `<button type="button" class="pager-btn ${p === st.page ? 'active' : ''}" data-pg="${p}">${p}</button>`
+        ).join('');
+
+        const sizeOpts = sizes.map((s) => `<option value="${s}" ${s === st.size ? 'selected' : ''}>${s} / pág</option>`).join('');
+
+        el.innerHTML = `
+            <div class="pager-info">
+                <span>Mostrando <strong>${from}–${to}</strong> de <strong>${total}</strong></span>
+                <select class="pager-size" data-pg-size title="Itens por página">${sizeOpts}</select>
+            </div>
+            <div class="pager-controls">
+                <button type="button" class="pager-btn" data-pg="1" ${st.page <= 1 ? 'disabled' : ''} title="Primeira">&laquo;</button>
+                <button type="button" class="pager-btn" data-pg="${st.page - 1}" ${st.page <= 1 ? 'disabled' : ''} title="Anterior">&lsaquo;</button>
+                ${pageBtns}
+                <button type="button" class="pager-btn" data-pg="${st.page + 1}" ${st.page >= totalPages ? 'disabled' : ''} title="Próxima">&rsaquo;</button>
+                <button type="button" class="pager-btn" data-pg="${totalPages}" ${st.page >= totalPages ? 'disabled' : ''} title="Última">&raquo;</button>
+            </div>`;
+
+        el.querySelectorAll('[data-pg]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const next = Number(btn.getAttribute('data-pg'));
+                if (!Number.isNaN(next) && next >= 1 && next <= totalPages && next !== st.page) {
+                    st.page = next;
+                    onChange();
+                }
+            });
+        });
+        const sel = el.querySelector('[data-pg-size]');
+        if (sel) {
+            sel.addEventListener('change', () => {
+                st.size = Number(sel.value) || st.size;
+                st.page = 1;
+                onChange();
+            });
+        }
+    }
+
     function switchTab(tab) {
+        if (!tabViews[tab]) tab = 'siem';
         activeTab = tab;
+        try { localStorage.setItem('corpsiem_active_tab', tab); } catch {}
         document.querySelectorAll('.tab-btn').forEach((b) => {
             b.classList.toggle('active', b.getAttribute('data-tab') === tab);
         });
@@ -70,7 +148,7 @@
     function buildSiemQuery() {
         const p = new URLSearchParams();
         p.set('windowMinutes', $('siemWindow').value || '1440');
-        p.set('limit', '200');
+        p.set('limit', '500');
         if ($('siemQuery').value.trim()) p.set('q', $('siemQuery').value.trim());
         if ($('siemKind').value) p.set('kind', $('siemKind').value);
         if ($('siemSource').value) p.set('source', $('siemSource').value);
@@ -237,16 +315,16 @@
         });
     }
 
-    function renderSiemEvents(res) {
-        const events = (res && res.events) || [];
-        lastSiemEvents = events;
-        $('siemEventsHint').textContent = `${res ? res.total : 0} encontrados (${events.length} exibidos · ${res ? res.took_ms : 0} ms)`;
+    function renderSiemEventsTable() {
         const tbody = $('siemEventsBody');
-        if (events.length === 0) {
+        const { slice, start, total } = paginate(lastSiemEvents, pagerState.siemEvents);
+        if (slice.length === 0) {
             tbody.innerHTML = '<tr><td colspan="7" class="empty">Nenhum evento encontrado.</td></tr>';
+            renderPager('siemEventsPager', pagerState.siemEvents, 0, renderSiemEventsTable);
             return;
         }
-        tbody.innerHTML = events.map((e, idx) => {
+        tbody.innerHTML = slice.map((e, i) => {
+            const idx = start + i;
             const catAct = [e.category, e.action, e.outcome].filter(Boolean).join(' / ');
             const actor = [e.src_ip, e.user].filter(Boolean).join(' · ') || '-';
             return `
@@ -267,6 +345,13 @@
                 openModal(`Evento ${ev.source} (${ev.id})`, ev);
             });
         });
+        renderPager('siemEventsPager', pagerState.siemEvents, total, renderSiemEventsTable);
+    }
+
+    function renderSiemEvents(res) {
+        lastSiemEvents = (res && res.events) || [];
+        $('siemEventsHint').textContent = `${res ? res.total : 0} encontrados (${lastSiemEvents.length} carregados · ${res ? res.took_ms : 0} ms)`;
+        renderSiemEventsTable();
     }
 
     async function loadSiemOverview() {
@@ -514,34 +599,47 @@
     }
 
     // ==================== ABA 3: FIM ====================
+    let lastFimCache = [];
+    function renderFimTable() {
+        const tbody = $('fimBody');
+        const q = ($('fimFilterInput')?.value || '').trim().toLowerCase();
+        const filtered = q
+            ? lastFimCache.filter((c) => `${c.host} ${c.change} ${c.item_type} ${c.path}`.toLowerCase().includes(q))
+            : lastFimCache;
+        $('fimCountHint').textContent = `${filtered.length} de ${lastFimCache.length} mudanças pós-baseline`;
+        const { slice, total } = paginate(filtered, pagerState.fim);
+        if (slice.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" class="empty">Nenhuma violação de integridade corresponde ao filtro.</td></tr>';
+            renderPager('fimPager', pagerState.fim, 0, renderFimTable);
+            return;
+        }
+        tbody.innerHTML = slice.map((c) => {
+            const chPill = c.change === 'added'
+                ? '<span class="pill-warn">ADDED</span>'
+                : (c.change === 'deleted' ? '<span class="pill-drop">DELETED</span>' : '<span class="pill-drop">MODIFIED</span>');
+            const oldH = c.old_sha256 ? c.old_sha256.slice(0, 12) : '—';
+            const newH = c.new_sha256 ? c.new_sha256.slice(0, 12) : '—';
+            return `
+                <tr>
+                    <td>${escapeHtml(formatTime(c.timestamp))}</td>
+                    <td><strong>${escapeHtml(c.host)}</strong></td>
+                    <td>${chPill}</td>
+                    <td><span class="pill-src">${escapeHtml(c.item_type)}</span></td>
+                    <td class="msg-cell">${escapeHtml(c.path)}</td>
+                    <td><code>${escapeHtml(oldH)} &rarr; ${escapeHtml(newH)}</code></td>
+                    <td>${sevPill(c.severity)}</td>
+                </tr>`;
+        }).join('');
+        renderPager('fimPager', pagerState.fim, total, renderFimTable);
+    }
+
     async function loadFim() {
         const tbody = $('fimBody');
         try {
             const res = await fetch('/api/siem/fim', { cache: 'no-store' });
             const data = await res.json();
-            const changes = data.changes || [];
-            $('fimCountHint').textContent = `${changes.length} mudanças pós-baseline`;
-            if (changes.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="7" class="empty">Nenhuma violação de integridade detectada após a baseline.</td></tr>';
-                return;
-            }
-            tbody.innerHTML = changes.map((c) => {
-                const chPill = c.change === 'added'
-                    ? '<span class="pill-warn">ADDED</span>'
-                    : (c.change === 'deleted' ? '<span class="pill-drop">DELETED</span>' : '<span class="pill-drop">MODIFIED</span>');
-                const oldH = c.old_sha256 ? c.old_sha256.slice(0, 12) : '—';
-                const newH = c.new_sha256 ? c.new_sha256.slice(0, 12) : '—';
-                return `
-                    <tr>
-                        <td>${escapeHtml(formatTime(c.timestamp))}</td>
-                        <td><strong>${escapeHtml(c.host)}</strong></td>
-                        <td>${chPill}</td>
-                        <td><span class="pill-src">${escapeHtml(c.item_type)}</span></td>
-                        <td class="msg-cell">${escapeHtml(c.path)}</td>
-                        <td><code>${escapeHtml(oldH)} &rarr; ${escapeHtml(newH)}</code></td>
-                        <td>${sevPill(c.severity)}</td>
-                    </tr>`;
-            }).join('');
+            lastFimCache = data.changes || [];
+            renderFimTable();
         } catch (err) {
             tbody.innerHTML = `<tr><td colspan="7" class="empty">Erro: ${escapeHtml(err.message)}</td></tr>`;
         }
@@ -597,13 +695,18 @@
     function renderVulnsTable() {
         const tbody = $('vulnsBody');
         const q = ($('vulnFilterInput')?.value || '').trim().toLowerCase();
-        const filtered = q
-            ? lastVulnsCache.filter((v) => `${v.host} ${v.cve} ${v.package_name} ${v.description}`.toLowerCase().includes(q))
-            : lastVulnsCache;
+        const sevF = ($('vulnSevFilter')?.value || '').trim().toUpperCase();
+        const filtered = lastVulnsCache.filter((v) => {
+            if (sevF === 'KEV' && !v.kev) return false;
+            if (sevF && sevF !== 'KEV' && String(v.severity || '').toUpperCase() !== sevF) return false;
+            if (q && !`${v.host} ${v.cve} ${v.package_name} ${v.description}`.toLowerCase().includes(q)) return false;
+            return true;
+        });
         $('vulnsCountHint').textContent = `${filtered.length} de ${lastVulnsCache.length} vulnerabilidades`;
-        tbody.innerHTML = filtered.length === 0
+        const { slice, total } = paginate(filtered, pagerState.vulns);
+        tbody.innerHTML = slice.length === 0
             ? '<tr><td colspan="6" class="empty">Nenhuma CVE encontrada com o filtro atual.</td></tr>'
-            : filtered.map((v) => `
+            : slice.map((v) => `
                 <tr>
                     <td><strong>${escapeHtml(v.host)}</strong></td>
                     <td><span class="pill-drop">${escapeHtml(v.cve)}</span></td>
@@ -612,6 +715,7 @@
                     <td><code>${escapeHtml(v.installed_version)} &lt; ${escapeHtml(v.fixed_version)}</code></td>
                     <td class="msg-cell">${escapeHtml(v.description)}<div class="alert-response">Fix: ${escapeHtml(v.remediation)}</div></td>
                 </tr>`).join('');
+        renderPager('vulnsPager', pagerState.vulns, total, renderVulnsTable);
     }
 
     async function loadVulns() {
@@ -656,45 +760,54 @@
     }
 
     // ==================== ABA 6: ACTIVE RESPONSE ====================
+    let lastArCache = [];
+    function renderArTable() {
+        const tbody = $('arBody');
+        const { slice, total } = paginate(lastArCache, pagerState.ar);
+        if (slice.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" class="empty">Nenhuma ação enfileirada.</td></tr>';
+            renderPager('arPager', pagerState.ar, 0, renderArTable);
+            return;
+        }
+        tbody.innerHTML = slice.map((a) => {
+            const btns = a.status === 'pending_approval'
+                ? `<button class="btn btn-primary" data-ar-decide="${escapeHtml(a.id)}" data-approve="true">Aprovar</button>
+                   <button class="btn btn-ghost" data-ar-decide="${escapeHtml(a.id)}" data-approve="false">Cancelar</button>`
+                : '—';
+            return `
+                <tr>
+                    <td>${escapeHtml(formatTime(a.created_at))}</td>
+                    <td><strong>${escapeHtml(a.host)}</strong></td>
+                    <td><span class="pill-src">${escapeHtml(a.command)}</span></td>
+                    <td><code>${escapeHtml(a.target_ip)}</code></td>
+                    <td><span class="badge badge-neutral">${escapeHtml(a.status)}</span></td>
+                    <td class="msg-cell">${escapeHtml(a.reason)} ${a.agent_output ? '<div class="alert-response">' + escapeHtml(a.agent_output) + '</div>' : ''}</td>
+                    <td>${btns}</td>
+                </tr>`;
+        }).join('');
+
+        tbody.querySelectorAll('[data-ar-decide]').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+                const id = btn.getAttribute('data-ar-decide');
+                const approve = btn.getAttribute('data-approve') === 'true';
+                await fetch(`/api/siem/active-response/${encodeURIComponent(id)}/decision`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ approve })
+                });
+                loadAr();
+            });
+        });
+        renderPager('arPager', pagerState.ar, total, renderArTable);
+    }
+
     async function loadAr() {
         const tbody = $('arBody');
         try {
             const res = await fetch('/api/siem/active-response', { cache: 'no-store' });
             const data = await res.json();
-            const actions = data.actions || [];
-            if (actions.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="7" class="empty">Nenhuma ação enfileirada.</td></tr>';
-                return;
-            }
-            tbody.innerHTML = actions.map((a) => {
-                const btns = a.status === 'pending_approval'
-                    ? `<button class="btn btn-primary" data-ar-decide="${escapeHtml(a.id)}" data-approve="true">Aprovar</button>
-                       <button class="btn btn-ghost" data-ar-decide="${escapeHtml(a.id)}" data-approve="false">Cancelar</button>`
-                    : '—';
-                return `
-                    <tr>
-                        <td>${escapeHtml(formatTime(a.created_at))}</td>
-                        <td><strong>${escapeHtml(a.host)}</strong></td>
-                        <td><span class="pill-src">${escapeHtml(a.command)}</span></td>
-                        <td><code>${escapeHtml(a.target_ip)}</code></td>
-                        <td><span class="badge badge-neutral">${escapeHtml(a.status)}</span></td>
-                        <td class="msg-cell">${escapeHtml(a.reason)} ${a.agent_output ? '<div class="alert-response">' + escapeHtml(a.agent_output) + '</div>' : ''}</td>
-                        <td>${btns}</td>
-                    </tr>`;
-            }).join('');
-
-            tbody.querySelectorAll('[data-ar-decide]').forEach((btn) => {
-                btn.addEventListener('click', async () => {
-                    const id = btn.getAttribute('data-ar-decide');
-                    const approve = btn.getAttribute('data-approve') === 'true';
-                    await fetch(`/api/siem/active-response/${encodeURIComponent(id)}/decision`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ approve })
-                    });
-                    loadAr();
-                });
-            });
+            lastArCache = data.actions || [];
+            renderArTable();
 
             // Carrega Playbooks SOAR e historico
             const pbRes = await fetch('/api/siem/playbooks', { cache: 'no-store' });
@@ -764,11 +877,11 @@
         const filtered = q
             ? lastRulesCache.filter((r) => `${r.id} ${r.name} ${r.description || ''} ${(r.mitre || []).join(' ')}`.toLowerCase().includes(q))
             : lastRulesCache;
-        const shown = filtered.slice(0, 120);
-        $('rulesCountHint').textContent = `${filtered.length} de ${lastRulesCache.length} regras (exibindo ${shown.length})`;
-        grid.innerHTML = shown.length === 0
+        const { slice, total } = paginate(filtered, pagerState.rules);
+        $('rulesCountHint').textContent = `${total} de ${lastRulesCache.length} regras`;
+        grid.innerHTML = slice.length === 0
             ? '<div class="empty">Nenhuma regra corresponde ao filtro.</div>'
-            : shown.map((r) => {
+            : slice.map((r) => {
                 const mitre = (r.mitre || []).map((m) => `<span class="badge badge-mitre">${escapeHtml(m)}</span>`).join(' ');
                 const th = r.threshold
                     ? `<div class="rule-id">Threshold: ${r.threshold.count} ${escapeHtml(r.threshold.distinct ? 'distintos(' + r.threshold.distinct + ')' : 'eventos')} por ${escapeHtml(r.threshold.group_by)} em ${r.threshold.window_secs}s</div>`
@@ -785,6 +898,7 @@
                         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">${mitre}</div>
                     </div>`;
             }).join('');
+        renderPager('rulesPager', pagerState.rules, total, renderRulesGrid, [12, 24, 48, 96]);
     }
 
     async function loadRules() {
@@ -872,9 +986,16 @@
                     <span class="badge badge-mitre">${escapeHtml(a.mitreTechnique)}</span>
                 </div>`).join('');
 
-        $('eventsBody').innerHTML = (data.recentEvents || []).length === 0
+        lastFwEvents = data.recentEvents || [];
+        renderFwTable();
+    }
+
+    let lastFwEvents = [];
+    function renderFwTable() {
+        const { slice, total } = paginate(lastFwEvents, pagerState.fw);
+        $('eventsBody').innerHTML = slice.length === 0
             ? '<tr><td colspan="8" class="empty">Sem eventos.</td></tr>'
-            : data.recentEvents.map((e) => `
+            : slice.map((e) => `
                 <tr>
                     <td>${escapeHtml(formatTime(e.timestamp))}</td>
                     <td>${e.action === 'DROP' ? '<span class="pill-drop">DROP</span>' : '<span class="pill-allow">ALLOW</span>'}</td>
@@ -885,9 +1006,30 @@
                     <td>${escapeHtml(e.size)}</td>
                     <td>${escapeHtml(e.path)}</td>
                 </tr>`).join('');
+        renderPager('fwPager', pagerState.fw, total, renderFwTable);
     }
 
-    // ==================== ABA 2: UEBA LITE ====================
+    // ==================== ABA 2: UEBA v2 ====================
+    let lastUebaUsers = [];
+    function renderUebaTable() {
+        const body = $('uebaBaselinesBody');
+        if (!body) return;
+        const { slice, total } = paginate(lastUebaUsers, pagerState.ueba);
+        body.innerHTML = slice.length === 0
+            ? '<tr><td colspan="4" class="empty">Nenhum baseline aprendido ainda.</td></tr>'
+            : slice.map((u) => {
+                const hrs = (u.known_hours || []).map((h) => `${String(h).padStart(2, '0')}h`).join(', ');
+                return `
+                    <tr>
+                        <td><div class="user-cell"><span class="avatar">${escapeHtml((u.user || '?').slice(0, 2).toUpperCase())}</span><div><strong>${escapeHtml(u.user)}</strong>${hrs ? `<div class="panel-hint">Horas: ${escapeHtml(hrs)}</div>` : ''}</div></div></td>
+                        <td><span class="badge badge-real">${u.auth_count}</span></td>
+                        <td>${(u.known_hosts || []).map((h) => `<span class="badge badge-mitre">${escapeHtml(h)}</span>`).join(' ') || '—'}</td>
+                        <td>${(u.known_ips || []).map((ip) => `<span class="badge badge-neutral">${escapeHtml(ip)}</span>`).join(' ') || '—'}</td>
+                    </tr>`;
+            }).join('');
+        renderPager('uebaPager', pagerState.ueba, total, renderUebaTable);
+    }
+
     async function loadUeba() {
         const body = $('uebaBaselinesBody');
         const alertsEl = $('uebaAlertsList');
@@ -898,22 +1040,11 @@
                 fetch(`/api/siem/overview?source=ueba&kind=alert&windowMinutes=${win}&limit=50`, { cache: 'no-store' })
             ]);
             const bData = await bRes.json();
-            const users = bData.users || [];
-            if ($('uebaTrackedUsers')) $('uebaTrackedUsers').textContent = bData.tracked_users ?? users.length;
+            lastUebaUsers = bData.users || [];
+            if ($('uebaTrackedUsers')) $('uebaTrackedUsers').textContent = bData.tracked_users ?? lastUebaUsers.length;
             if ($('uebaTotalAuth')) $('uebaTotalAuth').textContent = bData.total_auth_observed ?? 0;
-            if ($('uebaUsersHint')) $('uebaUsersHint').textContent = `${users.length} perfis com baseline`;
-
-            if (body) {
-                body.innerHTML = users.length === 0
-                    ? '<tr><td colspan="4" class="empty">Nenhum baseline aprendido ainda.</td></tr>'
-                    : users.map((u) => `
-                        <tr>
-                            <td><div class="user-cell"><span class="avatar">${escapeHtml((u.user || '?').slice(0, 2).toUpperCase())}</span><strong>${escapeHtml(u.user)}</strong></div></td>
-                            <td><span class="badge badge-real">${u.auth_count}</span></td>
-                            <td>${(u.known_hosts || []).map((h) => `<span class="badge badge-mitre">${escapeHtml(h)}</span>`).join(' ') || '—'}</td>
-                            <td>${(u.known_ips || []).map((ip) => `<span class="badge badge-neutral">${escapeHtml(ip)}</span>`).join(' ') || '—'}</td>
-                        </tr>`).join('');
-            }
+            if ($('uebaUsersHint')) $('uebaUsersHint').textContent = `${lastUebaUsers.length} perfis com baseline`;
+            renderUebaTable();
 
             if (aRes.ok && alertsEl) {
                 const ov = await aRes.json();
@@ -961,8 +1092,10 @@
 
     $('btnRefresh').addEventListener('click', refreshActiveTab);
     if ($('btnRefreshUeba')) $('btnRefreshUeba').addEventListener('click', loadUeba);
-    if ($('vulnFilterInput')) $('vulnFilterInput').addEventListener('input', renderVulnsTable);
-    if ($('rulesFilterInput')) $('rulesFilterInput').addEventListener('input', renderRulesGrid);
+    if ($('fimFilterInput')) $('fimFilterInput').addEventListener('input', () => { pagerState.fim.page = 1; renderFimTable(); });
+    if ($('vulnFilterInput')) $('vulnFilterInput').addEventListener('input', () => { pagerState.vulns.page = 1; renderVulnsTable(); });
+    if ($('vulnSevFilter')) $('vulnSevFilter').addEventListener('change', () => { pagerState.vulns.page = 1; renderVulnsTable(); });
+    if ($('rulesFilterInput')) $('rulesFilterInput').addEventListener('input', () => { pagerState.rules.page = 1; renderRulesGrid(); });
 
     if ($('btnReloadCves')) {
         $('btnReloadCves').addEventListener('click', async () => {
@@ -1143,5 +1276,7 @@
     setupTimer();
     setupSse();
     pollRuleSyncStatus(false);
-    refreshActiveTab();
+    let savedTab = 'siem';
+    try { savedTab = localStorage.getItem('corpsiem_active_tab') || 'siem'; } catch {}
+    switchTab(tabViews[savedTab] ? savedTab : 'siem');
 })();

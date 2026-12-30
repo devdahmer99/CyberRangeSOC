@@ -64,8 +64,9 @@
 
 <section class="card panel">
     <div class="panel-header" style="flex-wrap:wrap;">
-        <h2>Fila de Incidentes &amp; Casos</h2>
+        <h2>Fila de Incidentes &amp; Casos (@Model.TotalFiltered)</h2>
         <form method="get" class="ctrl-inline" style="gap:8px;flex-wrap:wrap;">
+            <input type="search" name="q" value="@Model.SearchQuery" placeholder="Buscar caso, host, ator, MITRE..." style="min-width:220px;" />
             <select name="statusFilter" onchange="this.form.submit()">
                 <option value="">Status: Todos</option>
                 @foreach (var s in CorpSOC.Web.Data.CaseStatuses.All)
@@ -80,7 +81,14 @@
                     <option value="@s" selected="@(Model.SeverityFilter == s)">@s</option>
                 }
             </select>
-            @if (!string.IsNullOrEmpty(Model.StatusFilter) || !string.IsNullOrEmpty(Model.SeverityFilter))
+            <select name="pageSize" class="pager-size" onchange="this.form.submit()" title="Itens por página">
+                @foreach (var sz in new[] { 10, 15, 25, 50 })
+                {
+                    <option value="@sz" selected="@(Model.PageSize == sz)">@sz / pág</option>
+                }
+            </select>
+            <button type="submit" class="btn btn-primary btn-sm">Filtrar</button>
+            @if (!string.IsNullOrEmpty(Model.StatusFilter) || !string.IsNullOrEmpty(Model.SeverityFilter) || !string.IsNullOrEmpty(Model.SearchQuery))
             {
                 <a class="btn btn-ghost btn-sm" asp-page="/Cases/Index" style="text-decoration:none;">Limpar</a>
             }
@@ -157,5 +165,30 @@
                 }
             </tbody>
         </table>
+    </div>
+    @{
+        var fromIdx = Model.TotalFiltered == 0 ? 0 : ((Model.PageNumber - 1) * Model.PageSize) + 1;
+        var toIdx = Math.Min(Model.TotalFiltered, Model.PageNumber * Model.PageSize);
+    }
+    <div class="pager">
+        <div class="pager-info">
+            <span>Mostrando <strong>@fromIdx–@toIdx</strong> de <strong>@Model.TotalFiltered</strong> caso(s)</span>
+            <span>Página <strong>@Model.PageNumber</strong> de <strong>@Model.TotalPages</strong></span>
+        </div>
+        <div class="pager-controls">
+            <a class="pager-btn @(Model.PageNumber <= 1 ? "disabled" : "")"
+               asp-page="/Cases/Index" asp-route-pageNum="1" asp-route-pageSize="@Model.PageSize"
+               asp-route-statusFilter="@Model.StatusFilter" asp-route-severityFilter="@Model.SeverityFilter" asp-route-q="@Model.SearchQuery">&laquo;</a>
+            <a class="pager-btn @(Model.PageNumber <= 1 ? "disabled" : "")"
+               asp-page="/Cases/Index" asp-route-pageNum="@(Model.PageNumber - 1)" asp-route-pageSize="@Model.PageSize"
+               asp-route-statusFilter="@Model.StatusFilter" asp-route-severityFilter="@Model.SeverityFilter" asp-route-q="@Model.SearchQuery">&lsaquo;</a>
+            <span class="pager-btn active">@Model.PageNumber</span>
+            <a class="pager-btn @(Model.PageNumber >= Model.TotalPages ? "disabled" : "")"
+               asp-page="/Cases/Index" asp-route-pageNum="@(Model.PageNumber + 1)" asp-route-pageSize="@Model.PageSize"
+               asp-route-statusFilter="@Model.StatusFilter" asp-route-severityFilter="@Model.SeverityFilter" asp-route-q="@Model.SearchQuery">&rsaquo;</a>
+            <a class="pager-btn @(Model.PageNumber >= Model.TotalPages ? "disabled" : "")"
+               asp-page="/Cases/Index" asp-route-pageNum="@Model.TotalPages" asp-route-pageSize="@Model.PageSize"
+               asp-route-statusFilter="@Model.StatusFilter" asp-route-severityFilter="@Model.SeverityFilter" asp-route-q="@Model.SearchQuery">&raquo;</a>
+        </div>
     </div>
 </section>

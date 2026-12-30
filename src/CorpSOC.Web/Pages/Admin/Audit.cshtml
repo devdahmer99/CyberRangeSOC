@@ -2,8 +2,8 @@
 @model CorpSOC.Web.Pages.Admin.AuditModel
 @{
     ViewData["Title"] = "Trilha de Auditoria da Plataforma";
-    var okCount = Model.Logs.Count(l => l.Outcome == "Success");
-    var failCount = Model.Logs.Count - okCount;
+    var fromIdx = Model.TotalCount == 0 ? 0 : ((Model.PageNumber - 1) * Model.PageSize) + 1;
+    var toIdx = Math.Min(Model.TotalCount, Model.PageNumber * Model.PageSize);
 }
 
 <section class="page-hero">
@@ -17,18 +17,37 @@
 </section>
 
 <section class="kpi-grid">
-    <div class="card kpi"><div class="kpi-label">Registros Exibidos</div><div class="kpi-value">@Model.Logs.Count</div><div class="kpi-sub">Eventos mais recentes</div></div>
-    <div class="card kpi kpi-allow"><div class="kpi-label">Sucessos</div><div class="kpi-value">@okCount</div><div class="kpi-sub">Operações autorizadas</div></div>
-    <div class="card kpi kpi-drop"><div class="kpi-label">Falhas / Negados</div><div class="kpi-value">@failCount</div><div class="kpi-sub">Monitoramento de abuso</div></div>
+    <div class="card kpi"><div class="kpi-label">Registros (Filtro)</div><div class="kpi-value">@Model.TotalCount</div><div class="kpi-sub">Página @Model.PageNumber de @Model.TotalPages</div></div>
+    <div class="card kpi kpi-allow"><div class="kpi-label">Sucessos (Total)</div><div class="kpi-value">@Model.OkCount</div><div class="kpi-sub">Operações autorizadas</div></div>
+    <div class="card kpi kpi-drop"><div class="kpi-label">Falhas / Negados</div><div class="kpi-value">@Model.FailCount</div><div class="kpi-sub">Monitoramento de abuso</div></div>
     <div class="card kpi kpi-alert"><div class="kpi-label">Integridade</div><div id="chainKpi" class="kpi-value" style="font-size:20px;">PENDENTE</div><div class="kpi-sub">Clique em Verificar</div></div>
 </section>
 
 <div id="chainBanner" class="banner banner-info hidden"></div>
 
 <section class="card panel">
-    <div class="panel-header">
+    <div class="panel-header" style="flex-wrap:wrap;">
         <h2>Registros da Cadeia Hash-Chain</h2>
-        <span class="panel-hint">Encadeamento SHA-256 ponta a ponta</span>
+        <form method="get" class="ctrl-inline" style="gap:8px;flex-wrap:wrap;">
+            <input type="search" name="q" value="@Model.SearchQuery" placeholder="Buscar usuário, ação, alvo..." style="min-width:220px;" />
+            <select name="outcomeFilter" onchange="this.form.submit()">
+                <option value="">Resultado: Todos</option>
+                <option value="Success" selected="@(Model.OutcomeFilter == "Success")">Success</option>
+                <option value="Denied" selected="@(Model.OutcomeFilter == "Denied")">Denied</option>
+                <option value="Failure" selected="@(Model.OutcomeFilter == "Failure")">Failure</option>
+            </select>
+            <select name="pageSize" class="pager-size" onchange="this.form.submit()">
+                @foreach (var sz in new[] { 15, 25, 50, 100 })
+                {
+                    <option value="@sz" selected="@(Model.PageSize == sz)">@sz / pág</option>
+                }
+            </select>
+            <button type="submit" class="btn btn-primary btn-sm">Filtrar</button>
+            @if (!string.IsNullOrEmpty(Model.SearchQuery) || !string.IsNullOrEmpty(Model.OutcomeFilter))
+            {
+                <a class="btn btn-ghost btn-sm" asp-page="/Admin/Audit" style="text-decoration:none;">Limpar</a>
+            }
+        </form>
     </div>
     <div class="table-wrap">
         <table class="events-table">
@@ -38,7 +57,7 @@
             <tbody>
                 @if (Model.Logs.Count == 0)
                 {
-                    <tr><td colspan="8" class="empty">Nenhum registro de auditoria ainda.</td></tr>
+                    <tr><td colspan="8" class="empty">Nenhum registro encontrado com os filtros atuais.</td></tr>
                 }
                 @foreach (var log in Model.Logs)
                 {
@@ -57,6 +76,27 @@
                 }
             </tbody>
         </table>
+    </div>
+    <div class="pager">
+        <div class="pager-info">
+            <span>Mostrando <strong>@fromIdx–@toIdx</strong> de <strong>@Model.TotalCount</strong> registro(s)</span>
+            <span>Página <strong>@Model.PageNumber</strong> de <strong>@Model.TotalPages</strong></span>
+        </div>
+        <div class="pager-controls">
+            <a class="pager-btn @(Model.PageNumber <= 1 ? "disabled" : "")"
+               asp-page="/Admin/Audit" asp-route-pageNum="1" asp-route-pageSize="@Model.PageSize"
+               asp-route-outcomeFilter="@Model.OutcomeFilter" asp-route-q="@Model.SearchQuery">&laquo;</a>
+            <a class="pager-btn @(Model.PageNumber <= 1 ? "disabled" : "")"
+               asp-page="/Admin/Audit" asp-route-pageNum="@(Model.PageNumber - 1)" asp-route-pageSize="@Model.PageSize"
+               asp-route-outcomeFilter="@Model.OutcomeFilter" asp-route-q="@Model.SearchQuery">&lsaquo;</a>
+            <span class="pager-btn active">@Model.PageNumber</span>
+            <a class="pager-btn @(Model.PageNumber >= Model.TotalPages ? "disabled" : "")"
+               asp-page="/Admin/Audit" asp-route-pageNum="@(Model.PageNumber + 1)" asp-route-pageSize="@Model.PageSize"
+               asp-route-outcomeFilter="@Model.OutcomeFilter" asp-route-q="@Model.SearchQuery">&rsaquo;</a>
+            <a class="pager-btn @(Model.PageNumber >= Model.TotalPages ? "disabled" : "")"
+               asp-page="/Admin/Audit" asp-route-pageNum="@Model.TotalPages" asp-route-pageSize="@Model.PageSize"
+               asp-route-outcomeFilter="@Model.OutcomeFilter" asp-route-q="@Model.SearchQuery">&raquo;</a>
+        </div>
     </div>
 </section>
 

@@ -134,13 +134,16 @@
     </div>
 
     <div id="uiToast" class="ui-toast hidden no-print" role="status" aria-live="polite"></div>
+    <button id="scrollTopBtn" class="scroll-top-btn hidden no-print" type="button" title="Voltar ao topo" aria-label="Voltar ao topo">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+    </button>
 
     <main class="container">
         @RenderBody()
     </main>
 
     <footer class="footer no-print">
-        <span>CorpSec Cyber Range &middot; CorpSIEM XDR v4.2 (Tantivy Rust + UEBA Lite + ASP.NET Core 10 &middot; Offline-Ready)</span>
+        <span>CorpSec Cyber Range &middot; CorpSIEM XDR v4.4 (Tantivy Rust + UEBA v2 + ASP.NET Core 10) &middot; Atalhos: <span class="kbd">/</span> buscar <span class="kbd">Esc</span> fechar</span>
         <span id="lastUpdated">—</span>
     </footer>
 
@@ -162,6 +165,26 @@
                 window.__corpToast('Copiado para a área de transferência!', 'ok');
             });
         });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.add('hidden'));
+                return;
+            }
+            if (e.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes((document.activeElement?.tagName || '').toUpperCase())) {
+                const candidate = Array.from(document.querySelectorAll('main input[type="search"], main input[type="text"], #siemQuery'))
+                    .find(el => el.offsetParent !== null);
+                if (candidate) {
+                    e.preventDefault();
+                    candidate.focus();
+                    candidate.select?.();
+                }
+            }
+        });
+        const topBtn = document.getElementById('scrollTopBtn');
+        window.addEventListener('scroll', () => {
+            topBtn?.classList.toggle('hidden', window.scrollY < 320);
+        }, { passive: true });
+        topBtn?.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
     </script>
 
     @if (isDashboard)

@@ -176,6 +176,7 @@
                 </tbody>
             </table>
         </div>
+        <div id="siemEventsPager" class="pager"></div>
     </section>
 </div>
 
@@ -239,6 +240,7 @@
                 </tbody>
             </table>
         </div>
+        <div id="uebaPager" class="pager"></div>
     </section>
 </div>
 
@@ -283,9 +285,12 @@
 <!-- ==================== ABA 3: FIM (INTEGRIDADE DE ARQUIVOS & REGISTRO) ==================== -->
 <div id="viewFim" class="tab-view hidden">
     <section class="card panel">
-        <div class="panel-header">
+        <div class="panel-header" style="flex-wrap:wrap;">
             <h2>FIM — Monitoramento de Integridade de Arquivos e Registro (SHA-256)</h2>
-            <span id="fimCountHint" class="panel-hint">0 alterações</span>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                <input id="fimFilterInput" type="search" placeholder="Filtrar host, caminho ou tipo..." style="max-width:230px;" />
+                <span id="fimCountHint" class="panel-hint">0 alterações</span>
+            </div>
         </div>
         <div class="table-wrap">
             <table class="events-table">
@@ -305,6 +310,7 @@
                 </tbody>
             </table>
         </div>
+        <div id="fimPager" class="pager"></div>
     </section>
 </div>
 
@@ -331,7 +337,15 @@
             </div>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
                 <span id="cveCatalogBadge" class="badge badge-mitre">Catálogo: — CVEs</span>
-                <input id="vulnFilterInput" type="text" placeholder="Filtrar CVE, host ou pacote..." style="max-width:220px;" />
+                <select id="vulnSevFilter" style="max-width:150px;">
+                    <option value="">Sev: Todas</option>
+                    <option value="CRITICAL">CRITICAL</option>
+                    <option value="HIGH">HIGH</option>
+                    <option value="MEDIUM">MEDIUM</option>
+                    <option value="LOW">LOW</option>
+                    <option value="KEV">Somente CISA KEV</option>
+                </select>
+                <input id="vulnFilterInput" type="search" placeholder="Filtrar CVE, host ou pacote..." style="max-width:220px;" />
                 <button id="btnReloadCves" class="btn btn-primary btn-sm" type="button">Recarregar CVEs</button>
             </div>
         </div>
@@ -352,6 +366,7 @@
                 </tbody>
             </table>
         </div>
+        <div id="vulnsPager" class="pager"></div>
     </section>
 
     <section class="card panel">
@@ -405,6 +420,7 @@
                 </tbody>
             </table>
         </div>
+        <div id="arPager" class="pager"></div>
     </section>
 
     <section class="card panel">
@@ -450,6 +466,7 @@
         <div id="rulesGrid" class="rules-grid">
             <div class="empty">Carregando regras...</div>
         </div>
+        <div id="rulesPager" class="pager"></div>
     </section>
 
     <section class="card panel">
@@ -560,6 +577,7 @@
                 <tbody id="eventsBody"></tbody>
             </table>
         </div>
+        <div id="fwPager" class="pager"></div>
     </section>
 </div>
 
