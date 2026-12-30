@@ -1009,6 +1009,29 @@ fn collect_software_packages() -> Vec<serde_json::Value> {
     pkgs
 }
 
+#[cfg(target_os = "windows")]
+fn collect_windows_events_chunk(channel: &str) -> Option<String> {
+    let out = std::process::Command::new("wevtutil")
+        .args(["qe", channel, "/c:25", "/rd:true", "/f:text"])
+        .output()
+        .ok()?;
+    if !out.status.success() || out.stdout.is_empty() {
+        return None;
+    }
+    let text = String::from_utf8_lossy(&out.stdout).to_string();
+    if text.trim().is_empty() {
+        None
+    } else {
+        Some(text)
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+#[allow(dead_code)]
+fn collect_windows_events_chunk(_channel: &str) -> Option<String> {
+    None
+}
+
 async fn poll_and_execute_responses(cfg: &AgentConfig) {
     if !cfg.enable_response {
         return;
@@ -1229,6 +1252,23 @@ async fn main() -> Result<()> {
                     },
                 )
                 .await;
+            }
+        }
+
+        if cycle % 12 == 0 {
+            #[cfg(target_os = "windows")]
+            for ch in ["Security", "System"] {
+                if let Some(ev_chunk) = collect_windows_events_chunk(ch) {
+                    send_or_spool(
+                        &cfg,
+                        SpoolEntry {
+                            path_and_query: format!("/api/v1/ingest?source=winevent&host={}", cfg.host),
+                            content_type: "text/plain".into(),
+                            body: ev_chunk,
+                        },
+                    )
+                    .await;
+                }
             }
         }
 

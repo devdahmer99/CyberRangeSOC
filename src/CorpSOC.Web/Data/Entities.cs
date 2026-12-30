@@ -60,6 +60,7 @@ public sealed class AppUser
     public DateTimeOffset? LockoutUntil { get; set; }
     public bool TotpEnabled { get; set; }
     [MaxLength(128)] public string? TotpSecret { get; set; }
+    [MaxLength(64)] public string TenantId { get; set; } = "default";
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset? LastLoginAt { get; set; }
 }
@@ -82,6 +83,7 @@ public sealed class IncidentCase
     public AppUser? Assignee { get; set; }
 
     [MaxLength(64)] public required string CreatedBy { get; set; }
+    [MaxLength(64)] public string TenantId { get; set; } = "default";
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset SlaDueAt { get; set; } = DateTimeOffset.UtcNow.AddHours(24);
@@ -119,6 +121,7 @@ public sealed class ApiKeyRecord
     [MaxLength(24)] public required string KeyPrefix { get; set; }
     [MaxLength(128)] public required string KeyHash { get; set; }
     [MaxLength(64)] public string Scope { get; set; } = "agent:ingest";
+    [MaxLength(64)] public string TenantId { get; set; } = "default";
     [MaxLength(64)] public required string CreatedBy { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset? LastUsedAt { get; set; }
@@ -137,10 +140,13 @@ public sealed class PlatformAuditLog
 {
     public long Id { get; set; }
     public DateTimeOffset Timestamp { get; set; } = DateTimeOffset.UtcNow;
+    [MaxLength(64)] public string TenantId { get; set; } = "default";
     [MaxLength(64)] public required string Actor { get; set; }
     [MaxLength(64)] public required string Action { get; set; }
     [MaxLength(160)] public string Target { get; set; } = string.Empty;
     [MaxLength(16)] public string Outcome { get; set; } = "Success";
     [MaxLength(64)] public string? IpAddress { get; set; }
     public string Details { get; set; } = string.Empty;
+    [MaxLength(64)] public string PrevHash { get; set; } = string.Empty;
+    [MaxLength(64)] public string EntryHash { get; set; } = string.Empty;
 }

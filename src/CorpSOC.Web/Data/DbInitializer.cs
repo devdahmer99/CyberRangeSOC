@@ -128,34 +128,53 @@ public static class DbInitializer
 
     private static async Task EnsureUserColumnsAsync(CorpSocDbContext db)
     {
-        var desired = new (string Name, string Definition)[]
+        if (!db.Database.IsSqlite()) return;
+
+        var tableCols = new (string Table, (string Name, string Definition)[] Cols)[]
         {
-            ("FailedLoginCount", "INTEGER NOT NULL DEFAULT 0"),
-            ("LockoutUntil", "TEXT NULL"),
-            ("TotpEnabled", "INTEGER NOT NULL DEFAULT 0"),
-            ("TotpSecret", "TEXT NULL")
+            ("Users", [
+                ("FailedLoginCount", "INTEGER NOT NULL DEFAULT 0"),
+                ("LockoutUntil", "TEXT NULL"),
+                ("TotpEnabled", "INTEGER NOT NULL DEFAULT 0"),
+                ("TotpSecret", "TEXT NULL"),
+                ("TenantId", "TEXT NOT NULL DEFAULT 'default'")
+            ]),
+            ("Cases", [
+                ("TenantId", "TEXT NOT NULL DEFAULT 'default'")
+            ]),
+            ("ApiKeys", [
+                ("TenantId", "TEXT NOT NULL DEFAULT 'default'")
+            ]),
+            ("AuditLogs", [
+                ("TenantId", "TEXT NOT NULL DEFAULT 'default'"),
+                ("PrevHash", "TEXT NOT NULL DEFAULT ''"),
+                ("EntryHash", "TEXT NOT NULL DEFAULT ''")
+            ])
         };
 
-        var existing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var conn = db.Database.GetDbConnection();
         var shouldClose = conn.State != System.Data.ConnectionState.Open;
         if (shouldClose) await conn.OpenAsync();
         try
         {
-            await using (var cmd = conn.CreateCommand())
+            foreach (var (table, cols) in tableCols)
             {
-                cmd.CommandText = "PRAGMA table_info('Users');";
-                await using var reader = await cmd.ExecuteReaderAsync();
-                while (await reader.ReadAsync())
-                    existing.Add(reader.GetString(1));
-            }
+                var existing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                await using (var cmd = conn.CreateCommand())
+                {
+                    cmd.CommandText = $"PRAGMA table_info('{table}');";
+                    await using var reader = await cmd.ExecuteReaderAsync();
+                    while (await reader.ReadAsync())
+                        existing.Add(reader.GetString(1));
+                }
 
-            foreach (var (name, def) in desired)
-            {
-                if (existing.Contains(name)) continue;
-                await using var alter = conn.CreateCommand();
-                alter.CommandText = $"ALTER TABLE \"Users\" ADD COLUMN \"{name}\" {def};";
-                await alter.ExecuteNonQueryAsync();
+                foreach (var (name, def) in cols)
+                {
+                    if (existing.Contains(name)) continue;
+                    await using var alter = conn.CreateCommand();
+                    alter.CommandText = $"ALTER TABLE \"{table}\" ADD COLUMN \"{name}\" {def};";
+                    await alter.ExecuteNonQueryAsync();
+                }
             }
         }
         finally

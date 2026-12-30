@@ -28,6 +28,7 @@ pub fn router(pipeline: Arc<Pipeline>) -> Router {
     Router::new()
         .route("/health", get(health))
         .route("/api/v1/health", get(health))
+        .route("/metrics", get(prometheus_metrics))
         .route("/api/v1/ingest", post(ingest))
         .route("/api/v1/search", get(search))
         .route("/api/v1/alerts", get(alerts))
@@ -752,4 +753,58 @@ async fn cloud_ingest(
         "ingested": ingested,
         "alerts_triggered": alerts_triggered
     })))
+}
+
+async fn prometheus_metrics(State(pipe): State<Arc<Pipeline>>) -> impl IntoResponse {
+    let h = pipe.health();
+    let agents = pipe.xdr.list_agents();
+    let online = agents.iter().filter(|a| a.status == "online").count();
+    let isolated = agents.iter().filter(|a| a.isolated).count();
+    let ar_total = pipe.xdr.list_active_responses().len();
+    let for_total = pipe.xdr.list_forensics_tasks(None).len();
+    let sup_total = pipe.xdr.list_suppressions().len();
+
+    let body = format!(
+        "# HELP corpsiem_up CorpSIEM Engine health status (1=up)\n\
+         # TYPE corpsiem_up gauge\n\
+         corpsiem_up 1\n\
+         # HELP corpsiem_active_rules Total de regras de deteccao ativas\n\
+         # TYPE corpsiem_active_rules gauge\n\
+         corpsiem_active_rules {}\n\
+         # HELP corpsiem_active_iocs Total de IOCs de Threat Intel ativos\n\
+         # TYPE corpsiem_active_iocs gauge\n\
+         corpsiem_active_iocs {}\n\
+         # HELP corpsiem_agents_total Total de agentes registrados\n\
+         # TYPE corpsiem_agents_total gauge\n\
+         corpsiem_agents_total {}\n\
+         # HELP corpsiem_agents_online Agentes online\n\
+         # TYPE corpsiem_agents_online gauge\n\
+         corpsiem_agents_online {}\n\
+         # HELP corpsiem_agents_isolated Agentes em quarentena (Host Isolation)\n\
+         # TYPE corpsiem_agents_isolated gauge\n\
+         corpsiem_agents_isolated {}\n\
+         # HELP corpsiem_active_responses_total Total de acoes Active Response registradas\n\
+         # TYPE corpsiem_active_responses_total gauge\n\
+         corpsiem_active_responses_total {}\n\
+         # HELP corpsiem_forensics_tasks_total Total de tarefas forenses registradas\n\
+         # TYPE corpsiem_forensics_tasks_total gauge\n\
+         corpsiem_forensics_tasks_total {}\n\
+         # HELP corpsiem_suppressions_total Total de supressoes ativas\n\
+         # TYPE corpsiem_suppressions_total gauge\n\
+         corpsiem_suppressions_total {}\n",
+        h.active_rules,
+        h.active_iocs,
+        agents.len(),
+        online,
+        isolated,
+        ar_total,
+        for_total,
+        sup_total
+    );
+
+    (
+        StatusCode::OK,
+        [("content-type", "text/plain; version=0.0.4; charset=utf-8")],
+        body,
+    )
 }

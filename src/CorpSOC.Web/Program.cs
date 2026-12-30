@@ -13,9 +13,16 @@ builder.Services.Configure<FirewallLogOptions>(
 builder.Services.Configure<SiemEngineOptions>(
     builder.Configuration.GetSection(SiemEngineOptions.SectionName));
 
-// Banco SQLite embarcado (EF Core)
+// Banco relacional: SQLite (default zero-config) ou PostgreSQL (Enterprise HA via Database:Provider=Postgres)
+var dbProvider = (builder.Configuration["Database:Provider"] ?? "sqlite").Trim().ToLowerInvariant();
 var connStr = builder.Configuration.GetConnectionString("CorpSocDb") ?? "Data Source=corpsoc.db";
-builder.Services.AddDbContext<CorpSocDbContext>(opts => opts.UseSqlite(connStr));
+builder.Services.AddDbContext<CorpSocDbContext>(opts =>
+{
+    if (dbProvider is "postgres" or "postgresql" or "npgsql")
+        opts.UseNpgsql(connStr);
+    else
+        opts.UseSqlite(connStr);
+});
 
 // Autenticacao Hibrida (Cookie local com PBKDF2 + suporte futuro a Windows/AD)
 builder.Services.AddHttpContextAccessor();
@@ -275,6 +282,10 @@ app.MapPost("/api/siem/forensics/to-case", async (
     await audit.LogAsync(user, "case.create_from_forensics", caseNum, "Success", $"Host {host} / {taskId}");
     return Results.Ok(new { id = c.Id, caseNumber = c.CaseNumber });
 }).RequireAuthorization(new AuthorizeAttribute { Roles = AppRoles.CanManageCases });
+
+app.MapGet("/api/siem/audit/verify", async (AuditTrailService audit, CancellationToken ct) =>
+    Results.Ok(await audit.VerifyChainAsync(ct)))
+    .RequireAuthorization(new AuthorizeAttribute { Roles = AppRoles.CanViewAudit });
 
 app.MapPost("/api/siem/demo-seed", async (
     SiemEngineClient siem,
