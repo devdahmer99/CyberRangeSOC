@@ -67,8 +67,15 @@ public sealed class RustEngineHostService(
         psi.Environment["CORPSIEM_SYSLOG_BIND"] = syslogBind;
 
         var masterKey = options.Value.ApiKey;
-        if (!string.IsNullOrWhiteSpace(masterKey))
-            psi.Environment["CORPSIEM_API_KEY"] = masterKey;
+        if (string.IsNullOrWhiteSpace(masterKey))
+        {
+            // Gera chave mestra efemera em memoria para o canal interno Web <-> Rust Engine.
+            // Evita 401 Unauthorized no proprio console apos o operador criar chaves de agentes.
+            masterKey = $"csiem_int_{Convert.ToHexStringLower(System.Security.Cryptography.RandomNumberGenerator.GetBytes(24))}";
+            options.Value.ApiKey = masterKey;
+            logger.LogInformation("Chave mestra interna efêmera gerada automaticamente para comunicação Web ↔ Motor Rust.");
+        }
+        psi.Environment["CORPSIEM_API_KEY"] = masterKey;
 
         try
         {
