@@ -45,6 +45,8 @@ pub fn router(pipeline: Arc<Pipeline>) -> Router {
         // ---------------- Endpoints XDR ----------------
         .route("/api/v1/agents", get(list_agents))
         .route("/api/v1/agents/heartbeat", post(agent_heartbeat))
+        .route("/api/v1/agents/enroll", post(agent_enroll))
+        .route("/api/v1/agents/update-manifest", get(agent_update_manifest))
         .route("/api/v1/fim", get(list_fim).post(submit_fim))
         .route("/api/v1/sca", get(list_sca).post(submit_sca))
         .route("/api/v1/inventory", get(list_inventory).post(submit_inventory))
@@ -59,8 +61,9 @@ pub fn router(pipeline: Arc<Pipeline>) -> Router {
         .route("/api/v1/forensics", get(list_forensics).post(create_forensics))
         .route("/api/v1/forensics/poll/{host}", get(poll_forensics))
         .route("/api/v1/forensics/{id}/complete", post(complete_forensics))
-        // ---------------- Cloud / SaaS Connectors ----------------
+        // ---------------- Cloud / SaaS & Cold Archive ----------------
         .route("/api/v1/cloud/ingest", post(cloud_ingest))
+        .route("/api/v1/archive/export", post(archive_export))
         .route("/api/v1/suppressions", get(list_suppressions).post(create_suppression))
         .route("/api/v1/suppressions/{id}", delete(delete_suppression))
         .layer(DefaultBodyLimit::max(16 * 1024 * 1024))
@@ -702,6 +705,33 @@ async fn cloud_ingest(
             ev.raw = Some(r);
             events.push(ev);
         }
+    } else if provider == "workspace" {
+        // Google Workspace Admin / Login Audit JSON
+        let recs = if let Some(arr) = payload.as_array() {
+            arr.clone()
+        } else if let Some(arr) = payload.get("items").and_then(|v| v.as_array()) {
+            arr.clone()
+        } else {
+            vec![payload]
+        };
+        for r in recs {
+            let mut ev = crate::event::Event::new("google_workspace", now);
+            ev.host = Some("GOOGLE-WORKSPACE".into());
+            ev.category = Some("cloud".into());
+            ev.user = r.pointer("/actor/email").and_then(|v| v.as_str()).map(String::from);
+            ev.src_ip = r.get("ipAddress").and_then(|v| v.as_str()).map(String::from);
+            ev.action = r.pointer("/events/0/name").and_then(|v| v.as_str()).map(String::from);
+            ev.outcome = Some("info".into());
+            ev.severity = 4;
+            ev.message = format!(
+                "[GoogleWorkspace] {} by {} from {}",
+                ev.action.as_deref().unwrap_or("audit"),
+                ev.user.as_deref().unwrap_or("-"),
+                ev.src_ip.as_deref().unwrap_or("-")
+            );
+            ev.raw = Some(r);
+            events.push(ev);
+        }
     } else {
         // Microsoft Entra ID / M365 sign-in logs
         let recs = if let Some(arr) = payload.as_array() {
@@ -768,6 +798,21 @@ async fn prometheus_metrics(State(pipe): State<Arc<Pipeline>>) -> impl IntoRespo
         "# HELP corpsiem_up CorpSIEM Engine health status (1=up)\n\
          # TYPE corpsiem_up gauge\n\
          corpsiem_up 1\n\
+         # HELP corpsiem_uptime_seconds Tempo de execucao do motor Rust\n\
+         # TYPE corpsiem_uptime_seconds gauge\n\
+         corpsiem_uptime_seconds {}\n\
+         # HELP corpsiem_events_ingested_total Total acumulado de eventos ingeridos\n\
+         # TYPE corpsiem_events_ingested_total counter\n\
+         corpsiem_events_ingested_total {}\n\
+         # HELP corpsiem_alerts_generated_total Total acumulado de alertas gerados\n\
+         # TYPE corpsiem_alerts_generated_total counter\n\
+         corpsiem_alerts_generated_total {}\n\
+         # HELP corpsiem_indexed_docs Total de documentos no indice Tantivy\n\
+         # TYPE corpsiem_indexed_docs gauge\n\
+         corpsiem_indexed_docs {}\n\
+         # HELP corpsiem_skipped_lines_total Total de linhas ignoradas\n\
+         # TYPE corpsiem_skipped_lines_total counter\n\
+         corpsiem_skipped_lines_total {}\n\
          # HELP corpsiem_active_rules Total de regras de deteccao ativas\n\
          # TYPE corpsiem_active_rules gauge\n\
          corpsiem_active_rules {}\n\
@@ -792,6 +837,11 @@ async fn prometheus_metrics(State(pipe): State<Arc<Pipeline>>) -> impl IntoRespo
          # HELP corpsiem_suppressions_total Total de supressoes ativas\n\
          # TYPE corpsiem_suppressions_total gauge\n\
          corpsiem_suppressions_total {}\n",
+        h.uptime_secs,
+        h.ingested_events_total,
+        h.generated_alerts_total,
+        h.indexed_docs,
+        h.skipped_lines_total,
         h.active_rules,
         h.active_iocs,
         agents.len(),
@@ -807,4 +857,145 @@ async fn prometheus_metrics(State(pipe): State<Arc<Pipeline>>) -> impl IntoRespo
         [("content-type", "text/plain; version=0.0.4; charset=utf-8")],
         body,
     )
+}
+
+#[derive(Debug, Deserialize)]
+struct EnrollRequest {
+    host: String,
+    #[serde(default)]
+    enrollment_token: Option<String>,
+    #[serde(default)]
+    os: Option<String>,
+    #[serde(default)]
+    role: Option<String>,
+    #[serde(default)]
+    tenant_id: Option<String>,
+}
+
+async fn agent_enroll(
+    State(pipe): State<Arc<Pipeline>>,
+    Json(req): Json<EnrollRequest>,
+) -> Result<impl IntoResponse, (StatusCode, Json<serde_json::Value>)> {
+    if let Ok(expected) = std::env::var("CORPSIEM_ENROLL_TOKEN") {
+        if !expected.trim().is_empty() && req.enrollment_token.as_deref() != Some(expected.trim()) {
+            return Err((
+                StatusCode::UNAUTHORIZED,
+                Json(json!({ "error": "enrollment_token invalido" })),
+            ));
+        }
+    }
+    let host_up = req.host.trim().to_ascii_uppercase();
+    let rec = pipe.xdr.record_heartbeat(AgentHeartbeat {
+        host: host_up.clone(),
+        ip: None,
+        os: req.os,
+        os_version: None,
+        domain: None,
+        role: req.role.or_else(|| Some("Endpoint".into())),
+        agent_version: Some("enrolled".into()),
+        cpu_percent: None,
+        ram_total_mb: None,
+        ram_used_mb: None,
+        disk_free_gb: None,
+        active_response_enabled: false,
+    });
+    let hmac_required = std::env::var("CORPSIEM_COMMAND_SECRET")
+        .ok()
+        .is_some_and(|s| !s.trim().is_empty());
+    Ok(Json(json!({
+        "enrolled": true,
+        "host": rec.host,
+        "tenant_id": req.tenant_id.unwrap_or_else(|| "default".into()),
+        "hmac_signing_required": hmac_required,
+        "mtls_recommended": true,
+        "poll_secs": 5
+    })))
+}
+
+#[derive(Debug, Deserialize, Default)]
+struct UpdateManifestQuery {
+    host: Option<String>,
+}
+
+async fn agent_update_manifest(Query(q): Query<UpdateManifestQuery>) -> impl IntoResponse {
+    use sha2::{Digest, Sha256};
+    let host = q.host.unwrap_or_else(|| "DEFAULT".into()).to_ascii_uppercase();
+    let target_ver = std::env::var("CORPSIEM_AGENT_LATEST_VERSION")
+        .ok()
+        .filter(|s| !s.trim().is_empty())
+        .unwrap_or_else(|| "0.4.0-native-rust".into());
+    let canary_pct: u32 = std::env::var("CORPSIEM_CANARY_PERCENT")
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(25)
+        .min(100);
+    let digest = Sha256::digest(host.as_bytes());
+    let bucket = (digest[0] as u32) % 100;
+    let eligible = bucket < canary_pct;
+    let stage = if canary_pct <= 5 {
+        "canary-5%"
+    } else if canary_pct <= 25 {
+        "canary-25%"
+    } else {
+        "general-availability"
+    };
+    Json(json!({
+        "host": host,
+        "latest_version": target_ver,
+        "canary_percent": canary_pct,
+        "host_bucket": bucket,
+        "eligible_for_update": eligible,
+        "rollout_stage": stage,
+        "signature_alg": "SHA256-RSA/HMAC"
+    }))
+}
+
+#[derive(Debug, Deserialize, Default)]
+struct ArchiveExportQuery {
+    window_minutes: Option<i64>,
+    limit: Option<usize>,
+}
+
+async fn archive_export(
+    State(pipe): State<Arc<Pipeline>>,
+    headers: HeaderMap,
+    Query(q): Query<ArchiveExportQuery>,
+) -> Result<impl IntoResponse, (StatusCode, Json<serde_json::Value>)> {
+    use sha2::{Digest, Sha256};
+    check_api_key(&pipe, &headers)?;
+    let window = q.window_minutes.unwrap_or(1440);
+    let limit = q.limit.unwrap_or(5000).clamp(1, 50_000);
+    let now = Utc::now();
+    let params = SearchParams {
+        from: Some(now - Duration::minutes(window)),
+        to: Some(now),
+        limit,
+        ..Default::default()
+    };
+    let res = pipe.store.search(&params).map_err(internal_err)?;
+    let dir = std::path::PathBuf::from(std::env::var("CORPSIEM_DATA_DIR").unwrap_or_else(|_| "./data".into()))
+        .join("cold-archive");
+    std::fs::create_dir_all(&dir).map_err(|e| internal_err(e.into()))?;
+    let file_name = format!("corpsiem-cold-{}.ndjson", now.format("%Y%m%d-%H%M%S"));
+    let full_path = dir.join(&file_name);
+
+    let mut content = String::new();
+    for ev in &res.events {
+        if let Ok(line) = serde_json::to_string(ev) {
+            content.push_str(&line);
+            content.push('\n');
+        }
+    }
+    let sha256 = hex::encode(Sha256::digest(content.as_bytes()));
+    std::fs::write(&full_path, content.as_bytes()).map_err(|e| internal_err(e.into()))?;
+
+    Ok(Json(json!({
+        "archived": true,
+        "file": file_name,
+        "path": full_path.to_string_lossy(),
+        "events_exported": res.events.len(),
+        "size_bytes": content.len(),
+        "sha256": sha256,
+        "tier": "cold-ndjson-s3-ready"
+    })))
 }

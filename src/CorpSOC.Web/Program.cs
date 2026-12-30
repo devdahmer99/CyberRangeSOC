@@ -316,6 +316,20 @@ app.MapGet("/api/siem/compliance/report", async (
     Results.Ok(await compliance.GenerateAsync(framework ?? "lgpd", tenantId ?? "default", ct)))
     .RequireAuthorization(new AuthorizeAttribute { Roles = AppRoles.CanViewAudit });
 
+app.MapGet("/api/siem/compliance/export-csv", async (
+    ComplianceService compliance,
+    string? framework,
+    string? tenantId,
+    CancellationToken ct) =>
+{
+    var r = await compliance.GenerateAsync(framework ?? "lgpd", tenantId ?? "default", ct);
+    var sb = new StringBuilder();
+    sb.AppendLine("framework,tenant_id,control_id,status,title,evidence");
+    foreach (var c in r.Controls)
+        sb.AppendLine($"{r.Framework},{r.TenantId},{c.Id},{c.Status},\"{c.Title.Replace('"', '\'')}\",\"{c.Evidence.Replace('"', '\'')}\"");
+    return Results.File(Encoding.UTF8.GetBytes(sb.ToString()), "text/csv; charset=utf-8", $"corpsiem-compliance-{r.Framework.ToLowerInvariant()}.csv");
+}).RequireAuthorization(new AuthorizeAttribute { Roles = AppRoles.CanViewAudit });
+
 app.MapPost("/api/siem/demo-seed", async (
     SiemEngineClient siem,
     AuditTrailService audit,
