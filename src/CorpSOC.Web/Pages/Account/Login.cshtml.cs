@@ -17,6 +17,9 @@ public sealed class LoginModel(
     IPasswordHasher<AppUser> hasher,
     AuditTrailService audit) : PageModel
 {
+    private const int MaxFailedAttempts = 5;
+    private static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(15);
+
     [BindProperty] public string Username { get; set; } = string.Empty;
     [BindProperty] public string Password { get; set; } = string.Empty;
     [BindProperty] public bool RememberMe { get; set; }
@@ -46,10 +49,30 @@ public sealed class LoginModel(
             return Page();
         }
 
+        if (user.LockoutUntil.HasValue && user.LockoutUntil.Value > DateTimeOffset.UtcNow)
+        {
+            var mins = Math.Max(1, (int)Math.Ceiling((user.LockoutUntil.Value - DateTimeOffset.UtcNow).TotalMinutes));
+            await audit.LogAsync(user.Username, "auth.login_blocked", "web", "Denied", $"Conta bloqueada por {mins} min.");
+            ErrorMessage = $"Conta temporariamente bloqueada por excesso de tentativas. Tente novamente em {mins} minuto(s).";
+            return Page();
+        }
+
         var verify = hasher.VerifyHashedPassword(user, user.PasswordHash, Password);
         if (verify == PasswordVerificationResult.Failed)
         {
-            await audit.LogAsync(user.Username, "auth.login", "web", "Failure", "Senha incorreta.");
+            user.FailedLoginCount++;
+            if (user.FailedLoginCount >= MaxFailedAttempts)
+            {
+                user.LockoutUntil = DateTimeOffset.UtcNow.Add(LockoutDuration);
+                user.FailedLoginCount = 0;
+                await db.SaveChangesAsync();
+                await audit.LogAsync(user.Username, "auth.lockout", "web", "Denied", $"Conta bloqueada por {LockoutDuration.TotalMinutes} min após {MaxFailedAttempts} falhas.");
+                ErrorMessage = $"Conta bloqueada por {LockoutDuration.TotalMinutes} minutos após {MaxFailedAttempts} tentativas inválidas.";
+                return Page();
+            }
+
+            await db.SaveChangesAsync();
+            await audit.LogAsync(user.Username, "auth.login", "web", "Failure", $"Senha incorreta ({user.FailedLoginCount}/{MaxFailedAttempts}).");
             ErrorMessage = "Credenciais inválidas.";
             return Page();
         }
@@ -58,6 +81,8 @@ public sealed class LoginModel(
         {
             user.PasswordHash = hasher.HashPassword(user, Password);
         }
+        user.FailedLoginCount = 0;
+        user.LockoutUntil = null;
         user.LastLoginAt = DateTimeOffset.UtcNow;
         await db.SaveChangesAsync();
 

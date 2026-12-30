@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CorpSOC.Web.Services;
 
-public sealed class ApiKeyService(CorpSocDbContext db)
+public sealed class ApiKeyService(CorpSocDbContext db, SiemEngineClient? siem = null)
 {
     public static string ComputeHash(string plaintextKey)
     {
@@ -37,6 +37,7 @@ public sealed class ApiKeyService(CorpSocDbContext db)
 
         db.ApiKeys.Add(rec);
         await db.SaveChangesAsync(ct);
+        await SyncToEngineAsync(ct);
         return (rec, plaintext);
     }
 
@@ -49,6 +50,24 @@ public sealed class ApiKeyService(CorpSocDbContext db)
         if (rec is null) return false;
         rec.IsRevoked = true;
         await db.SaveChangesAsync(ct);
+        await SyncToEngineAsync(ct);
         return true;
+    }
+
+    public async Task SyncToEngineAsync(CancellationToken ct = default)
+    {
+        if (siem is null) return;
+        try
+        {
+            var hashes = await db.ApiKeys
+                .Where(k => !k.IsRevoked)
+                .Select(k => k.KeyHash)
+                .ToListAsync(ct);
+            await siem.PostJsonRawAsync("/api/v1/internal/api-keys", new { hashes }, ct);
+        }
+        catch
+        {
+            // Se o motor Rust estiver temporariamente offline, sera sincronizado no proximo boot/acao
+        }
     }
 }

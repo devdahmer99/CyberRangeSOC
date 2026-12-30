@@ -1,15 +1,19 @@
-//! API HTTP REST (Axum) do CorpSIEM Engine (SIEM + XDR).
+//! API HTTP REST + SSE (Axum) do CorpSIEM Engine (SIEM + XDR + Threat Intel).
 
+use std::convert::Infallible;
 use std::sync::Arc;
 
 use axum::extract::{DefaultBodyLimit, Path as AxumPath, Query, State};
 use axum::http::{HeaderMap, StatusCode};
+use axum::response::sse::{Event as SseEvent, KeepAlive, Sse};
 use axum::response::IntoResponse;
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use chrono::{DateTime, Duration, Utc};
 use serde::Deserialize;
 use serde_json::json;
+use tokio_stream::wrappers::BroadcastStream;
+use tokio_stream::StreamExt;
 use tower_http::cors::CorsLayer;
 
 use crate::index::SearchParams;
@@ -27,10 +31,14 @@ pub fn router(pipeline: Arc<Pipeline>) -> Router {
         .route("/api/v1/ingest", post(ingest))
         .route("/api/v1/search", get(search))
         .route("/api/v1/alerts", get(alerts))
+        .route("/api/v1/stream", get(stream_alerts))
         .route("/api/v1/stats", get(stats))
         .route("/api/v1/rules", get(list_rules))
         .route("/api/v1/rules/reload", post(reload_rules))
-        // ---------------- Endpoints XDR (Paridade & Evolucao Wazuh) ----------------
+        .route("/api/v1/rules/test", post(test_rule))
+        .route("/api/v1/iocs", get(list_iocs))
+        .route("/api/v1/internal/api-keys", post(sync_api_keys))
+        // ---------------- Endpoints XDR ----------------
         .route("/api/v1/agents", get(list_agents))
         .route("/api/v1/agents/heartbeat", post(agent_heartbeat))
         .route("/api/v1/fim", get(list_fim).post(submit_fim))
@@ -51,16 +59,13 @@ fn check_api_key(
     pipe: &Pipeline,
     headers: &HeaderMap,
 ) -> Result<(), (StatusCode, Json<serde_json::Value>)> {
-    let Some(expected) = pipe.api_key.as_deref() else {
-        return Ok(());
-    };
     let provided = headers.get("x-api-key").and_then(|v| v.to_str().ok());
-    if provided == Some(expected) {
+    if pipe.validate_api_key(provided) {
         Ok(())
     } else {
         Err((
             StatusCode::UNAUTHORIZED,
-            Json(json!({ "error": "X-Api-Key ausente ou invalida" })),
+            Json(json!({ "error": "X-Api-Key ausente, revogada ou invalida" })),
         ))
     }
 }
@@ -81,6 +86,20 @@ fn bad_req(err: anyhow::Error) -> (StatusCode, Json<serde_json::Value>) {
 
 async fn health(State(pipe): State<Arc<Pipeline>>) -> impl IntoResponse {
     Json(pipe.health())
+}
+
+async fn stream_alerts(
+    State(pipe): State<Arc<Pipeline>>,
+) -> Sse<impl tokio_stream::Stream<Item = Result<SseEvent, Infallible>>> {
+    let rx = pipe.alert_tx.subscribe();
+    let stream = BroadcastStream::new(rx).filter_map(|res| match res {
+        Ok(alert) => {
+            let data = serde_json::to_string(&alert).unwrap_or_else(|_| "{}".into());
+            Some(Ok(SseEvent::default().event("alert").data(data)))
+        }
+        Err(_) => None,
+    });
+    Sse::new(stream).keep_alive(KeepAlive::default())
 }
 
 #[derive(Debug, Deserialize, Default)]
@@ -212,13 +231,64 @@ async fn list_rules(State(pipe): State<Arc<Pipeline>>) -> impl IntoResponse {
     Json(json!({ "total": rules.len(), "rules": rules }))
 }
 
+async fn list_iocs(State(pipe): State<Arc<Pipeline>>) -> impl IntoResponse {
+    let iocs = pipe.iocs();
+    Json(json!({ "total": iocs.len(), "iocs": iocs }))
+}
+
 async fn reload_rules(
     State(pipe): State<Arc<Pipeline>>,
     headers: HeaderMap,
 ) -> Result<impl IntoResponse, (StatusCode, Json<serde_json::Value>)> {
     check_api_key(&pipe, &headers)?;
-    let count = pipe.reload_rules().map_err(internal_err)?;
-    Ok(Json(json!({ "reloaded": true, "active_rules": count })))
+    let (rule_count, ioc_count) = pipe.reload_rules().map_err(internal_err)?;
+    Ok(Json(json!({ "reloaded": true, "active_rules": rule_count, "active_iocs": ioc_count })))
+}
+
+#[derive(Debug, Deserialize)]
+struct TestRuleBody {
+    rule_yaml: String,
+    sample_line: String,
+    #[serde(default)]
+    source: Option<String>,
+}
+
+async fn test_rule(
+    State(pipe): State<Arc<Pipeline>>,
+    Json(body): Json<TestRuleBody>,
+) -> Result<impl IntoResponse, (StatusCode, Json<serde_json::Value>)> {
+    let (matched, alerts, parsed_event) = pipe
+        .test_rule_yaml(&body.rule_yaml, &body.sample_line, body.source.as_deref())
+        .map_err(bad_req)?;
+    Ok(Json(json!({
+        "matched": matched,
+        "alerts": alerts,
+        "parsed_event": parsed_event
+    })))
+}
+
+#[derive(Debug, Deserialize)]
+struct SyncKeysBody {
+    hashes: Vec<String>,
+}
+
+async fn sync_api_keys(
+    State(pipe): State<Arc<Pipeline>>,
+    headers: HeaderMap,
+    Json(body): Json<SyncKeysBody>,
+) -> Result<impl IntoResponse, (StatusCode, Json<serde_json::Value>)> {
+    // Sincronizacao permitida pela chave mestra ou quando nao ha chave mestra definida
+    if pipe.requires_api_key() {
+        let provided = headers.get("x-api-key").and_then(|v| v.to_str().ok());
+        if pipe.api_key.as_deref() != provided {
+            return Err((
+                StatusCode::UNAUTHORIZED,
+                Json(json!({ "error": "Chave mestra invalida para sincronizacao" })),
+            ));
+        }
+    }
+    let count = pipe.sync_api_key_hashes(body.hashes);
+    Ok(Json(json!({ "synced": true, "active_keys": count })))
 }
 
 // ---------------- Handlers XDR ----------------

@@ -56,6 +56,8 @@ public sealed class AppUser
     public bool IsActive { get; set; } = true;
     public bool IsDomainAccount { get; set; }
     public bool MustChangePassword { get; set; }
+    public int FailedLoginCount { get; set; }
+    public DateTimeOffset? LockoutUntil { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset? LastLoginAt { get; set; }
 }

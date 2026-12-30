@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace CorpSOC.Web.Pages.RulesEditor;
 
 [Authorize(Roles = AppRoles.CanManageRules)]
-public sealed class IndexModel(RuleCatalogService rules, AuditTrailService audit) : PageModel
+public sealed class IndexModel(RuleCatalogService rules, SiemEngineClient siem, AuditTrailService audit) : PageModel
 {
     public List<RuleFileInfo> Files { get; set; } = [];
     public string RulesDirectory => rules.RulesDirectory;
@@ -15,8 +15,11 @@ public sealed class IndexModel(RuleCatalogService rules, AuditTrailService audit
     [BindProperty] public string? SelectedFileName { get; set; }
     [BindProperty] public string EditorContent { get; set; } = string.Empty;
     [BindProperty] public string NewFileName { get; set; } = string.Empty;
+    [BindProperty] public string SampleLogLine { get; set; } = string.Empty;
+    [BindProperty] public string SampleSource { get; set; } = "auto";
 
     public string? StatusMessage { get; set; }
+    public string? TestResultJson { get; set; }
     public bool IsError { get; set; }
 
     public void OnGet(string? file = null)
@@ -87,6 +90,29 @@ public sealed class IndexModel(RuleCatalogService rules, AuditTrailService audit
         IsError = !reloaded;
         await audit.LogAsync(actor, "rules.reload", "engine", reloaded ? "Success" : "Failure", msg);
         OnGet(SelectedFileName);
+        return Page();
+    }
+
+    public async Task<IActionResult> OnPostTestAsync()
+    {
+        Files = rules.ListFiles();
+        try
+        {
+            var (code, body) = await siem.PostJsonRawAsync("/api/v1/rules/test", new
+            {
+                rule_yaml = EditorContent,
+                sample_line = SampleLogLine,
+                source = SampleSource
+            });
+            TestResultJson = body;
+            IsError = code is < 200 or >= 300;
+            StatusMessage = IsError ? $"Erro no teste (HTTP {code})." : "Teste executado pelo motor Rust.";
+        }
+        catch (Exception ex)
+        {
+            IsError = true;
+            StatusMessage = $"Motor Rust offline para testar regra: {ex.Message}";
+        }
         return Page();
     }
 }

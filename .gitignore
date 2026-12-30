@@ -491,3 +491,7 @@ publish-*/
 *.db
 *.db-shm
 *.db-wal
+
+# Native Rust Agent
+agent/target/
+agent/corpsiem-agent-state/

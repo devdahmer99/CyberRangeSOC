@@ -45,8 +45,20 @@ pub struct EngineConfig {
     /// Chave opcional exigida no header X-Api-Key para POST /api/v1/ingest e reload
     #[serde(default)]
     pub api_key: Option<String>,
+    /// Endereco opcional para listener Syslog UDP/TCP (ex.: "0.0.0.0:5514" ou "0.0.0.0:514")
+    #[serde(default)]
+    pub syslog_bind: Option<String>,
+    /// Webhook opcional para disparo automatico de alertas (Discord/Teams/Slack/generico)
+    #[serde(default)]
+    pub webhook_url: Option<String>,
+    #[serde(default = "default_webhook_sev")]
+    pub webhook_min_severity: u64,
     #[serde(default)]
     pub tail: Vec<TailSource>,
+}
+
+fn default_webhook_sev() -> u64 {
+    9
 }
 
 fn default_bind() -> String {
@@ -74,6 +86,9 @@ impl Default for EngineConfig {
             commit_interval_ms: default_commit_ms(),
             retention_days: default_retention_days(),
             api_key: None,
+            syslog_bind: None,
+            webhook_url: None,
+            webhook_min_severity: default_webhook_sev(),
             tail: Vec::new(),
         }
     }
@@ -109,6 +124,16 @@ impl EngineConfig {
         if let Ok(v) = std::env::var("CORPSIEM_API_KEY") {
             if !v.trim().is_empty() {
                 cfg.api_key = Some(v);
+            }
+        }
+        if let Ok(v) = std::env::var("CORPSIEM_SYSLOG_BIND") {
+            if !v.trim().is_empty() {
+                cfg.syslog_bind = Some(v);
+            }
+        }
+        if let Ok(v) = std::env::var("CORPSIEM_WEBHOOK_URL") {
+            if !v.trim().is_empty() {
+                cfg.webhook_url = Some(v);
             }
         }
         Ok(cfg)

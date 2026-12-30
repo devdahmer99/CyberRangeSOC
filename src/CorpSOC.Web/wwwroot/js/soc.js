@@ -718,6 +718,19 @@
     });
     ['fAction', 'fProtocol', 'fPath'].forEach((id) => $(id).addEventListener('change', loadLocalFirewall));
 
+    function setupSse() {
+        if (!window.EventSource) return;
+        try {
+            const es = new EventSource('/api/siem/stream');
+            es.addEventListener('alert', () => {
+                if (activeTab === 'siem') loadSiemOverview();
+            });
+        } catch {
+            // fallback silencioso para polling
+        }
+    }
+
     setupTimer();
+    setupSse();
     refreshActiveTab();
 })();

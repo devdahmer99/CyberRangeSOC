@@ -178,11 +178,9 @@ impl Detector {
             .filter_map(|e| e.ok().map(|e| e.path()))
             .filter(|p| {
                 let is_yaml = matches!(p.extension().and_then(|x| x.to_str()), Some("yml" | "yaml"));
-                let is_cve = p
-                    .file_name()
-                    .and_then(|n| n.to_str())
-                    .is_some_and(|n| n.starts_with("cve-"));
-                is_yaml && !is_cve
+                let fname = p.file_name().and_then(|n| n.to_str()).unwrap_or("");
+                let is_catalog = fname.starts_with("cve-") || fname.starts_with("iocs");
+                is_yaml && !is_catalog
             })
             .collect();
         paths.sort();

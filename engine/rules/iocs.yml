@@ -1,0 +1,27 @@
+# Catalogo Offline de Indicadores de Comprometimento (IOCs) do CorpSIEM XDR
+# Tipos suportados: ip | domain | sha256
+# Todos os indicadores abaixo sao ficticios / de laboratorio (RFC 5737 TEST-NET e .invalid).
+
+- indicator_type: ip
+  value: "198.51.100.42"
+  threat: "Simulacao C2 externo (TEST-NET-2 / RFC 5737)"
+  severity: 12
+  mitre: [T1071.001]
+
+- indicator_type: ip
+  value: "203.0.113.99"
+  threat: "Simulacao scanner externo malicioso (TEST-NET-3 / RFC 5737)"
+  severity: 9
+  mitre: [T1046]
+
+- indicator_type: domain
+  value: "c2-simulado.corp.invalid"
+  threat: "Dominio ficticio para teste de deteccao DNS / Threat Intel"
+  severity: 11
+  mitre: [T1071.004]
+
+- indicator_type: sha256
+  value: "deadbeefcafebabe0011223344556677"
+  threat: "Assinatura SHA-256 do artefato webshell simulado (demo XDR)"
+  severity: 13
+  mitre: [T1505.003]

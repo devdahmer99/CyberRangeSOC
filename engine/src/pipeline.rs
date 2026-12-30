@@ -1,5 +1,7 @@
-//! Pipeline central: Normalizacao -> Motor de Deteccao -> Indexacao Tantivy + Subsistema XDR.
+//! Pipeline central: Normalizacao -> Motor de Deteccao + IOC Threat Intel -> Indexacao Tantivy
+//! + Broadcast SSE em tempo real + Webhook + Subsistema XDR + API Keys sincronizadas.
 
+use std::collections::HashSet;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
@@ -7,10 +9,13 @@ use std::sync::Mutex;
 use anyhow::Result;
 use chrono::{DateTime, Duration, Utc};
 use serde::Serialize;
+use sha2::{Digest, Sha256};
+use tokio::sync::broadcast;
 
 use crate::detection::{Detector, Rule};
 use crate::event::Event;
 use crate::index::{SearchParams, Store};
+use crate::ioc::{IocEntry, IocMatcher};
 use crate::parsers::{parse_line, IngestContext, SourceKind};
 use crate::xdr::{
     correlate_incidents, CorrelatedIncident, FimReportResponse, FimSnapshotRequest,
@@ -35,45 +40,105 @@ pub struct EngineHealth {
     pub generated_alerts_total: u64,
     pub skipped_lines_total: u64,
     pub active_rules: usize,
+    pub active_iocs: usize,
     pub registered_agents: usize,
     pub online_agents: usize,
     pub open_vulnerabilities: usize,
+    pub synced_api_keys: usize,
 }
 
 pub struct Pipeline {
     pub store: Store,
     pub xdr: XdrManager,
     detector: Mutex<Detector>,
+    ioc: Mutex<IocMatcher>,
     rules_dir: PathBuf,
+    api_keys_file: PathBuf,
+    synced_key_hashes: Mutex<HashSet<String>>,
     started_at: DateTime<Utc>,
     ingested_total: AtomicU64,
     alerts_total: AtomicU64,
     skipped_total: AtomicU64,
     pub api_key: Option<String>,
+    pub alert_tx: broadcast::Sender<Event>,
+    webhook_url: Option<String>,
+    webhook_min_severity: u64,
 }
 
 impl Pipeline {
+    #[allow(clippy::too_many_arguments)]
     pub fn new(
         store: Store,
         xdr: XdrManager,
         detector: Detector,
+        ioc: IocMatcher,
         rules_dir: PathBuf,
+        data_dir: PathBuf,
         api_key: Option<String>,
+        webhook_url: Option<String>,
+        webhook_min_severity: u64,
     ) -> Self {
+        let api_keys_file = data_dir.join("api-keys.json");
+        let saved_hashes: HashSet<String> = std::fs::read_to_string(&api_keys_file)
+            .ok()
+            .and_then(|s| serde_json::from_str(&s).ok())
+            .unwrap_or_default();
+
+        let (alert_tx, _) = broadcast::channel(512);
+
         Self {
             store,
             xdr,
             detector: Mutex::new(detector),
+            ioc: Mutex::new(ioc),
             rules_dir,
+            api_keys_file,
+            synced_key_hashes: Mutex::new(saved_hashes),
             started_at: Utc::now(),
             ingested_total: AtomicU64::new(0),
             alerts_total: AtomicU64::new(0),
             skipped_total: AtomicU64::new(0),
             api_key,
+            alert_tx,
+            webhook_url,
+            webhook_min_severity,
         }
     }
 
-    /// Ingere um payload bruto (NDJSON, array JSON ou linhas de texto como pfirewall.log).
+    pub fn requires_api_key(&self) -> bool {
+        self.api_key.is_some()
+    }
+
+    pub fn validate_api_key(&self, candidate: Option<&str>) -> bool {
+        // Se nao ha chave mestra configurada nem chaves sincronizadas, permite modo aberto de lab
+        let synced = self.synced_key_hashes.lock().expect("keys lock");
+        if self.api_key.is_none() && synced.is_empty() {
+            return true;
+        }
+        let Some(provided) = candidate.filter(|s| !s.is_empty()) else {
+            return false;
+        };
+        if self.api_key.as_deref() == Some(provided) {
+            return true;
+        }
+        let hash = hex::encode(Sha256::digest(provided.as_bytes()));
+        synced.contains(&hash)
+    }
+
+    pub fn sync_api_key_hashes(&self, hashes: Vec<String>) -> usize {
+        let set: HashSet<String> = hashes
+            .into_iter()
+            .map(|h| h.trim().to_ascii_lowercase())
+            .filter(|h| !h.is_empty())
+            .collect();
+        let count = set.len();
+        if let Ok(json) = serde_json::to_string_pretty(&set) {
+            let _ = std::fs::write(&self.api_keys_file, json);
+        }
+        *self.synced_key_hashes.lock().expect("keys lock") = set;
+        count
+    }
+
     pub fn ingest_payload(
         &self,
         body: &str,
@@ -128,25 +193,63 @@ impl Pipeline {
         Ok(())
     }
 
-    /// Indexa um evento ja normalizado, avalia regras de deteccao e indexa eventuais alertas.
     pub fn ingest_event(&self, event: Event) -> Result<usize> {
         let ev = event.finalize();
         self.store.add(&ev)?;
         self.ingested_total.fetch_add(1, Ordering::Relaxed);
 
-        let alerts = {
+        let mut alerts = {
             let mut det = self.detector.lock().expect("detector lock");
             det.evaluate(&ev)
         };
 
+        let ioc_alerts = {
+            let matcher = self.ioc.lock().expect("ioc lock");
+            matcher.evaluate(&ev)
+        };
+        alerts.extend(ioc_alerts);
+
         let count = alerts.len();
-        for alert in &alerts {
-            self.store.add(alert)?;
+        for alert in alerts {
+            self.store.add(&alert)?;
+            let _ = self.alert_tx.send(alert.clone());
+            if let Some(url) = &self.webhook_url {
+                if alert.severity >= self.webhook_min_severity {
+                    spawn_webhook(url.clone(), alert);
+                }
+            }
         }
         if count > 0 {
             self.alerts_total.fetch_add(count as u64, Ordering::Relaxed);
         }
         Ok(count)
+    }
+
+    /// Testa uma regra YAML arbitraria contra uma linha de log de exemplo sem altera o estado ativo.
+    pub fn test_rule_yaml(
+        &self,
+        rule_yaml: &str,
+        sample_line: &str,
+        source: Option<&str>,
+    ) -> Result<(bool, Vec<Event>, Option<Event>)> {
+        let mut rules = Vec::new();
+        for doc in serde_yaml::Deserializer::from_str(rule_yaml) {
+            let r: Rule = serde::Deserialize::deserialize(doc)?;
+            rules.push(r);
+        }
+        let mut det = Detector::new(rules)?;
+        let ctx = IngestContext {
+            host: Some("TEST-HOST".into()),
+            tz_offset_minutes: -180,
+        };
+        let parsed = parse_line(sample_line, SourceKind::parse(source), &ctx);
+        let Some(ev) = parsed else {
+            return Ok((false, Vec::new(), None));
+        };
+        let ev = ev.finalize();
+        let alerts = det.evaluate(&ev);
+        let matched = !alerts.is_empty();
+        Ok((matched, alerts, Some(ev)))
     }
 
     pub fn ingest_fim(&self, req: FimSnapshotRequest) -> Result<FimReportResponse> {
@@ -216,17 +319,28 @@ impl Pipeline {
         self.detector.lock().expect("detector lock").rules()
     }
 
-    pub fn reload_rules(&self) -> Result<usize> {
+    pub fn iocs(&self) -> Vec<IocEntry> {
+        self.ioc.lock().expect("ioc lock").entries().to_vec()
+    }
+
+    pub fn reload_rules(&self) -> Result<(usize, usize)> {
         let loaded = Detector::load_dir(&self.rules_dir)?;
-        let count = loaded.len();
+        let rule_count = loaded.len();
         let new_det = Detector::new(loaded)?;
         *self.detector.lock().expect("detector lock") = new_det;
+
         let _ = self.xdr.reload_cves(&self.rules_dir)?;
-        Ok(count)
+        let new_ioc = IocMatcher::load_dir(&self.rules_dir)?;
+        let ioc_count = new_ioc.len();
+        *self.ioc.lock().expect("ioc lock") = new_ioc;
+
+        Ok((rule_count, ioc_count))
     }
 
     pub fn health(&self) -> EngineHealth {
         let rules_len = self.detector.lock().expect("detector lock").rules().len();
+        let ioc_len = self.ioc.lock().expect("ioc lock").len();
+        let key_len = self.synced_key_hashes.lock().expect("keys lock").len();
         let agents = self.xdr.list_agents();
         let online = agents.iter().filter(|a| a.status == "online").count();
         let vulns = self.xdr.list_vulnerabilities(None).len();
@@ -240,9 +354,51 @@ impl Pipeline {
             generated_alerts_total: self.alerts_total.load(Ordering::Relaxed),
             skipped_lines_total: self.skipped_total.load(Ordering::Relaxed),
             active_rules: rules_len,
+            active_iocs: ioc_len,
             registered_agents: agents.len(),
             online_agents: online,
             open_vulnerabilities: vulns,
+            synced_api_keys: key_len,
         }
     }
+}
+
+/// Envio assincrono minimalista de Webhook HTTP POST (zero dependencia TLS/OpenSSL para webhooks internos).
+fn spawn_webhook(url: String, alert: Event) {
+    tokio::spawn(async move {
+        let Some(rest) = url.strip_prefix("http://") else {
+            tracing::warn!(url = %url, "Webhook suporta apenas http:// nesta build leve sem OpenSSL");
+            return;
+        };
+        let (host_port, path) = match rest.split_once('/') {
+            Some((hp, p)) => (hp, format!("/{p}")),
+            None => (rest, "/".to_string()),
+        };
+        let addr = if host_port.contains(':') {
+            host_port.to_string()
+        } else {
+            format!("{host_port}:80")
+        };
+        let body = serde_json::json!({
+            "source": "CorpSIEM",
+            "severity": alert.severity,
+            "rule_id": alert.rule_id,
+            "rule_name": alert.rule_name,
+            "host": alert.host,
+            "src_ip": alert.src_ip,
+            "mitre": alert.mitre,
+            "message": alert.message,
+            "timestamp": alert.timestamp,
+        })
+        .to_string();
+
+        if let Ok(mut stream) = tokio::net::TcpStream::connect(&addr).await {
+            use tokio::io::AsyncWriteExt;
+            let req = format!(
+                "POST {path} HTTP/1.1\r\nHost: {host_port}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                body.len()
+            );
+            let _ = stream.write_all(req.as_bytes()).await;
+        }
+    });
 }

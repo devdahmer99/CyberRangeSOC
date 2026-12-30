@@ -1,12 +1,14 @@
-//! CorpSIEM Engine — motor SIEM & XDR em Rust (Tantivy + Axum + Sigma YAML + FIM/SCA/CVE/Kill-Chain).
+//! CorpSIEM Engine — motor SIEM & XDR em Rust (Tantivy + Axum + Sigma YAML + IOC + Syslog + SSE + FIM/SCA/CVE/Kill-Chain).
 
 mod api;
 mod config;
 mod detection;
 mod event;
 mod index;
+mod ioc;
 mod parsers;
 mod pipeline;
+mod syslog;
 mod tailer;
 mod xdr;
 
@@ -20,6 +22,7 @@ use tracing::{error, info};
 use crate::config::EngineConfig;
 use crate::detection::Detector;
 use crate::index::Store;
+use crate::ioc::IocMatcher;
 use crate::pipeline::Pipeline;
 use crate::xdr::XdrManager;
 
@@ -50,12 +53,19 @@ async fn main() -> Result<()> {
     let rule_count = rules.len();
     let detector = Detector::new(rules)?;
 
+    let ioc_matcher = IocMatcher::load_dir(&cfg.rules_dir)?;
+    let ioc_count = ioc_matcher.len();
+
     let pipeline = Arc::new(Pipeline::new(
         store,
         xdr,
         detector,
+        ioc_matcher,
         cfg.rules_dir.clone(),
+        cfg.data_dir.clone(),
         cfg.api_key.clone(),
+        cfg.webhook_url.clone(),
+        cfg.webhook_min_severity,
     ));
 
     {
@@ -86,11 +96,18 @@ async fn main() -> Result<()> {
 
     tailer::spawn_tailers(Arc::clone(&pipeline), cfg.data_dir.clone(), cfg.tail.clone());
 
+    if let Some(syslog_addr) = cfg.syslog_bind.clone() {
+        syslog::spawn_syslog_listeners(Arc::clone(&pipeline), syslog_addr);
+    }
+
     info!(
         bind = %cfg.bind,
         data_dir = %cfg.data_dir.display(),
         rules_dir = %cfg.rules_dir.display(),
         rules = rule_count,
+        iocs = ioc_count,
+        syslog = ?cfg.syslog_bind,
+        webhook = cfg.webhook_url.is_some(),
         "CorpSIEM XDR Engine online"
     );
 

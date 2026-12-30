@@ -47,6 +47,7 @@ builder.Services.AddHttpClient<SiemEngineClient>(client =>
 {
     client.Timeout = TimeSpan.FromSeconds(8);
 });
+builder.Services.AddHostedService<RustEngineHostService>();
 builder.Services.AddRazorPages();
 
 var app = builder.Build();
@@ -104,6 +105,26 @@ static async Task<IResult> ProxyGet(SiemEngineClient siem, string path, Cancella
 }
 
 app.MapGet("/api/siem/rules", (SiemEngineClient siem, CancellationToken ct) => ProxyGet(siem, "/api/v1/rules", ct)).RequireAuthorization();
+app.MapGet("/api/siem/iocs", (SiemEngineClient siem, CancellationToken ct) => ProxyGet(siem, "/api/v1/iocs", ct)).RequireAuthorization();
+app.MapGet("/api/siem/stream", async (HttpContext ctx, SiemEngineClient siem, IHttpClientFactory httpFactory, CancellationToken ct) =>
+{
+    ctx.Response.Headers.ContentType = "text/event-stream";
+    ctx.Response.Headers.CacheControl = "no-cache";
+    ctx.Response.Headers["X-Accel-Buffering"] = "no";
+    using var client = httpFactory.CreateClient();
+    client.Timeout = Timeout.InfiniteTimeSpan;
+    try
+    {
+        using var resp = await client.GetAsync($"{siem.BaseUrl}/api/v1/stream", HttpCompletionOption.ResponseHeadersRead, ct);
+        resp.EnsureSuccessStatusCode();
+        await using var stream = await resp.Content.ReadAsStreamAsync(ct);
+        await stream.CopyToAsync(ctx.Response.Body, ct);
+    }
+    catch
+    {
+        // Cliente desconectou ou motor Rust offline
+    }
+}).RequireAuthorization();
 app.MapGet("/api/siem/agents", (SiemEngineClient siem, CancellationToken ct) => ProxyGet(siem, "/api/v1/agents", ct)).RequireAuthorization();
 app.MapGet("/api/siem/fim", (SiemEngineClient siem, string? host, CancellationToken ct) =>
     ProxyGet(siem, string.IsNullOrWhiteSpace(host) ? "/api/v1/fim" : $"/api/v1/fim?host={Uri.EscapeDataString(host)}", ct)).RequireAuthorization();
