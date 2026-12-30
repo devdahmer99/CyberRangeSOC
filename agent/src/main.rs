@@ -726,7 +726,8 @@ fn remove_host_isolation(state_dir: &Path, dry_run: bool) -> (bool, String) {
 }
 
 fn collect_processes() -> serde_json::Value {
-    let mut procs = Vec::new();
+    #[allow(unused_mut)]
+    let mut procs: Vec<serde_json::Value> = Vec::new();
     #[cfg(target_os = "linux")]
     {
         if let Ok(entries) = std::fs::read_dir("/proc") {
@@ -805,7 +806,8 @@ fn collect_connections() -> serde_json::Value {
 }
 
 fn collect_persistence() -> serde_json::Value {
-    let mut items = Vec::new();
+    #[allow(unused_mut)]
+    let mut items: Vec<serde_json::Value> = Vec::new();
     #[cfg(target_os = "linux")]
     {
         for dir in ["/etc/cron.d", "/etc/systemd/system"] {
@@ -875,7 +877,7 @@ fn kill_process_by_pid(pid_str: &str, dry_run: bool) -> (bool, Option<serde_json
             None,
         );
     }
-    #[cfg(target_os = "linux")]
+    #[cfg(unix)]
     let res = std::process::Command::new("kill").args(["-9", &pid.to_string()]).status();
     #[cfg(target_os = "windows")]
     let res = std::process::Command::new("taskkill").args(["/PID", &pid.to_string(), "/F"]).status();
