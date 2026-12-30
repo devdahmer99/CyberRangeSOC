@@ -12,6 +12,7 @@ public static class DbInitializer
         var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher<AppUser>>();
 
         await db.Database.EnsureCreatedAsync();
+        await EnsureUserColumnsAsync(db);
 
         if (!await db.Users.AnyAsync())
         {
@@ -122,6 +123,44 @@ public static class DbInitializer
             };
             db.Cases.Add(sampleCase);
             await db.SaveChangesAsync();
+        }
+    }
+
+    private static async Task EnsureUserColumnsAsync(CorpSocDbContext db)
+    {
+        var desired = new (string Name, string Definition)[]
+        {
+            ("FailedLoginCount", "INTEGER NOT NULL DEFAULT 0"),
+            ("LockoutUntil", "TEXT NULL"),
+            ("TotpEnabled", "INTEGER NOT NULL DEFAULT 0"),
+            ("TotpSecret", "TEXT NULL")
+        };
+
+        var existing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var conn = db.Database.GetDbConnection();
+        var shouldClose = conn.State != System.Data.ConnectionState.Open;
+        if (shouldClose) await conn.OpenAsync();
+        try
+        {
+            await using (var cmd = conn.CreateCommand())
+            {
+                cmd.CommandText = "PRAGMA table_info('Users');";
+                await using var reader = await cmd.ExecuteReaderAsync();
+                while (await reader.ReadAsync())
+                    existing.Add(reader.GetString(1));
+            }
+
+            foreach (var (name, def) in desired)
+            {
+                if (existing.Contains(name)) continue;
+                await using var alter = conn.CreateCommand();
+                alter.CommandText = $"ALTER TABLE \"Users\" ADD COLUMN \"{name}\" {def};";
+                await alter.ExecuteNonQueryAsync();
+            }
+        }
+        finally
+        {
+            if (shouldClose) await conn.CloseAsync();
         }
     }
 }

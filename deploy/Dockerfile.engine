@@ -1,0 +1,19 @@
+FROM rust:1.83-bookworm AS build
+WORKDIR /src
+COPY engine/Cargo.toml engine/Cargo.lock ./
+COPY engine/src ./src
+RUN cargo build --release
+
+FROM debian:bookworm-slim
+RUN useradd -r -s /usr/sbin/nologin corpsiem
+WORKDIR /app
+COPY --from=build /src/target/release/corpsiem-engine /usr/local/bin/corpsiem-engine
+COPY engine/rules /app/rules
+VOLUME ["/app/data", "/app/rules"]
+ENV CORPSIEM_BIND=0.0.0.0:9201 \
+    CORPSIEM_DATA_DIR=/app/data \
+    CORPSIEM_RULES_DIR=/app/rules \
+    CORPSIEM_SYSLOG_BIND=0.0.0.0:5514
+EXPOSE 9201 5514/udp 5514/tcp
+USER corpsiem
+ENTRYPOINT ["/usr/local/bin/corpsiem-engine"]

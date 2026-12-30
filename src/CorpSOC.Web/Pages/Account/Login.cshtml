@@ -36,6 +36,10 @@
                 <span>Senha</span>
                 <input asp-for="Password" type="password" autocomplete="current-password" placeholder="••••••••" required />
             </label>
+            <label class="field">
+                <span>Código MFA (6 dígitos, se ativado)</span>
+                <input asp-for="TotpCode" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000" />
+            </label>
             <label class="ctrl-inline" style="margin:4px 0;">
                 <input asp-for="RememberMe" type="checkbox" />
                 <span>Manter sessão ativa neste navegador (8h)</span>

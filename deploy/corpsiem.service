@@ -1,0 +1,21 @@
+[Unit]
+Description=CorpSIEM XDR Platform (.NET 10 Web + Auto-Started Rust Tantivy Engine)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/corpsiem
+ExecStart=/usr/bin/dotnet /opt/corpsiem/src/CorpSOC.Web/bin/Release/net10.0/CorpSOC.Web.dll --urls http://0.0.0.0:5080
+Restart=on-failure
+RestartSec=5
+Environment=ASPNETCORE_ENVIRONMENT=Production
+Environment=CorpSOC__Engine__AutoStart=true
+Environment=CorpSOC__Engine__Bind=0.0.0.0:9201
+Environment=CorpSOC__Engine__SyslogBind=0.0.0.0:5514
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target

@@ -1,7 +1,7 @@
 @page
 @model CorpSOC.Web.Pages.Account.ProfileModel
 @{
-    ViewData["Title"] = "Meu Perfil";
+    ViewData["Title"] = "Meu Perfil & MFA";
 }
 
 @if (Model.FirstLogin)
@@ -15,30 +15,85 @@
     <div class="banner @(Model.IsError ? "banner-err" : "banner-info")">@Model.StatusMessage</div>
 }
 
-<section class="card panel" style="max-width:620px;">
-    <div class="panel-header">
-        <h2>Meu Perfil &amp; Segurança da Conta</h2>
-        <span class="badge badge-mitre">@Model.CurrentUser?.Role</span>
-    </div>
-    <p class="rule-desc">
-        Usuário: <strong>@Model.CurrentUser?.Username</strong> &middot;
-        Nome: <strong>@Model.CurrentUser?.DisplayName</strong> &middot;
-        Email: @Model.CurrentUser?.Email
-    </p>
+<div class="charts-grid" style="grid-template-columns: 1fr 1fr;">
+    <section class="card panel">
+        <div class="panel-header">
+            <h2>Meu Perfil &amp; Senha</h2>
+            <span class="badge badge-mitre">@Model.CurrentUser?.Role</span>
+        </div>
+        <p class="rule-desc">
+            Usuário: <strong>@Model.CurrentUser?.Username</strong> &middot;
+            Nome: <strong>@Model.CurrentUser?.DisplayName</strong> &middot;
+            Email: @Model.CurrentUser?.Email
+        </p>
 
-    <form method="post" class="auth-form" style="margin-top:16px;">
-        <label class="field">
-            <span>Senha atual</span>
-            <input asp-for="CurrentPassword" type="password" required />
-        </label>
-        <label class="field">
-            <span>Nova senha (mínimo 8 caracteres)</span>
-            <input asp-for="NewPassword" type="password" minlength="8" required />
-        </label>
-        <label class="field">
-            <span>Confirmar nova senha</span>
-            <input asp-for="ConfirmPassword" type="password" minlength="8" required />
-        </label>
-        <button type="submit" class="btn btn-primary">Atualizar Senha</button>
-    </form>
-</section>
+        <form method="post" asp-page-handler="ChangePassword" class="auth-form" style="margin-top:16px;">
+            <label class="field">
+                <span>Senha atual</span>
+                <input asp-for="CurrentPassword" type="password" required />
+            </label>
+            <label class="field">
+                <span>Nova senha (mínimo 8 caracteres)</span>
+                <input asp-for="NewPassword" type="password" minlength="8" required />
+            </label>
+            <label class="field">
+                <span>Confirmar nova senha</span>
+                <input asp-for="ConfirmPassword" type="password" minlength="8" required />
+            </label>
+            <button type="submit" class="btn btn-primary">Atualizar Senha</button>
+        </form>
+    </section>
+
+    <section class="card panel">
+        <div class="panel-header">
+            <h2>Autenticação em 2 Fatores (MFA / TOTP)</h2>
+            @if (Model.CurrentUser?.TotpEnabled == true)
+            {
+                <span class="badge badge-real">ATIVO</span>
+            }
+            else
+            {
+                <span class="badge badge-neutral">INATIVO</span>
+            }
+        </div>
+
+        @if (Model.CurrentUser?.TotpEnabled == true)
+        {
+            <p class="rule-desc">
+                Sua conta está protegida com TOTP (RFC 6238 — Google/Microsoft Authenticator, FreeOTP ou Authy).
+            </p>
+            <form method="post" asp-page-handler="DisableMfa" onsubmit="return confirm('Desativar o MFA da sua conta?');">
+                <button type="submit" class="btn btn-ghost" style="color:#f87171;">Desativar MFA</button>
+            </form>
+        }
+        else if (!string.IsNullOrEmpty(Model.PendingTotpSecret))
+        {
+            <p class="rule-desc">Adicione esta chave manual (ou URI <code>otpauth://</code>) ao seu app autenticador offline e confirme com o código de 6 dígitos:</p>
+            <div class="field" style="margin-bottom:8px;">
+                <span>Chave secreta Base32</span>
+                <pre class="json-pre">@Model.PendingTotpSecret</pre>
+            </div>
+            <div class="field" style="margin-bottom:10px;">
+                <span>URI otpauth (compatível com apps QR/TOTP)</span>
+                <pre class="json-pre" style="font-size:11px;word-break:break-all;white-space:pre-wrap;">@Model.PendingTotpUri</pre>
+            </div>
+            <form method="post" asp-page-handler="EnableMfa" class="auth-form">
+                <input type="hidden" asp-for="PendingTotpSecret" />
+                <label class="field">
+                    <span>Código de 6 dígitos do aplicativo</span>
+                    <input asp-for="TotpVerifyCode" type="text" inputmode="numeric" maxlength="6" placeholder="000000" required />
+                </label>
+                <button type="submit" class="btn btn-primary">Confirmar e Ativar MFA</button>
+            </form>
+        }
+        else
+        {
+            <p class="rule-desc">
+                Ative MFA (TOTP RFC 6238) 100% offline para exigir um código de 6 dígitos além da senha no login.
+            </p>
+            <form method="post" asp-page-handler="StartMfa">
+                <button type="submit" class="btn btn-primary">Configurar MFA (Gerar Chave)</button>
+            </form>
+        }
+    </section>
+</div>

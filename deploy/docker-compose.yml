@@ -1,0 +1,37 @@
+services:
+  corpsiem-engine:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.engine
+    container_name: corpsiem-engine
+    restart: unless-stopped
+    ports:
+      - "9201:9201"
+      - "5514:5514/udp"
+      - "5514:5514/tcp"
+    volumes:
+      - corpsiem_data:/app/data
+      - ../engine/rules:/app/rules
+
+  corpsiem-web:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.web
+    container_name: corpsiem-web
+    restart: unless-stopped
+    depends_on:
+      - corpsiem-engine
+    ports:
+      - "5080:5080"
+    environment:
+      - CorpSOC__Engine__AutoStart=false
+      - CorpSOC__Engine__BaseUrl=http://corpsiem-engine:9201
+      - CorpSOC__Engine__RulesDir=/app/rules
+      - ConnectionStrings__CorpSocDb=Data Source=/app/db/corpsoc.db
+    volumes:
+      - corpsiem_db:/app/db
+      - ../engine/rules:/app/rules
+
+volumes:
+  corpsiem_data:
+  corpsiem_db:

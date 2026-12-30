@@ -277,7 +277,7 @@
     </section>
 </div>
 
-<!-- ==================== ABA 7: REGRAS YAML ==================== -->
+<!-- ==================== ABA 7: REGRAS YAML & IOCs ==================== -->
 <div id="viewRules" class="tab-view hidden">
     <section class="card panel">
         <div class="panel-header">
@@ -286,6 +286,23 @@
         </div>
         <div id="rulesGrid" class="rules-grid">
             <div class="empty">Carregando regras...</div>
+        </div>
+    </section>
+
+    <section class="card panel">
+        <div class="panel-header">
+            <h2>Threat Intelligence — Indicadores de Comprometimento Offline (`iocs.yml`)</h2>
+            <span id="iocsCountHint" class="panel-hint">0 IOCs</span>
+        </div>
+        <div class="table-wrap">
+            <table class="events-table">
+                <thead>
+                    <tr><th>Tipo</th><th>Indicador</th><th>Ameaça</th><th>MITRE</th><th>Sev</th></tr>
+                </thead>
+                <tbody id="iocsBody">
+                    <tr><td colspan="5" class="empty">Carregando IOCs...</td></tr>
+                </tbody>
+            </table>
         </div>
     </section>
 </div>

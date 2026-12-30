@@ -1,0 +1,17 @@
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+COPY src/CorpSec.Shared ./src/CorpSec.Shared
+COPY src/CorpSOC.Web ./src/CorpSOC.Web
+RUN dotnet publish src/CorpSOC.Web/CorpSOC.Web.csproj -c Release -o /app/publish --no-self-contained
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0
+WORKDIR /app
+COPY --from=build /app/publish .
+VOLUME ["/app/db", "/app/rules"]
+ENV ASPNETCORE_URLS=http://0.0.0.0:5080 \
+    ConnectionStrings__CorpSocDb="Data Source=/app/db/corpsoc.db" \
+    CorpSOC__Engine__AutoStart=false \
+    CorpSOC__Engine__BaseUrl=http://corpsiem-engine:9201 \
+    CorpSOC__Engine__RulesDir=/app/rules
+EXPOSE 5080
+ENTRYPOINT ["dotnet", "CorpSOC.Web.dll"]

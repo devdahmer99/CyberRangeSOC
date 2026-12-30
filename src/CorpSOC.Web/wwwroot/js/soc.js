@@ -574,12 +574,16 @@
         }
     });
 
-    // ==================== ABA 7: REGRAS YAML ====================
+    // ==================== ABA 7: REGRAS YAML & IOCs ====================
     async function loadRules() {
         const grid = $('rulesGrid');
+        const iocsBody = $('iocsBody');
         try {
-            const res = await fetch('/api/siem/rules', { cache: 'no-store' });
-            const data = await res.json();
+            const [rRes, iRes] = await Promise.all([
+                fetch('/api/siem/rules', { cache: 'no-store' }),
+                fetch('/api/siem/iocs', { cache: 'no-store' })
+            ]);
+            const data = await rRes.json();
             const rules = data.rules || [];
             $('rulesCountHint').textContent = `${rules.length} regras carregadas`;
             grid.innerHTML = rules.map((r) => {
@@ -599,6 +603,22 @@
                         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">${mitre}</div>
                     </div>`;
             }).join('');
+
+            const iData = await iRes.json();
+            const iocs = iData.iocs || [];
+            if ($('iocsCountHint')) $('iocsCountHint').textContent = `${iocs.length} IOCs ativos`;
+            if (iocsBody) {
+                iocsBody.innerHTML = iocs.length === 0
+                    ? '<tr><td colspan="5" class="empty">Nenhum IOC carregado.</td></tr>'
+                    : iocs.map((i) => `
+                        <tr>
+                            <td><span class="badge badge-sim">${escapeHtml(i.indicator_type)}</span></td>
+                            <td><code>${escapeHtml(i.value)}</code></td>
+                            <td class="msg-cell">${escapeHtml(i.threat || '')}</td>
+                            <td>${(i.mitre || []).map((m) => `<span class="badge badge-mitre">${escapeHtml(m)}</span>`).join(' ')}</td>
+                            <td>${sevPill(i.severity)}</td>
+                        </tr>`).join('');
+            }
         } catch (err) {
             grid.innerHTML = `<div class="empty">Erro ao carregar regras (${escapeHtml(err.message)}).</div>`;
         }

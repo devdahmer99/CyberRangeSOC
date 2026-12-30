@@ -58,4 +58,22 @@ public class FullWebAppTests
         Assert.True(CaseSeverities.GetSlaTarget(CaseSeverities.High) < CaseSeverities.GetSlaTarget(CaseSeverities.Medium));
         Assert.True(CaseSeverities.GetSlaTarget(CaseSeverities.Medium) < CaseSeverities.GetSlaTarget(CaseSeverities.Low));
     }
+
+    [Fact]
+    public void Totp_generates_and_verifies_rfc6238_codes()
+    {
+        var secret = TotpService.GenerateSecret();
+        Assert.NotEmpty(secret);
+
+        var uri = TotpService.BuildProvisioningUri("CorpSIEM", "admin", secret);
+        Assert.StartsWith("otpauth://totp/", uri);
+        Assert.Contains(secret, uri);
+
+        var now = DateTimeOffset.UtcNow;
+        var code = TotpService.ComputeCode(secret, now);
+        Assert.Equal(6, code.Length);
+        Assert.True(TotpService.VerifyCode(secret, code, allowedDriftSteps: 1, now: now));
+        Assert.True(TotpService.VerifyCode(secret, code, allowedDriftSteps: 1, now: now.AddSeconds(25)));
+        Assert.False(TotpService.VerifyCode(secret, "000000", allowedDriftSteps: 0, now: now) && code != "000000");
+    }
 }

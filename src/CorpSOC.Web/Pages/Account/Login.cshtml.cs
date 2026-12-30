@@ -22,6 +22,7 @@ public sealed class LoginModel(
 
     [BindProperty] public string Username { get; set; } = string.Empty;
     [BindProperty] public string Password { get; set; } = string.Empty;
+    [BindProperty] public string? TotpCode { get; set; }
     [BindProperty] public bool RememberMe { get; set; }
     public string? ErrorMessage { get; set; }
 
@@ -81,6 +82,19 @@ public sealed class LoginModel(
         {
             user.PasswordHash = hasher.HashPassword(user, Password);
         }
+
+        if (user.TotpEnabled && !string.IsNullOrWhiteSpace(user.TotpSecret))
+        {
+            if (!TotpService.VerifyCode(user.TotpSecret, TotpCode))
+            {
+                user.FailedLoginCount++;
+                await db.SaveChangesAsync();
+                await audit.LogAsync(user.Username, "auth.mfa_failed", "web", "Denied", "Código TOTP inválido ou ausente.");
+                ErrorMessage = "Código MFA (6 dígitos) inválido ou ausente.";
+                return Page();
+            }
+        }
+
         user.FailedLoginCount = 0;
         user.LockoutUntil = null;
         user.LastLoginAt = DateTimeOffset.UtcNow;

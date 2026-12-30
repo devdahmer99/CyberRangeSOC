@@ -58,6 +58,8 @@ public sealed class AppUser
     public bool MustChangePassword { get; set; }
     public int FailedLoginCount { get; set; }
     public DateTimeOffset? LockoutUntil { get; set; }
+    public bool TotpEnabled { get; set; }
+    [MaxLength(128)] public string? TotpSecret { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset? LastLoginAt { get; set; }
 }
