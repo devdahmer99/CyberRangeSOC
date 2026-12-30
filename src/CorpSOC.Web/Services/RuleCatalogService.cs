@@ -18,7 +18,9 @@ public sealed class RuleCatalogService(IConfiguration config, IWebHostEnvironmen
             // Tenta encontrar engine/rules a partir da raiz do repositorio
             var candidates = new[]
             {
+                Path.GetFullPath(Path.Combine(env.ContentRootPath, "engine", "rules")),
                 Path.GetFullPath(Path.Combine(env.ContentRootPath, "..", "..", "engine", "rules")),
+                Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "engine", "rules")),
                 Path.GetFullPath(Path.Combine(env.ContentRootPath, "rules")),
                 Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "rules"))
             };

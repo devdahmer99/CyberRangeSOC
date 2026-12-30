@@ -43,6 +43,7 @@ builder.Services.AddScoped<AuditTrailService>();
 builder.Services.AddScoped<ApiKeyService>();
 builder.Services.AddScoped<RuleCatalogService>();
 builder.Services.AddSingleton<FirewallLogService>();
+builder.Services.AddSingleton<WazuhRuleSyncService>();
 builder.Services.AddHttpClient<SiemEngineClient>(client =>
 {
     client.Timeout = TimeSpan.FromSeconds(8);
@@ -53,6 +54,11 @@ builder.Services.AddRazorPages();
 var app = builder.Build();
 
 await DbInitializer.InitializeAsync(app.Services, app.Configuration);
+app.Lifetime.ApplicationStarted.Register(() =>
+{
+    var sync = app.Services.GetRequiredService<WazuhRuleSyncService>();
+    sync.TryStartSync(allowRemoteFetch: true);
+});
 
 if (!app.Environment.IsDevelopment())
 {
@@ -105,6 +111,12 @@ static async Task<IResult> ProxyGet(SiemEngineClient siem, string path, Cancella
 }
 
 app.MapGet("/api/siem/rules", (SiemEngineClient siem, CancellationToken ct) => ProxyGet(siem, "/api/v1/rules", ct)).RequireAuthorization();
+app.MapGet("/api/siem/sync-status", (WazuhRuleSyncService sync) => Results.Ok(sync.GetStatus())).RequireAuthorization();
+app.MapPost("/api/siem/sync-rules", (WazuhRuleSyncService sync) =>
+{
+    var started = sync.TryStartSync(allowRemoteFetch: true);
+    return Results.Ok(new { started, status = sync.GetStatus() });
+}).RequireAuthorization(new AuthorizeAttribute { Roles = AppRoles.CanManageRules });
 app.MapGet("/api/siem/iocs", (SiemEngineClient siem, CancellationToken ct) => ProxyGet(siem, "/api/v1/iocs", ct)).RequireAuthorization();
 app.MapGet("/api/siem/mitre-matrix", (SiemEngineClient siem, CancellationToken ct) => ProxyGet(siem, "/api/v1/mitre-matrix", ct)).RequireAuthorization();
 app.MapGet("/api/siem/playbooks", (SiemEngineClient siem, CancellationToken ct) => ProxyGet(siem, "/api/v1/playbooks", ct)).RequireAuthorization();

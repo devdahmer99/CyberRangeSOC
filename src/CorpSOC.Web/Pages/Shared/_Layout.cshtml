@@ -92,6 +92,16 @@
         </div>
     }
 
+    <div id="ruleSyncBanner" class="sync-toast hidden no-print" role="status" aria-live="polite">
+        <div class="sync-spinner"></div>
+        <div class="sync-content">
+            <div id="ruleSyncText" class="sync-title">Carregando regras...</div>
+            <div class="sync-progress-track">
+                <div id="ruleSyncBar" class="sync-progress-bar" style="width:15%;"></div>
+            </div>
+        </div>
+    </div>
+
     <main class="container">
         @RenderBody()
     </main>

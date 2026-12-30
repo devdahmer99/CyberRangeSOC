@@ -807,7 +807,66 @@
         }
     }
 
+    let syncPollTimer = null;
+    async function pollRuleSyncStatus(forceShow = false) {
+        const banner = $('ruleSyncBanner');
+        const textEl = $('ruleSyncText');
+        const barEl = $('ruleSyncBar');
+        if (!banner || !textEl || !barEl) return;
+
+        try {
+            const res = await fetch('/api/siem/sync-status', { cache: 'no-store' });
+            if (!res.ok) return;
+            const st = await res.json();
+
+            if (st.isRunning || forceShow) {
+                banner.classList.remove('hidden', 'done', 'error');
+                textEl.textContent = st.message || 'Carregando regras...';
+                barEl.style.width = `${st.percent || 20}%`;
+            }
+
+            if (st.isRunning) {
+                if (!syncPollTimer) {
+                    syncPollTimer = setInterval(() => pollRuleSyncStatus(true), 600);
+                }
+            } else {
+                if (syncPollTimer) {
+                    clearInterval(syncPollTimer);
+                    syncPollTimer = null;
+                }
+                if (forceShow && st.phase === 'done') {
+                    banner.classList.add('done');
+                    barEl.style.width = '100%';
+                    textEl.textContent = st.message || 'Regras carregadas!';
+                    if (activeTab === 'rules') loadRules();
+                    else loadSiemOverview();
+                    setTimeout(() => banner.classList.add('hidden'), 4000);
+                } else if (forceShow && st.phase === 'error') {
+                    banner.classList.add('error');
+                    textEl.textContent = st.message || 'Falha ao carregar regras.';
+                    setTimeout(() => banner.classList.add('hidden'), 6000);
+                }
+            }
+        } catch {
+            // ignora erro temporario de rede
+        }
+    }
+
+    const btnSync = $('btnSyncRules');
+    if (btnSync) {
+        btnSync.addEventListener('click', async () => {
+            btnSync.disabled = true;
+            try {
+                await fetch('/api/siem/sync-rules', { method: 'POST' });
+                await pollRuleSyncStatus(true);
+            } finally {
+                setTimeout(() => { btnSync.disabled = false; }, 1200);
+            }
+        });
+    }
+
     setupTimer();
     setupSse();
+    pollRuleSyncStatus(false);
     refreshActiveTab();
 })();

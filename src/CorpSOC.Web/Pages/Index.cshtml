@@ -345,7 +345,10 @@
     <section class="card panel">
         <div class="panel-header">
             <h2>Catálogo de Regras Ativas no Motor Rust (`engine/rules/*.yml`)</h2>
-            <span id="rulesCountHint" class="panel-hint">0 regras</span>
+            <div style="display:flex;gap:10px;align-items:center;">
+                <span id="rulesCountHint" class="panel-hint">0 regras</span>
+                <button id="btnSyncRules" class="btn btn-primary" type="button">Sincronizar Regras Wazuh</button>
+            </div>
         </div>
         <div id="rulesGrid" class="rules-grid">
             <div class="empty">Carregando regras...</div>

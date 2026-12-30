@@ -1,0 +1,145 @@
+id: WAZUH-5701
+name: "sshd: Possible attack on the ssh server (or version gathering)."
+description: "Convertida de regra oficial Wazuh ID 5701 (nivel original 8)."
+severity: 8
+mitre: [T1190]
+match:
+  source: "syslog"
+  message|contains: ["bad protocol version identification"]
+---
+id: WAZUH-5702
+name: "sshd: Reverse lookup error (bad ISP or attack)."
+description: "Convertida de regra oficial Wazuh ID 5702 (nivel original 5)."
+severity: 5
+match:
+  source: "syslog"
+  message|contains: ["^reverse mapping"]
+---
+id: WAZUH-5706
+name: "sshd: insecure connection attempt (scan)."
+description: "Convertida de regra oficial Wazuh ID 5706 (nivel original 6)."
+severity: 6
+mitre: [T1021.004]
+match:
+  source: "syslog"
+  message|contains: ["did not receive identification string from"]
+---
+id: WAZUH-5707
+name: "sshd: OpenSSH challenge-response exploit."
+description: "Convertida de regra oficial Wazuh ID 5707 (nivel original 14)."
+severity: 14
+mitre: [T1210, T1068]
+match:
+  source: "syslog"
+  message|contains: ["fatal: buffer_get_string: bad string"]
+---
+id: WAZUH-5710
+name: "sshd: Attempt to login using a non-existent user"
+description: "Convertida de regra oficial Wazuh ID 5710 (nivel original 5)."
+severity: 5
+mitre: [T1110.001, T1021.004]
+match:
+  source: "syslog"
+  message|contains: ["illegal user|invalid user"]
+---
+id: WAZUH-5713
+name: "sshd: Corrupted bytes on SSHD."
+description: "Convertida de regra oficial Wazuh ID 5713 (nivel original 6)."
+severity: 6
+match:
+  source: "syslog"
+  message|contains: ["corrupted check bytes on"]
+---
+id: WAZUH-5714
+name: "sshd: SSH CRC-32 Compensation attack"
+description: "Convertida de regra oficial Wazuh ID 5714 (nivel original 14)."
+severity: 14
+mitre: [T1210]
+match:
+  source: "syslog"
+  message|contains: ["local: crc32 compensation attack"]
+---
+id: WAZUH-5716
+name: "sshd: authentication failed."
+description: "Convertida de regra oficial Wazuh ID 5716 (nivel original 5)."
+severity: 5
+mitre: [T1110]
+match:
+  source: "syslog"
+  message|contains: ["^failed|^error: pam: authentication"]
+---
+id: WAZUH-5718
+name: "sshd: Attempt to login using a denied user."
+description: "Convertida de regra oficial Wazuh ID 5718 (nivel original 5)."
+severity: 5
+mitre: [T1110]
+match:
+  source: "syslog"
+  message|contains: ["not allowed because"]
+---
+id: WAZUH-5726
+name: "sshd: Unknown PAM module, PAM misconfiguration."
+description: "Convertida de regra oficial Wazuh ID 5726 (nivel original 5)."
+severity: 5
+match:
+  source: "syslog"
+  message|contains: ["error: pam: module is unknown for"]
+---
+id: WAZUH-5731
+name: "sshd: SSH Scanning."
+description: "Convertida de regra oficial Wazuh ID 5731 (nivel original 6)."
+severity: 6
+mitre: [T1046]
+match:
+  source: "syslog"
+  message|contains: ["akassh_version_mapper1."]
+---
+id: WAZUH-5737
+name: "sshd: cannot bind to configured address."
+description: "Convertida de regra oficial Wazuh ID 5737 (nivel original 5)."
+severity: 5
+match:
+  source: "syslog"
+  message|contains: ["^fatal: cannot bind any address.$"]
+---
+id: WAZUH-5738
+name: "sshd: pam_loginuid could not open loginuid."
+description: "Convertida de regra oficial Wazuh ID 5738 (nivel original 5)."
+severity: 5
+match:
+  source: "syslog"
+  message|contains: ["set_loginuid failed opening loginuid$"]
+---
+id: WAZUH-5747
+name: "sshd: bad client public DH value"
+description: "Convertida de regra oficial Wazuh ID 5747 (nivel original 6)."
+severity: 6
+match:
+  source: "syslog"
+  message|contains: ["bad client public dh value"]
+---
+id: WAZUH-5748
+name: "sshd: corrupted MAC on input"
+description: "Convertida de regra oficial Wazuh ID 5748 (nivel original 6)."
+severity: 6
+match:
+  source: "syslog"
+  message|contains: ["corrupted mac on input."]
+---
+id: WAZUH-5758
+name: "Maximum authentication attempts exceeded."
+description: "Convertida de regra oficial Wazuh ID 5758 (nivel original 8)."
+severity: 8
+mitre: [T1110]
+match:
+  source: "syslog"
+  message|contains: ["^error: maximum authentication attempts exceeded"]
+---
+id: WAZUH-5760
+name: "sshd: authentication failed."
+description: "Convertida de regra oficial Wazuh ID 5760 (nivel original 5)."
+severity: 5
+mitre: [T1110.001, T1021.004]
+match:
+  source: "syslog"
+  message|contains: ["failed password|failed keyboard|authentication error"]
