@@ -1,0 +1,91 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="CorpSIEM Agent"
+           Manufacturer="CorpSIEM"
+           Version="0.3.0.0"
+           UpgradeCode="7B9E6D40-2C41-4A89-9E55-1F7C2B9A8001"
+           Scope="perMachine">
+
+    <MajorUpgrade DowngradeErrorMessage="Uma versao mais recente do CorpSIEM Agent ja esta instalada." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="CorpSIEMDir" Name="CorpSIEM">
+        <Directory Id="INSTALLFOLDER" Name="Agent">
+          <Component Id="AgentBinary" Guid="A14C3D21-7C11-4F2B-8B1E-2C3D4E5F6001">
+            <File Id="AgentExe" Source="$(var.AgentExePath)" KeyPath="yes" />
+          </Component>
+          <Component Id="AgentGui" Guid="A14C3D21-7C11-4F2B-8B1E-2C3D4E5F6002">
+            <File Id="GuiScript" Source="$(var.GuiScriptPath)" KeyPath="yes" />
+          </Component>
+          <Component Id="AgentLauncher" Guid="A14C3D21-7C11-4F2B-8B1E-2C3D4E5F6003">
+            <File Id="LauncherCmd" Source="$(var.LauncherCmdPath)" KeyPath="yes" />
+          </Component>
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="CommonAppDataFolder">
+      <Directory Id="DataCorpSIEM" Name="CorpSIEM">
+        <Directory Id="AgentDataDir" Name="Agent">
+          <Directory Id="AgentStateDir" Name="state" />
+          <Component Id="DefaultConfig" Guid="A14C3D21-7C11-4F2B-8B1E-2C3D4E5F6004" NeverOverwrite="yes" Permanent="yes">
+            <File Id="ConfigJson" Source="$(var.ConfigTemplatePath)" Name="config.json" KeyPath="yes" />
+          </Component>
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="AppMenuFolder" Name="CorpSIEM">
+        <Component Id="StartMenuShortcut" Guid="A14C3D21-7C11-4F2B-8B1E-2C3D4E5F6005">
+          <Shortcut Id="ConfigShortcut"
+                    Name="CorpSIEM Agent Configurator"
+                    Description="Configurar IP do servidor CorpSIEM, API Key e Quarentena Remota"
+                    Target="[INSTALLFOLDER]corpsiem-agent-configurator.cmd"
+                    WorkingDirectory="INSTALLFOLDER" />
+          <RemoveFolder Id="CleanAppMenu" On="uninstall" />
+          <RegistryValue Root="HKLM" Key="Software\CorpSIEM\Agent" Name="StartMenu" Type="integer" Value="1" KeyPath="yes" />
+        </Component>
+      </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="DesktopFolder">
+      <Component Id="DesktopShortcut" Guid="A14C3D21-7C11-4F2B-8B1E-2C3D4E5F6006">
+        <Shortcut Id="DeskConfigShortcut"
+                  Name="CorpSIEM Agent Configurator"
+                  Description="Configurar CorpSIEM Agent"
+                  Target="[INSTALLFOLDER]corpsiem-agent-configurator.cmd"
+                  WorkingDirectory="INSTALLFOLDER" />
+        <RegistryValue Root="HKLM" Key="Software\CorpSIEM\Agent" Name="Desktop" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+
+    <Feature Id="MainFeature" Title="CorpSIEM Agent" Level="1">
+      <ComponentRef Id="AgentBinary" />
+      <ComponentRef Id="AgentGui" />
+      <ComponentRef Id="AgentLauncher" />
+      <ComponentRef Id="DefaultConfig" />
+      <ComponentRef Id="StartMenuShortcut" />
+      <ComponentRef Id="DesktopShortcut" />
+    </Feature>
+
+    <!-- Registra tarefa de startup SYSTEM apos instalacao (preserva config existente em upgrade) -->
+    <CustomAction Id="RegisterStartupTask"
+                  Execute="deferred"
+                  Impersonate="no"
+                  Directory="INSTALLFOLDER"
+                  ExeCommand="schtasks /Create /TN &quot;CorpSIEM-Agent&quot; /SC ONSTART /RU SYSTEM /RL HIGHEST /F /TR &quot;\&quot;[INSTALLFOLDER]corpsiem-agent.exe\&quot; --config \&quot;[AgentDataDir]config.json\&quot;&quot;"
+                  Return="ignore" />
+    <CustomAction Id="RemoveStartupTask"
+                  Execute="deferred"
+                  Impersonate="no"
+                  Directory="INSTALLFOLDER"
+                  ExeCommand="schtasks /Delete /TN &quot;CorpSIEM-Agent&quot; /F"
+                  Return="ignore" />
+
+    <InstallExecuteSequence>
+      <Custom Action="RegisterStartupTask" After="InstallFiles" Condition="NOT Installed OR REINSTALL" />
+      <Custom Action="RemoveStartupTask" Before="RemoveFiles" Condition="REMOVE=&quot;ALL&quot;" />
+    </InstallExecuteSequence>
+  </Package>
+</Wix>

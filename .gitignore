@@ -495,3 +495,5 @@ publish-*/
 # Native Rust Agent
 agent/target/
 agent/corpsiem-agent-state/
+
+dist/

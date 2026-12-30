@@ -1,0 +1,54 @@
+name: Build Agent Installers (.deb & signed .msi)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Versão do pacote (ex: 0.3.0)"
+        required: false
+        default: "0.3.0"
+
+jobs:
+  build-linux-deb:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build .deb package
+        run: |
+          VER="${{ github.event.inputs.version || '0.3.0' }}"
+          chmod +x packaging/build-deb.sh
+          ./packaging/build-deb.sh "$VER" amd64
+          dpkg-deb --info "dist/corpsiem-agent_${VER}_amd64.deb"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: corpsiem-agent-linux-deb
+          path: dist/*.deb
+
+  build-windows-msi:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Decode code-signing cert if configured
+        shell: pwsh
+        run: |
+          if ("${{ secrets.WIN_CODESIGN_PFX_BASE64 }}".Length -gt 0) {
+            [IO.File]::WriteAllBytes("codesign.pfx", [Convert]::FromBase64String("${{ secrets.WIN_CODESIGN_PFX_BASE64 }}"))
+          }
+      - name: Build & sign .msi
+        shell: pwsh
+        run: |
+          $ver = "${{ github.event.inputs.version || '0.3.0' }}"
+          if (Test-Path "codesign.pfx") {
+            .\packaging\windows\Build-SignedMsi.ps1 -Version $ver -CertPfx "codesign.pfx" -CertPassword "${{ secrets.WIN_CODESIGN_PASSWORD }}"
+          } else {
+            .\packaging\windows\Build-SignedMsi.ps1 -Version $ver
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: corpsiem-agent-windows-msi
+          path: dist/*.msi
