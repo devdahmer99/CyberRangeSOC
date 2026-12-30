@@ -1,251 +1,343 @@
 id: SIGMA-6393E34619
-name: "AWS ConsoleLogin Failed Authentication"
-description: "Detects failed AWS console login attempts due to authentication failures. Monitoring these events is crucial for identifying potential brute-force attacks or unauthorized access attempts to AWS accounts."
+name: AWS ConsoleLogin Failed Authentication
+description: Detects failed AWS console login attempts due to authentication failures.
+  Monitoring these events is crucial for identifying potential brute-force attacks
+  or unauthorized access attempts to AWS accounts.
 severity: 8
-mitre: [T1110]
+mitre:
+- T1110
 match:
-  source: "cloudtrail"
-  message|contains: ["failed authentication"]
----
-id: SIGMA-54B9A76A3C
-name: "AWS EC2 VM Export Failure"
-description: "An attempt to export an AWS EC2 instance has been detected. A VM Export might indicate an attempt to extract information from an instance."
-severity: 5
-mitre: [T1005, T1537]
-match:
-  source: "cloudtrail"
-  message|contains: ["*"]
+  source: cloudtrail
+  message|contains:
+  - failed authentication
 ---
 id: SIGMA-46530378F9
-name: "Azure Device or Configuration Modified or Deleted"
-description: "Identifies when a device or device configuration in azure is modified or deleted."
+name: Azure Device or Configuration Modified or Deleted
+description: Identifies when a device or device configuration in azure is modified
+  or deleted.
 severity: 8
-mitre: [T1485, T1565.001]
+mitre:
+- T1485
+- T1565.001
 match:
-  source: "cloudtrail"
-  message|contains: ["delete device", "delete device configuration", "update device", "update device configuration"]
+  source: cloudtrail
+  message|contains:
+  - delete device
+  - delete device configuration
+  - update device
+  - update device configuration
 ---
 id: SIGMA-26E7C5E265
-name: "CA Policy Removed by Non Approved Actor"
-description: "Monitor and alert on conditional access changes where non approved actor removed CA Policy."
+name: CA Policy Removed by Non Approved Actor
+description: Monitor and alert on conditional access changes where non approved actor
+  removed CA Policy.
 severity: 8
-mitre: [T1548, T1556]
+mitre:
+- T1548
+- T1556
 match:
-  source: "cloudtrail"
-  message|contains: ["delete conditional access policy"]
+  source: cloudtrail
+  message|contains:
+  - delete conditional access policy
 ---
 id: SIGMA-50A3C7AAEC
-name: "CA Policy Updated by Non Approved Actor"
-description: "Monitor and alert on conditional access changes. Is Initiated by (actor) approved to make changes? Review Modified Properties and compare \"old\" vs \"new\" value."
+name: CA Policy Updated by Non Approved Actor
+description: Monitor and alert on conditional access changes. Is Initiated by (actor)
+  approved to make changes? Review Modified Properties and compare "old" vs "new"
+  value.
 severity: 8
-mitre: [T1548, T1556]
+mitre:
+- T1548
+- T1556
 match:
-  source: "cloudtrail"
-  message|contains: ["update conditional access policy"]
+  source: cloudtrail
+  message|contains:
+  - update conditional access policy
 ---
 id: SIGMA-0922467FDB
-name: "New CA Policy by Non-approved Actor"
-description: "Monitor and alert on conditional access changes."
+name: New CA Policy by Non-approved Actor
+description: Monitor and alert on conditional access changes.
 severity: 8
-mitre: [T1548]
+mitre:
+- T1548
 match:
-  source: "cloudtrail"
-  message|contains: ["add conditional access policy"]
+  source: cloudtrail
+  message|contains:
+  - add conditional access policy
 ---
 id: SIGMA-6F583DA03A
-name: "Account Created And Deleted Within A Close Time Frame"
-description: "Detects when an account was created and deleted in a short period of time."
+name: Account Created And Deleted Within A Close Time Frame
+description: Detects when an account was created and deleted in a short period of
+  time.
 severity: 11
-mitre: [T1078]
+mitre:
+- T1078
 match:
-  source: "cloudtrail"
-  message|contains: ["add user", "delete user"]
+  source: cloudtrail
+  message|contains:
+  - add user
+  - delete user
 ---
 id: SIGMA-1B45B0D177
-name: "Application AppID Uri Configuration Changes"
-description: "Detects when a configuration change is made to an applications AppID URI."
+name: Application AppID Uri Configuration Changes
+description: Detects when a configuration change is made to an applications AppID
+  URI.
 severity: 11
-mitre: [T1552, T1078.004]
+mitre:
+- T1552
+- T1078.004
 match:
-  source: "cloudtrail"
-  message|contains: ["update application", "update service principal"]
+  source: cloudtrail
+  message|contains:
+  - update application
+  - update service principal
 ---
 id: SIGMA-CBB67ECCFB
-name: "Added Credentials to Existing Application"
-description: "Detects when a new credential is added to an existing application. Any additional credentials added outside of expected processes could be a malicious actor using those credentials."
+name: Added Credentials to Existing Application
+description: Detects when a new credential is added to an existing application. Any
+  additional credentials added outside of expected processes could be a malicious
+  actor using those credentials.
 severity: 11
-mitre: [T1098.001]
+mitre:
+- T1098.001
 match:
-  source: "cloudtrail"
-  message|contains: ["update application - certificates and secrets management", "update service principal/update application"]
+  source: cloudtrail
+  message|contains:
+  - update application - certificates and secrets management
+  - update service principal/update application
 ---
 id: SIGMA-A6355FBEF3
-name: "Delegated Permissions Granted For All Users"
-description: "Detects when highly privileged delegated permissions are granted on behalf of all users"
+name: Delegated Permissions Granted For All Users
+description: Detects when highly privileged delegated permissions are granted on behalf
+  of all users
 severity: 11
-mitre: [T1528]
+mitre:
+- T1528
 match:
-  source: "cloudtrail"
-  message|contains: ["add delegated permission grant"]
+  source: cloudtrail
+  message|contains:
+  - add delegated permission grant
 ---
 id: SIGMA-742989919F
-name: "Added Owner To Application"
-description: "Detects when a new owner is added to an application. This gives that account privileges to make modifications and configuration changes to the application."
+name: Added Owner To Application
+description: Detects when a new owner is added to an application. This gives that
+  account privileges to make modifications and configuration changes to the application.
 severity: 8
-mitre: [T1552]
+mitre:
+- T1552
 match:
-  source: "cloudtrail"
-  message|contains: ["add owner to application"]
+  source: cloudtrail
+  message|contains:
+  - add owner to application
 ---
 id: SIGMA-C1D147AEA9
-name: "App Granted Microsoft Permissions"
-description: "Detects when an application is granted delegated or app role permissions for Microsoft Graph, Exchange, Sharepoint, or Azure AD"
+name: App Granted Microsoft Permissions
+description: Detects when an application is granted delegated or app role permissions
+  for Microsoft Graph, Exchange, Sharepoint, or Azure AD
 severity: 11
-mitre: [T1528]
+mitre:
+- T1528
 match:
-  source: "cloudtrail"
-  message|contains: ["add delegated permission grant", "add app role assignment to service principal"]
+  source: cloudtrail
+  message|contains:
+  - add delegated permission grant
+  - add app role assignment to service principal
 ---
 id: SIGMA-5AECF3D5F8
-name: "App Granted Privileged Delegated Or App Permissions"
-description: "Detects when administrator grants either application permissions (app roles) or highly privileged delegated permissions"
+name: App Granted Privileged Delegated Or App Permissions
+description: Detects when administrator grants either application permissions (app
+  roles) or highly privileged delegated permissions
 severity: 11
-mitre: [T1098.003]
+mitre:
+- T1098.003
 match:
-  source: "cloudtrail"
-  message|contains: ["add app role assignment to service principal"]
+  source: cloudtrail
+  message|contains:
+  - add app role assignment to service principal
 ---
 id: SIGMA-B04934B20A
-name: "App Assigned To Azure RBAC/Microsoft Entra Role"
-description: "Detects when an app is assigned Azure AD roles, such as global administrator, or Azure RBAC roles, such as subscription owner."
+name: App Assigned To Azure RBAC/Microsoft Entra Role
+description: Detects when an app is assigned Azure AD roles, such as global administrator,
+  or Azure RBAC roles, such as subscription owner.
 severity: 8
-mitre: [T1098.003]
+mitre:
+- T1098.003
 match:
-  source: "cloudtrail"
-  message|contains: ["add member to role", "add eligible member to role", "add scoped member to role"]
+  source: cloudtrail
+  message|contains:
+  - add member to role
+  - add eligible member to role
+  - add scoped member to role
 ---
 id: SIGMA-0055AD1FBE
-name: "Application URI Configuration Changes"
-description: "Detects when a configuration change is made to an applications URI. URIs for domain names that no longer exist (dangling URIs), not using HTTPS, wildcards at the end of the domain, URIs that are no unique to that app, or"
+name: Application URI Configuration Changes
+description: Detects when a configuration change is made to an applications URI. URIs
+  for domain names that no longer exist (dangling URIs), not using HTTPS, wildcards
+  at the end of the domain, URIs that are no unique to that app, or
 severity: 11
-mitre: [T1528, T1078.004]
+mitre:
+- T1528
+- T1078.004
 match:
-  source: "cloudtrail"
-  message|contains: ["update application sucess- property name appaddress"]
+  source: cloudtrail
+  message|contains:
+  - update application sucess- property name appaddress
 ---
 id: SIGMA-91C956751F
-name: "User Added To Group With CA Policy Modification Access"
-description: "Monitor and alert on group membership additions of groups that have CA policy modification access"
+name: User Added To Group With CA Policy Modification Access
+description: Monitor and alert on group membership additions of groups that have CA
+  policy modification access
 severity: 8
-mitre: [T1548, T1556]
+mitre:
+- T1548
+- T1556
 match:
-  source: "cloudtrail"
-  message|contains: ["add member from group"]
+  source: cloudtrail
+  message|contains:
+  - add member from group
 ---
 id: SIGMA-665E2D4370
-name: "User Removed From Group With CA Policy Modification Access"
-description: "Monitor and alert on group membership removal of groups that have CA policy modification access"
+name: User Removed From Group With CA Policy Modification Access
+description: Monitor and alert on group membership removal of groups that have CA
+  policy modification access
 severity: 8
-mitre: [T1548, T1556]
+mitre:
+- T1548
+- T1556
 match:
-  source: "cloudtrail"
-  message|contains: ["remove member from group"]
+  source: cloudtrail
+  message|contains:
+  - remove member from group
 ---
 id: SIGMA-0B4B72E34C
-name: "Guest User Invited By Non Approved Inviters"
-description: "Detects when a user that doesn't have permissions to invite a guest user attempts to invite one."
+name: Guest User Invited By Non Approved Inviters
+description: Detects when a user that doesn't have permissions to invite a guest user
+  attempts to invite one.
 severity: 8
-mitre: [T1078.004]
+mitre:
+- T1078.004
 match:
-  source: "cloudtrail"
-  message|contains: ["invite external user"]
+  source: cloudtrail
+  message|contains:
+  - invite external user
 ---
 id: SIGMA-8DEE7A0D43
-name: "User State Changed From Guest To Member"
-description: "Detects the change of user type from \"Guest\" to \"Member\" for potential elevation of privilege."
+name: User State Changed From Guest To Member
+description: Detects the change of user type from "Guest" to "Member" for potential
+  elevation of privilege.
 severity: 8
-mitre: [T1078.004]
+mitre:
+- T1078.004
 match:
-  source: "cloudtrail"
-  message|contains: ["\"displayname\":\"usertype\",\"oldvalue\":\"[\\\"guest\\\"]\",\"newvalue\":\"[\\\"member\\\"]\""]
+  source: cloudtrail
+  message|contains:
+  - '"displayname":"usertype","oldvalue":"[\"guest\"]","newvalue":"[\"member\"]"'
 ---
 id: SIGMA-039A746902
-name: "PIM Approvals And Deny Elevation"
-description: "Detects when a PIM elevation is approved or denied. Outside of normal operations should be investigated."
+name: PIM Approvals And Deny Elevation
+description: Detects when a PIM elevation is approved or denied. Outside of normal
+  operations should be investigated.
 severity: 11
-mitre: [T1078.004]
+mitre:
+- T1078.004
 match:
-  source: "cloudtrail"
-  message|contains: ["request approved/denied"]
+  source: cloudtrail
+  message|contains:
+  - request approved/denied
 ---
 id: SIGMA-AEAEF14CE5
-name: "PIM Alert Setting Changes To Disabled"
-description: "Detects when PIM alerts are set to disabled."
+name: PIM Alert Setting Changes To Disabled
+description: Detects when PIM alerts are set to disabled.
 severity: 11
-mitre: [T1078]
+mitre:
+- T1078
 match:
-  source: "cloudtrail"
-  message|contains: ["disable pim alert"]
+  source: cloudtrail
+  message|contains:
+  - disable pim alert
 ---
 id: SIGMA-DB6C06C4BF
-name: "Changes To PIM Settings"
-description: "Detects when changes are made to PIM roles"
+name: Changes To PIM Settings
+description: Detects when changes are made to PIM roles
 severity: 11
-mitre: [T1078.004]
+mitre:
+- T1078.004
 match:
-  source: "cloudtrail"
-  message|contains: ["update role setting in pim"]
+  source: cloudtrail
+  message|contains:
+  - update role setting in pim
 ---
 id: SIGMA-49A268A472
-name: "User Added To Privilege Role"
-description: "Detects when a user is added to a privileged role."
+name: User Added To Privilege Role
+description: Detects when a user is added to a privileged role.
 severity: 11
-mitre: [T1078.004]
+mitre:
+- T1078.004
 match:
-  source: "cloudtrail"
-  message|contains: ["add eligible member (permanent)", "add eligible member (eligible)"]
+  source: cloudtrail
+  message|contains:
+  - add eligible member (permanent)
+  - add eligible member (eligible)
 ---
 id: SIGMA-102E11E32D
-name: "Bulk Deletion Changes To Privileged Account Permissions"
-description: "Detects when a user is removed from a privileged role. Bulk changes should be investigated."
+name: Bulk Deletion Changes To Privileged Account Permissions
+description: Detects when a user is removed from a privileged role. Bulk changes should
+  be investigated.
 severity: 11
-mitre: [T1098]
+mitre:
+- T1098
 match:
-  source: "cloudtrail"
-  message|contains: ["remove eligible member (permanent)", "remove eligible member (eligible)"]
+  source: cloudtrail
+  message|contains:
+  - remove eligible member (permanent)
+  - remove eligible member (eligible)
 ---
 id: SIGMA-F7B5B004DE
-name: "Privileged Account Creation"
-description: "Detects when a new admin is created."
+name: Privileged Account Creation
+description: Detects when a new admin is created.
 severity: 8
-mitre: [T1078.004]
+mitre:
+- T1078.004
 match:
-  source: "cloudtrail"
-  message|contains: ["add user", "add member to role"]
+  source: cloudtrail
+  message|contains:
+  - add user
+  - add member to role
 ---
 id: SIGMA-FA84AAF581
-name: "Temporary Access Pass Added To An Account"
-description: "Detects when a temporary access pass (TAP) is added to an account. TAPs added to priv accounts should be investigated"
+name: Temporary Access Pass Added To An Account
+description: Detects when a temporary access pass (TAP) is added to an account. TAPs
+  added to priv accounts should be investigated
 severity: 11
-mitre: [T1078.004]
+mitre:
+- T1078.004
 match:
-  source: "cloudtrail"
-  message|contains: ["admin registered security info"]
+  source: cloudtrail
+  message|contains:
+  - admin registered security info
 ---
 id: SIGMA-248649B7D6
-name: "Application Using Device Code Authentication Flow"
-description: "Device code flow is an OAuth 2.0 protocol flow specifically for input constrained devices and is not used in all environments. If this type of flow is seen in the environment and not being used in an input constrained de"
+name: Application Using Device Code Authentication Flow
+description: Device code flow is an OAuth 2.0 protocol flow specifically for input
+  constrained devices and is not used in all environments. If this type of flow is
+  seen in the environment and not being used in an input constrained de
 severity: 8
-mitre: [T1078]
+mitre:
+- T1078
 match:
-  source: "cloudtrail"
-  message|contains: ["device code"]
+  source: cloudtrail
+  message|contains:
+  - device code
 ---
 id: SIGMA-55695BC0C8
-name: "Applications That Are Using ROPC Authentication Flow"
-description: "Resource owner password credentials (ROPC) should be avoided if at all possible as this requires the user to expose their current password credentials to the application directly. The application then uses those credenti"
+name: Applications That Are Using ROPC Authentication Flow
+description: Resource owner password credentials (ROPC) should be avoided if at all
+  possible as this requires the user to expose their current password credentials
+  to the application directly. The application then uses those credenti
 severity: 8
-mitre: [T1078]
+mitre:
+- T1078
 match:
-  source: "cloudtrail"
-  message|contains: ["ropc"]
+  source: cloudtrail
+  message|contains:
+  - ropc
