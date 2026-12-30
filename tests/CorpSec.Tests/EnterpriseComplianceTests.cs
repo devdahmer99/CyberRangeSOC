@@ -83,9 +83,10 @@ public sealed class EnterpriseComplianceTests
             var report = await svc.GenerateAsync("lgpd");
 
             Assert.Equal("LGPD", report.Framework);
-            Assert.Equal(5, report.TotalControls);
+            Assert.Equal(6, report.TotalControls);
             Assert.Contains(report.Controls, c => c.Id == "LGPD-AUDIT-01" && c.Status == "PASS");
             Assert.Contains(report.Controls, c => c.Id == "LGPD-IAM-01" && c.Status == "PASS");
+            Assert.Contains(report.Controls, c => c.Id == "LGPD-PRIV-01" && c.Status == "PASS");
             Assert.Contains(report.Controls, c => c.Id == "LGPD-MON-01" && c.Status == "FAIL");
             Assert.True(report.ScorePercent >= 60);
         }

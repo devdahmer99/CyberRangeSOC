@@ -1009,10 +1009,40 @@ fn collect_software_packages() -> Vec<serde_json::Value> {
     pkgs
 }
 
+fn build_wevtutil_args(channel: &str, last_record_id: u64) -> Vec<String> {
+    let mut args = vec!["qe".to_string(), channel.to_string(), "/c:50".to_string()];
+    if last_record_id > 0 {
+        args.push(format!("/q:*[System[(EventRecordID > {last_record_id})]]"));
+    } else {
+        args.push("/rd:true".to_string());
+    }
+    args.push("/f:xml".to_string());
+    args
+}
+
+fn parse_max_event_record_id(xml_text: &str) -> Option<u64> {
+    let mut max_id: Option<u64> = None;
+    let marker = "<EventRecordID>";
+    let mut rest = xml_text;
+    while let Some(pos) = rest.find(marker) {
+        let after = &rest[pos + marker.len()..];
+        if let Some(end) = after.find("</EventRecordID>") {
+            if let Ok(id) = after[..end].trim().parse::<u64>() {
+                max_id = Some(max_id.map_or(id, |m| m.max(id)));
+            }
+            rest = &after[end..];
+        } else {
+            break;
+        }
+    }
+    max_id
+}
+
 #[cfg(target_os = "windows")]
-fn collect_windows_events_chunk(channel: &str) -> Option<String> {
+fn collect_windows_events_chunk(channel: &str, last_record_id: u64) -> Option<(String, u64)> {
+    let args = build_wevtutil_args(channel, last_record_id);
     let out = std::process::Command::new("wevtutil")
-        .args(["qe", channel, "/c:25", "/rd:true", "/f:text"])
+        .args(&args)
         .output()
         .ok()?;
     if !out.status.success() || out.stdout.is_empty() {
@@ -1020,15 +1050,15 @@ fn collect_windows_events_chunk(channel: &str) -> Option<String> {
     }
     let text = String::from_utf8_lossy(&out.stdout).to_string();
     if text.trim().is_empty() {
-        None
-    } else {
-        Some(text)
+        return None;
     }
+    let max_id = parse_max_event_record_id(&text).unwrap_or(last_record_id);
+    Some((text, max_id))
 }
 
 #[cfg(not(target_os = "windows"))]
 #[allow(dead_code)]
-fn collect_windows_events_chunk(_channel: &str) -> Option<String> {
+fn collect_windows_events_chunk(_channel: &str, _last_record_id: u64) -> Option<(String, u64)> {
     None
 }
 
@@ -1257,12 +1287,21 @@ async fn main() -> Result<()> {
 
         if cycle % 12 == 0 {
             #[cfg(target_os = "windows")]
-            for ch in ["Security", "System"] {
-                if let Some(ev_chunk) = collect_windows_events_chunk(ch) {
+            for (ch, src) in [
+                ("Security", "winevent"),
+                ("System", "winevent"),
+                ("Application", "winevent"),
+                ("Microsoft-Windows-Sysmon/Operational", "sysmon"),
+                ("Microsoft-Windows-PowerShell/Operational", "powershell"),
+            ] {
+                let cp_key = format!("winevt::{ch}");
+                let last_id = *cps.offsets.get(&cp_key).unwrap_or(&0);
+                if let Some((ev_chunk, new_max)) = collect_windows_events_chunk(ch, last_id) {
+                    cps.offsets.insert(cp_key, new_max);
                     send_or_spool(
                         &cfg,
                         SpoolEntry {
-                            path_and_query: format!("/api/v1/ingest?source=winevent&host={}", cfg.host),
+                            path_and_query: format!("/api/v1/ingest?source={src}&host={}", cfg.host),
                             content_type: "text/plain".into(),
                             body: ev_chunk,
                         },
@@ -1472,5 +1511,19 @@ mod tests {
         assert!(!bad.exists());
         let qpath = res_real.unwrap()["quarantine_path"].as_str().unwrap().to_string();
         assert!(Path::new(&qpath).exists());
+    }
+
+    #[test]
+    fn windows_event_record_id_checkpoint_and_xpath_work() {
+        let initial = build_wevtutil_args("Security", 0);
+        assert!(initial.contains(&"/rd:true".to_string()));
+        assert!(initial.contains(&"/f:xml".to_string()));
+
+        let inc = build_wevtutil_args("Microsoft-Windows-Sysmon/Operational", 420);
+        assert!(inc.iter().any(|a| a.contains("EventRecordID > 420")));
+
+        let sample_xml = "<Event><System><EventRecordID>421</EventRecordID></System></Event><Event><System><EventRecordID>435</EventRecordID></System></Event>";
+        assert_eq!(parse_max_event_record_id(sample_xml), Some(435));
+        assert_eq!(parse_max_event_record_id("<Event></Event>"), None);
     }
 }

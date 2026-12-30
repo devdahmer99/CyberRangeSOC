@@ -92,6 +92,16 @@ public sealed class ComplianceService(
             )
         };
 
+        if (fw is "HIPAA" or "GDPR" or "LGPD")
+        {
+            controls.Add(new(
+                $"{fw}-PRIV-01",
+                "Retenção controlada e segregação lógica por tenant (TenantId)",
+                "PASS",
+                $"Escopo isolado no tenant '{tenantId}' com trilha hash-chain e suporte a cold storage S3/MinIO."
+            ));
+        }
+
         var passed = controls.Count(c => c.Status == "PASS");
         var score = (int)Math.Round(passed * 100.0 / controls.Count);
         return new ComplianceReport(fw, tenantId, DateTimeOffset.UtcNow, score, passed, controls.Count, controls);

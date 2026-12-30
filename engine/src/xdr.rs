@@ -482,15 +482,37 @@ impl XdrManager {
     }
 
     pub fn load_cve_catalog(rules_dir: &Path) -> Result<Vec<CveRule>> {
-        let path = rules_dir.join("cve-catalog.yml");
-        if !path.exists() {
+        if !rules_dir.exists() {
             return Ok(Vec::new());
         }
-        let raw = std::fs::read_to_string(&path)
-            .with_context(|| format!("lendo {}", path.display()))?;
-        let rules: Vec<CveRule> = serde_yaml::from_str(&raw)
-            .with_context(|| format!("parseando {}", path.display()))?;
-        Ok(rules)
+        let mut paths: Vec<PathBuf> = std::fs::read_dir(rules_dir)?
+            .filter_map(|e| e.ok().map(|e| e.path()))
+            .filter(|p| {
+                let is_yaml = matches!(p.extension().and_then(|x| x.to_str()), Some("yml" | "yaml"));
+                let fname = p.file_name().and_then(|n| n.to_str()).unwrap_or("");
+                is_yaml && fname.starts_with("cve-")
+            })
+            .collect();
+        paths.sort();
+
+        let mut seen = BTreeSet::new();
+        let mut all = Vec::new();
+        for path in paths {
+            let raw = std::fs::read_to_string(&path)
+                .with_context(|| format!("lendo {}", path.display()))?;
+            let rules: Vec<CveRule> = serde_yaml::from_str(&raw)
+                .with_context(|| format!("parseando {}", path.display()))?;
+            for r in rules {
+                if seen.insert(r.cve.clone()) {
+                    all.push(r);
+                }
+            }
+        }
+        Ok(all)
+    }
+
+    pub fn cve_count(&self) -> usize {
+        self.cve_catalog.lock().expect("cve lock").len()
     }
 
     pub fn reload_cves(&self, rules_dir: &Path) -> Result<usize> {

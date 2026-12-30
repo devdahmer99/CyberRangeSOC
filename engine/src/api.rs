@@ -793,6 +793,7 @@ async fn prometheus_metrics(State(pipe): State<Arc<Pipeline>>) -> impl IntoRespo
     let ar_total = pipe.xdr.list_active_responses().len();
     let for_total = pipe.xdr.list_forensics_tasks(None).len();
     let sup_total = pipe.xdr.list_suppressions().len();
+    let cve_total = pipe.xdr.cve_count();
 
     let body = format!(
         "# HELP corpsiem_up CorpSIEM Engine health status (1=up)\n\
@@ -819,6 +820,9 @@ async fn prometheus_metrics(State(pipe): State<Arc<Pipeline>>) -> impl IntoRespo
          # HELP corpsiem_active_iocs Total de IOCs de Threat Intel ativos\n\
          # TYPE corpsiem_active_iocs gauge\n\
          corpsiem_active_iocs {}\n\
+         # HELP corpsiem_cve_catalog_total Total de CVEs no catalogo offline (CISA KEV + curado)\n\
+         # TYPE corpsiem_cve_catalog_total gauge\n\
+         corpsiem_cve_catalog_total {}\n\
          # HELP corpsiem_agents_total Total de agentes registrados\n\
          # TYPE corpsiem_agents_total gauge\n\
          corpsiem_agents_total {}\n\
@@ -844,6 +848,7 @@ async fn prometheus_metrics(State(pipe): State<Arc<Pipeline>>) -> impl IntoRespo
         h.skipped_lines_total,
         h.active_rules,
         h.active_iocs,
+        cve_total,
         agents.len(),
         online,
         isolated,

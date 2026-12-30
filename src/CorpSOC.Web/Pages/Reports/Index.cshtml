@@ -64,15 +64,18 @@
 
 <section class="card panel">
     <div class="panel-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-        <h2>Compliance ao Vivo (LGPD / ISO 27001 / PCI-DSS 4.0 / NIST CSF)</h2>
+        <h2>Compliance ao Vivo (LGPD / ISO 27001 / PCI-DSS 4.0 / NIST / HIPAA / GDPR)</h2>
         <div style="display:flex;gap:8px;align-items:center;" class="no-print">
             <select id="fwSelect">
                 <option value="lgpd">LGPD</option>
                 <option value="iso27001">ISO 27001</option>
                 <option value="pci">PCI-DSS 4.0</option>
                 <option value="nist">NIST CSF</option>
+                <option value="hipaa">HIPAA</option>
+                <option value="gdpr">GDPR</option>
             </select>
             <button id="btnLoadCompliance" type="button" class="btn btn-primary btn-sm">Avaliar agora</button>
+            <button id="btnExportComplianceCsv" type="button" class="btn btn-ghost btn-sm">Exportar CSV</button>
         </div>
     </div>
     <div id="complianceSummary" class="panel-hint" style="margin-bottom:8px;">Clique em "Avaliar agora" para gerar as evidências vivas do framework selecionado.</div>
@@ -109,5 +112,9 @@ document.getElementById('btnLoadCompliance')?.addEventListener('click', async ()
     } catch (e) {
         sum.textContent = 'Erro ao carregar compliance: ' + e.message;
     }
+});
+document.getElementById('btnExportComplianceCsv')?.addEventListener('click', () => {
+    const fw = document.getElementById('fwSelect').value;
+    window.location.href = `/api/siem/compliance/export-csv?framework=${encodeURIComponent(fw)}`;
 });
 </script>
