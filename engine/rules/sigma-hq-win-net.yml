@@ -1,0 +1,356 @@
+id: SIGMA-5205613D2A
+name: "Network Connection Initiated By AddinUtil.EXE"
+description: "Detects a network connection initiated by the Add-In deployment cache updating utility \"AddInutil.exe\". This could indicate a potential command and control communication as this tool doesn't usually initiate network acti"
+severity: 11
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: ["\\addinutil.exe"]
+---
+id: SIGMA-B3AD3C0FC9
+name: "Uncommon Connection to Active Directory Web Services"
+description: "Detects uncommon network connections to the Active Directory Web Services (ADWS) from processes not typically associated with ADWS management."
+severity: 8
+mitre: [T1087]
+match:
+  source: "sysmon"
+  message|contains: ["c:\\windows\\system32\\dsac.exe", "c:\\program files\\microsoft monitoring agent\\", "c:\\program files\\powershell\\7-preview\\pwsh.exe", "c:\\program files\\powershell\\7\\pwsh.exe", "c:\\windows\\system32\\windowspowershell\\v1.0\\powershell_ise.exe", "c:\\windows\\system32\\windowspowershell\\v1.0\\powershell.exe", "c:\\windows\\syswow64\\windowspowershell\\v1.0\\powershell_ise.exe", "c:\\windows\\syswow64\\windowspowershell\\v1.0\\powershell.exe", "c:\\program files\\windowsapps\\microsoft.powershellpreview", "\\appdata\\local\\microsoft\\windowsapps\\microsoft.powershellpreview", "\\pwsh.exe"]
+---
+id: SIGMA-0DBA975DA1
+name: "Uncommon Network Connection Initiated By Certutil.EXE"
+description: "Detects a network connection initiated by the certutil.exe utility. Attackers can abuse the utility in order to download malware or additional payloads."
+severity: 11
+mitre: [T1105]
+match:
+  source: "sysmon"
+  message|contains: ["\\certutil.exe"]
+---
+id: SIGMA-EFAFE0BF42
+name: "Outbound Network Connection Initiated By Cmstp.EXE"
+description: "Detects a network connection initiated by Cmstp.EXE Its uncommon for \"cmstp.exe\" to initiate an outbound network connection. Investigate the source of such requests to determine if they are malicious."
+severity: 11
+mitre: [T1218.003]
+match:
+  source: "sysmon"
+  message|contains: ["\\cmstp.exe"]
+---
+id: SIGMA-37E4024A6C
+name: "Outbound Network Connection Initiated By Microsoft Dialer"
+description: "Detects outbound network connection initiated by Microsoft Dialer. The Microsoft Dialer, also known as Phone Dialer, is a built-in utility application included in various versions of the Microsoft Windows operating syste"
+severity: 11
+mitre: [T1071.001]
+match:
+  source: "sysmon"
+  message|contains: [":\\windows\\system32\\dialer.exe"]
+---
+id: SIGMA-5C80B6180D
+name: "Network Connection Initiated To AzureWebsites.NET By Non-Browser Process"
+description: "Detects an initiated network connection by a non browser process on the system to \"azurewebsites.net\". The latter was often used by threat actors as a malware hosting and exfiltration site."
+severity: 8
+mitre: [T1102, T1102.001]
+match:
+  source: "sysmon"
+  message|contains: ["c:\\program files\\google\\chrome\\application\\chrome.exe", "c:\\program files (x86)\\google\\chrome\\application\\chrome.exe", "c:\\users\\", "\\appdata\\local\\google\\chrome\\application\\chrome.exe", "c:\\program files\\mozilla firefox\\firefox.exe", "c:\\program files (x86)\\mozilla firefox\\firefox.exe", "\\appdata\\local\\mozilla firefox\\firefox.exe", "c:\\program files (x86)\\internet explorer\\iexplore.exe", "c:\\program files\\internet explorer\\iexplore.exe", "c:\\program files (x86)\\microsoft\\edgecore\\", "c:\\program files\\microsoft\\edgecore\\", "\\msedge.exe"]
+---
+id: SIGMA-297AE038ED
+name: "New Connection Initiated To Potential Dead Drop Resolver Domain"
+description: "Detects an executable, which is not an internet browser or known application, initiating network connections to legit popular websites, which were seen to be used as dead drop resolvers in previous attacks. In this conte"
+severity: 11
+mitre: [T1102, T1102.001]
+match:
+  source: "sysmon"
+  message|contains: ["c:\\program files\\google\\chrome\\application\\chrome.exe", "c:\\program files (x86)\\google\\chrome\\application\\chrome.exe", "c:\\users\\", "\\appdata\\local\\google\\chrome\\application\\chrome.exe", "c:\\program files\\mozilla firefox\\firefox.exe", "c:\\program files (x86)\\mozilla firefox\\firefox.exe", "\\appdata\\local\\mozilla firefox\\firefox.exe", "c:\\program files (x86)\\internet explorer\\iexplore.exe", "c:\\program files\\internet explorer\\iexplore.exe", "c:\\program files (x86)\\microsoft\\edgecore\\", "c:\\program files\\microsoft\\edgecore\\", "\\msedge.exe"]
+---
+id: SIGMA-25EABF5622
+name: "Suspicious Dropbox API Usage"
+description: "Detects an executable that isn't dropbox but communicates with the Dropbox API"
+severity: 11
+mitre: [T1105, T1567.002]
+match:
+  source: "sysmon"
+  message|contains: ["\\dropbox"]
+---
+id: SIGMA-EDF3485DDA
+name: "Suspicious Network Connection to IP Lookup Service APIs"
+description: "Detects external IP address lookups by non-browser processes via services such as \"api.ipify.org\". This could be indicative of potential post compromise internet test activity."
+severity: 8
+mitre: [T1016]
+match:
+  source: "sysmon"
+  message|contains: ["\\brave.exe", "c:\\program files\\google\\chrome\\application\\chrome.exe", "c:\\program files (x86)\\google\\chrome\\application\\chrome.exe", "c:\\program files\\mozilla firefox\\firefox.exe", "c:\\program files (x86)\\mozilla firefox\\firefox.exe", "c:\\program files (x86)\\internet explorer\\iexplore.exe", "c:\\program files\\internet explorer\\iexplore.exe", "\\maxthon.exe", "c:\\program files (x86)\\microsoft\\edgecore\\", "c:\\program files\\microsoft\\edgecore\\", "\\msedge.exe", "\\msedgewebview2.exe"]
+---
+id: SIGMA-7E9CF7B6E8
+name: "Suspicious Non-Browser Network Communication With Google API"
+description: "Detects a non-browser process interacting with the Google API which could indicate the use of a covert C2 such as Google Sheet C2 (GC2-sheet)"
+severity: 8
+mitre: [T1102]
+match:
+  source: "sysmon"
+  message|contains: ["\\brave.exe", ":\\program files\\google\\chrome\\application\\chrome.exe", ":\\program files (x86)\\google\\chrome\\application\\chrome.exe", ":\\program files\\google\\drive file stream\\", "\\googledrivefs.exe", ":\\program files\\mozilla firefox\\firefox.exe", ":\\program files (x86)\\mozilla firefox\\firefox.exe", ":\\program files (x86)\\internet explorer\\iexplore.exe", ":\\program files\\internet explorer\\iexplore.exe", "\\maxthon.exe", ":\\program files (x86)\\microsoft\\edgecore\\", ":\\program files\\microsoft\\edgecore\\"]
+---
+id: SIGMA-C3DBBC9FEF
+name: "Suspicious Non-Browser Network Communication With Telegram API"
+description: "Detects an a non-browser process interacting with the Telegram API which could indicate use of a covert C2"
+severity: 8
+mitre: [T1102, T1567, T1105]
+match:
+  source: "sysmon"
+  message|contains: ["\\brave.exe", "c:\\program files\\google\\chrome\\application\\chrome.exe", "c:\\program files (x86)\\google\\chrome\\application\\chrome.exe", "c:\\program files\\mozilla firefox\\firefox.exe", "c:\\program files (x86)\\mozilla firefox\\firefox.exe", "c:\\program files (x86)\\internet explorer\\iexplore.exe", "c:\\program files\\internet explorer\\iexplore.exe", "\\maxthon.exe", "c:\\program files (x86)\\microsoft\\edgecore\\", "c:\\program files\\microsoft\\edgecore\\", "\\msedge.exe", "\\msedgewebview2.exe"]
+---
+id: SIGMA-A66BC059C3
+name: "Network Connection Initiated By Eqnedt32.EXE"
+description: "Detects network connections from the Equation Editor process \"eqnedt32.exe\"."
+severity: 11
+mitre: [T1203]
+match:
+  source: "sysmon"
+  message|contains: ["\\eqnedt32.exe"]
+---
+id: SIGMA-2FDAF50B9F
+name: "Network Connection Initiated via Finger.EXE"
+description: "Detects network connections via finger.exe, which can be abused by threat actors to retrieve remote commands for execution on Windows devices. In one ClickFix malware campaign, adversaries leveraged the finger protocol t"
+severity: 11
+mitre: [T1071.004, T1059.003]
+match:
+  source: "sysmon"
+  message|contains: ["\\finger.exe"]
+---
+id: SIGMA-8D7E392E9B
+name: "Network Connection Initiated By IMEWDBLD.EXE"
+description: "Detects a network connection initiated by IMEWDBLD.EXE. This might indicate potential abuse of the utility as a LOLBIN in order to download arbitrary files or additional payloads."
+severity: 11
+mitre: [T1105]
+match:
+  source: "sysmon"
+  message|contains: ["\\imewdbld.exe"]
+---
+id: SIGMA-E81528DBFC
+name: "Network Connection Initiated Via Notepad.EXE"
+description: "Detects a network connection that is initiated by the \"notepad.exe\" process. This might be a sign of process injection from a beacon process or something similar. Notepad rarely initiates a network communication except w"
+severity: 11
+mitre: [T1055]
+match:
+  source: "sysmon"
+  message|contains: ["\\notepad.exe"]
+---
+id: SIGMA-75E33CE3AE
+name: "Office Application Initiated Network Connection To Non-Local IP"
+description: "Detects an office application (Word, Excel, PowerPoint)  that initiate a network connection to a non-private IP addresses. This rule aims to detect traffic similar to one seen exploited in CVE-2021-42292. This rule will"
+severity: 8
+mitre: [T1203]
+match:
+  source: "sysmon"
+  message|contains: ["\\excel.exe", "\\outlook.exe", "\\powerpnt.exe", "\\winword.exe", "\\wordview.exe"]
+---
+id: SIGMA-3B5BA89998
+name: "Office Application Initiated Network Connection Over Uncommon Ports"
+description: "Detects an office suit application (Word, Excel, PowerPoint, Outlook) communicating to target systems over uncommon ports."
+severity: 8
+match:
+  source: "sysmon"
+  message|contains: ["\\excel.exe", "\\outlook.exe", "\\powerpnt.exe", "\\winword.exe", "\\wordview.exe", ":\\program files\\microsoft office\\"]
+---
+id: SIGMA-BEF0BC5AB9
+name: "Python Initiated Connection"
+description: "Detects a Python process initiating a network connection. While this often relates to package installation, it can also indicate a potential malicious script communicating with a C&C server."
+severity: 8
+mitre: [T1046]
+match:
+  source: "sysmon"
+  message|contains: ["\\python", ".exe", "c:\\programdata\\anaconda3\\scripts\\conda.exe", ":\\programdata\\anaconda3\\scripts\\conda-script.py", "update", "c:\\programdata\\anaconda3\\python.exe", "c:\\programdata\\anaconda3\\scripts\\jupyter-notebook-script.py", "pip.exe", "install"]
+---
+id: SIGMA-ED74FE7575
+name: "Outbound RDP Connections Over Non-Standard Tools"
+description: "Detects Non-Standard tools initiating a connection over port 3389 indicating possible lateral movement. An initial baseline is required before using this utility to exclude third party RDP tooling that you might use."
+severity: 11
+mitre: [T1021.001]
+match:
+  source: "sysmon"
+  message|contains: ["c:\\windows\\system32\\mstsc.exe", "c:\\windows\\syswow64\\mstsc.exe", "c:\\windows\\system32\\dns.exe", "\\avast software\\avast\\avastsvc.exe", "\\avast\\avastsvc.exe", "\\rdcman.exe", "c:\\program files\\google\\chrome\\application\\chrome.exe", "\\fsassessment.exe", "\\fsdiscovery.exe", "\\mobarte.exe", "\\mremote.exe", "\\mremoteng.exe"]
+---
+id: SIGMA-5F699BC554
+name: "RDP Over Reverse SSH Tunnel"
+description: "Detects svchost hosting RDP termsvcs communicating with the loopback address and on TCP port 3389"
+severity: 11
+mitre: [T1572, T1021.001]
+match:
+  source: "sysmon"
+  message|contains: ["\\svchost.exe"]
+---
+id: SIGMA-B1E5DA3BCA
+name: "RDP to HTTP or HTTPS Target Ports"
+description: "Detects svchost hosting RDP termsvcs communicating to target systems on TCP port 80 or 443"
+severity: 11
+mitre: [T1572, T1021.001]
+match:
+  source: "sysmon"
+  message|contains: ["\\svchost.exe"]
+---
+id: SIGMA-0531E43AD7
+name: "RegAsm.EXE Initiating Network Connection To Public IP"
+description: "Detects \"RegAsm.exe\" initiating a network connection to public IP addresses"
+severity: 8
+mitre: [T1218.009]
+match:
+  source: "sysmon"
+  message|contains: ["\\regasm.exe"]
+---
+id: SIGMA-C7E91A02D7
+name: "Network Connection Initiated By Regsvr32.EXE"
+description: "Detects a network connection initiated by \"Regsvr32.exe\""
+severity: 8
+mitre: [T1559.001, T1218.010]
+match:
+  source: "sysmon"
+  message|contains: ["\\regsvr32.exe"]
+---
+id: SIGMA-D58BA5C60E
+name: "Remote Access Tool - AnyDesk Incoming Connection"
+description: "Detects incoming connections to AnyDesk. This could indicate a potential remote attacker trying to connect to a listening instance of AnyDesk and use it as potential command and control channel."
+severity: 8
+mitre: [T1219.002]
+match:
+  source: "sysmon"
+  message|contains: ["\\anydesk.exe", "\\anydeskmsi.exe"]
+---
+id: SIGMA-CDC8DA7DC3
+name: "Rundll32 Internet Connection"
+description: "Detects a rundll32 that communicates with public IP addresses"
+severity: 8
+mitre: [T1218.011]
+match:
+  source: "sysmon"
+  message|contains: ["\\rundll32.exe", "\\system32\\pcasvc.dll,pcapatchsdbtask", "c:\\windows\\system32\\svchost.exe"]
+---
+id: SIGMA-50E54B8DAD
+name: "Silenttrinity Stager Msbuild Activity"
+description: "Detects a possible remote connections to Silenttrinity c2"
+severity: 11
+mitre: [T1127.001]
+match:
+  source: "sysmon"
+  message|contains: ["\\msbuild.exe"]
+---
+id: SIGMA-20384606A1
+name: "Suspicious Network Connection Binary No CommandLine"
+description: "Detects suspicious network connections made by a well-known Windows binary run with no command line parameters"
+severity: 11
+match:
+  source: "sysmon"
+  message|contains: ["\\regsvr32.exe", "\\rundll32.exe", "\\dllhost.exe", "none"]
+---
+id: SIGMA-E0F8AB850A
+name: "Network Communication Initiated To File Sharing Domains From Process Located In Suspicious Folder"
+description: "Detects executables located in potentially suspicious directories initiating network connections towards file sharing domains."
+severity: 11
+mitre: [T1105]
+match:
+  source: "sysmon"
+  message|contains: [":\\$recycle.bin", ":\\perflogs\\", ":\\temp\\", ":\\users\\default\\", ":\\users\\public\\", ":\\windows\\fonts\\", ":\\windows\\ime\\", ":\\windows\\system32\\tasks\\", ":\\windows\\tasks\\", ":\\windows\\temp\\", "\\appdata\\temp\\", "\\config\\systemprofile\\"]
+---
+id: SIGMA-7B434893C5
+name: "Network Connection Initiated From Process Located In Potentially Suspicious Or Uncommon Location"
+description: "Detects a network connection initiated by programs or processes running from suspicious or uncommon files system locations."
+severity: 11
+mitre: [T1105]
+match:
+  source: "sysmon"
+  message|contains: [":\\$recycle.bin", ":\\perflogs\\", ":\\temp\\", ":\\users\\default\\", ":\\users\\public\\", ":\\windows\\fonts\\", ":\\windows\\ime\\", ":\\windows\\system32\\tasks\\", ":\\windows\\tasks\\", "\\config\\systemprofile\\", "\\contacts\\", "\\favorites\\"]
+---
+id: SIGMA-4B89ABAA99
+name: "Potentially Suspicious Malware Callback Communication"
+description: "Detects programs that connect to known malware callback ports based on statistical analysis from two different sandbox system databases"
+severity: 11
+mitre: [T1571]
+match:
+  source: "sysmon"
+  message|contains: ["c:\\program files\\", "c:\\program files (x86)\\"]
+---
+id: SIGMA-6D8C3D20A5
+name: "Communication To Uncommon Destination Ports"
+description: "Detects programs that connect to uncommon destination ports"
+severity: 8
+mitre: [T1571]
+match:
+  source: "sysmon"
+  message|contains: ["c:\\program files\\", "c:\\program files (x86)\\"]
+---
+id: SIGMA-E54979BDC5
+name: "Uncommon Outbound Kerberos Connection"
+description: "Detects uncommon outbound network activity via Kerberos default port indicating possible lateral movement or first stage PrivEsc via delegation."
+severity: 8
+mitre: [T1558, T1550.003]
+match:
+  source: "sysmon"
+  message|contains: ["c:\\windows\\system32\\lsass.exe", "c:\\program files (x86)\\google\\chrome\\application\\chrome.exe", "c:\\program files\\google\\chrome\\application\\chrome.exe", "c:\\program files (x86)\\mozilla firefox\\firefox.exe", "c:\\program files\\mozilla firefox\\firefox.exe", "\\tomcat\\bin\\tomcat8.exe", "c:\\program files\\zscaler\\zsatunnel\\zsatunnel.exe", "c:\\program files (x86)\\zscaler\\zsatunnel\\zsatunnel.exe"]
+---
+id: SIGMA-9F2CC74D78
+name: "Microsoft Sync Center Suspicious Network Connections"
+description: "Detects suspicious connections from Microsoft Sync Center to non-private IPs."
+severity: 8
+mitre: [T1055, T1218]
+match:
+  source: "sysmon"
+  message|contains: ["\\mobsync.exe"]
+---
+id: SIGMA-9976FA6428
+name: "Suspicious Outbound SMTP Connections"
+description: "Adversaries may steal data by exfiltrating it over an un-encrypted network protocol other than that of the existing command and control channel. The data may also be sent to an alternate network location from the main co"
+severity: 8
+mitre: [T1048.003]
+match:
+  source: "sysmon"
+  message|contains: ["\\thunderbird.exe", "\\outlook.exe", "c:\\program files\\microsoft\\exchange server\\", "c:\\program files\\windowsapps\\microsoft.windowscommunicationsapps_", "\\hxtsr.exe"]
+---
+id: SIGMA-C539AFACC1
+name: "Potential Remote PowerShell Session Initiated"
+description: "Detects a process that initiated a network connection over ports 5985 or 5986 from a non-network service account. This could potentially indicates a remote PowerShell connection."
+severity: 11
+mitre: [T1059.001, T1021.006]
+match:
+  source: "sysmon"
+  message|contains: ["c:\\program files\\avast software\\avast\\avastsvc.exe", "c:\\program files (x86)\\avast software\\avast\\avastsvc.exe"]
+---
+id: SIGMA-7610A4EAC0
+name: "Outbound Network Connection To Public IP Via Winlogon"
+description: "Detects a \"winlogon.exe\" process that initiate network communications with public IP addresses"
+severity: 8
+mitre: [T1218.011]
+match:
+  source: "sysmon"
+  message|contains: ["\\winlogon.exe"]
+---
+id: SIGMA-786CDAE8FE
+name: "Suspicious Wordpad Outbound Connections"
+description: "Detects a network connection initiated by \"wordpad.exe\" over uncommon destination ports. This might indicate potential process injection activity from a beacon or similar mechanisms."
+severity: 8
+match:
+  source: "sysmon"
+  message|contains: ["\\wordpad.exe"]
+---
+id: SIGMA-08249DC0A2
+name: "Local Network Connection Initiated By Script Interpreter"
+description: "Detects a script interpreter (Wscript/Cscript) initiating a local network connection to download or execute a script hosted on a shared folder."
+severity: 8
+mitre: [T1105]
+match:
+  source: "sysmon"
+  message|contains: ["\\wscript.exe", "\\cscript.exe"]
+---
+id: SIGMA-992A6CAEDB
+name: "Outbound Network Connection Initiated By Script Interpreter"
+description: "Detects a script interpreter wscript/cscript opening a network connection to a non-local network. Adversaries may use script to download malicious payloads."
+severity: 11
+mitre: [T1105]
+match:
+  source: "sysmon"
+  message|contains: ["\\wscript.exe", "\\cscript.exe"]
+---
+id: SIGMA-C649A6C7CD
+name: "Potentially Suspicious Wuauclt Network Connection"
+description: "Detects the use of the Windows Update Client binary (wuauclt.exe) to proxy execute code and making network connections. One could easily make the DLL spawn a new process and inject to it to proxy the network connection a"
+severity: 8
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: ["wuauclt", "/runhandlercomserver", ":\\windows\\uus\\packages\\preview\\amd64\\updatedeploy.dll /classid", ":\\windows\\uus\\amd64\\updatedeploy.dll /classid", ":\\windows\\winsxs\\", "\\updatedeploy.dll /classid", "none"]

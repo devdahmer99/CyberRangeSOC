@@ -1,0 +1,53 @@
+id: SIGMA-1A9BB21A1B
+name: "PUA - Advanced IP/Port Scanner Update Check"
+description: "Detect the update check performed by Advanced IP/Port Scanner utilities."
+severity: 8
+mitre: [T1590]
+match:
+  source: "nginx"
+  message|contains: ["lng=", "ver=", "beta=", "type=", "rmode=", "product="]
+---
+id: SIGMA-85254A6222
+name: "F5 BIG-IP iControl Rest API Command Execution - Webserver"
+description: "Detects POST requests to the F5 BIG-IP iControl Rest API \"bash\" endpoint, which allows the execution of commands on the BIG-IP"
+severity: 8
+mitre: [T1190]
+match:
+  source: "nginx"
+  message|contains: ["/mgmt/tm/util/bash"]
+---
+id: SIGMA-7CB025166D
+name: "Successful IIS Shortname Fuzzing Scan"
+description: "When IIS uses an old .Net Framework it's possible to enumerate folders with the symbol \"~\""
+severity: 8
+mitre: [T1190]
+match:
+  source: "nginx"
+  message|contains: ["~1", "a.aspx"]
+---
+id: SIGMA-7745C2EA24
+name: "Path Traversal Exploitation Attempts"
+description: "Detects path traversal exploitation attempts"
+severity: 8
+mitre: [T1190]
+match:
+  source: "nginx"
+  message|contains: ["../../../../../lib/password", "../../../../windows/", "../../../etc/", "..%252f..%252f..%252fetc%252f", "..%c0%af..%c0%af..%c0%afetc%c0%af", "%252e%252e%252fetc%252f"]
+---
+id: SIGMA-9F6A34B426
+name: "Suspicious Windows Strings In URI"
+description: "Detects suspicious Windows strings in URI which could indicate possible exfiltration or webshell communication"
+severity: 11
+mitre: [T1505.003]
+match:
+  source: "nginx"
+  message|contains: ["=c:/users", "=c:/program%20files", "=c:/windows", "=c%3a%5cusers", "=c%3a%5cprogram%20files", "=c%3a%5cwindows"]
+---
+id: SIGMA-2EA44A60CF
+name: "Webshell ReGeorg Detection Via Web Logs"
+description: "Certain strings in the uri_query field when combined with null referer and null user agent can indicate activity associated with the webshell ReGeorg."
+severity: 11
+mitre: [T1505.003]
+match:
+  source: "nginx"
+  message|contains: ["cmd=read", "connect&target", "cmd=connect", "cmd=disconnect", "cmd=forward"]

@@ -1,0 +1,852 @@
+id: SIGMA-407AECB1E7
+name: "Credential Manager Access By Uncommon Applications"
+description: "Detects suspicious processes based on name and location that access the windows credential manager and vault. Which can be a sign of credential stealing. Example case would be usage of mimikatz \"dpapi::cred\" function"
+severity: 8
+mitre: [T1003]
+match:
+  source: "sysmon"
+  message|contains: ["c:\\program files\\", "c:\\program files (x86)\\", "c:\\windows\\system32\\", "c:\\windows\\syswow64\\", "c:\\windows\\explorer.exe"]
+---
+id: SIGMA-7A2A22EAA2
+name: "Access To Windows Credential History File By Uncommon Applications"
+description: "Detects file access requests to the Windows Credential History File by an uncommon application. This can be a sign of credential stealing. Example case would be usage of mimikatz \"dpapi::credhist\" function"
+severity: 8
+mitre: [T1555.004]
+match:
+  source: "sysmon"
+  message|contains: ["c:\\program files\\", "c:\\program files (x86)\\", "c:\\windows\\system32\\", "c:\\windows\\syswow64\\", "c:\\windows\\explorer.exe"]
+---
+id: SIGMA-F41B031144
+name: "Access To Crypto Currency Wallets By Uncommon Applications"
+description: "Detects file access requests to crypto currency files by uncommon processes. Could indicate potential attempt of crypto currency wallet stealing."
+severity: 8
+mitre: [T1003]
+match:
+  source: "sysmon"
+  message|contains: ["system", "c:\\program files (x86)\\", "c:\\program files\\", "c:\\windows\\system32\\", "c:\\windows\\syswow64\\", "c:\\programdata\\microsoft\\windows defender\\", "\\mpcopyaccelerator.exe", "\\msmpeng.exe"]
+---
+id: SIGMA-46612AE686
+name: "Access To Windows DPAPI Master Keys By Uncommon Applications"
+description: "Detects file access requests to the the Windows Data Protection API Master keys by an uncommon application. This can be a sign of credential stealing. Example case would be usage of mimikatz \"dpapi::masterkey\" function"
+severity: 8
+mitre: [T1555.004]
+match:
+  source: "sysmon"
+  message|contains: ["c:\\program files\\", "c:\\program files (x86)\\", "c:\\windows\\system32\\", "c:\\windows\\syswow64\\", "c:\\windows\\explorer.exe"]
+---
+id: SIGMA-D51694FE48
+name: "Access To Potentially Sensitive Sysvol Files By Uncommon Applications"
+description: "Detects file access requests to potentially sensitive files hosted on the Windows Sysvol share."
+severity: 8
+mitre: [T1552.006]
+match:
+  source: "sysmon"
+  message|contains: ["c:\\program files (x86)\\", "c:\\program files\\", "c:\\windows\\system32\\", "c:\\windows\\syswow64\\", "c:\\windows\\explorer.exe"]
+---
+id: SIGMA-A1DFD97648
+name: "Suspicious File Access to Browser Credential Storage"
+description: "Detects file access to browser credential storage paths by non-browser processes, which may indicate credential access attempts. Adversaries may attempt to access browser credential storage to extract sensitive informati"
+severity: 5
+mitre: [T1555.003, T1217]
+match:
+  source: "sysmon"
+  message|contains: ["\\sputnik.exe", "\\chromeplus.exe", "\\qip surf.exe", "\\blackhawk.exe", "\\7star.exe", "\\sleipnir5.exe", "\\citrio.exe", "\\chrome sxs.exe", "\\chrome.exe", "\\coowon.exe", "\\coccocbrowser.exe", "\\uran.exe"]
+---
+id: SIGMA-6574438585
+name: "Microsoft Teams Sensitive File Access By Uncommon Applications"
+description: "Detects file access attempts to sensitive Microsoft teams files (leveldb, cookies) by an uncommon process."
+severity: 8
+mitre: [T1528]
+match:
+  source: "sysmon"
+  message|contains: ["\\microsoft\\teams\\current\\teams.exe"]
+---
+id: SIGMA-9F383DC0FD
+name: "Unusual File Modification by dns.exe"
+description: "Detects an unexpected file being modified by dns.exe which my indicate activity related to remote code execution or other forms of exploitation as seen in CVE-2020-1350 (SigRed)"
+severity: 11
+mitre: [T1133]
+match:
+  source: "sysmon"
+  message|contains: ["\\dns.exe"]
+---
+id: SIGMA-0612566138
+name: "Backup Files Deleted"
+description: "Detects deletion of files with extensions often used for backup files. Adversaries may delete or remove built-in operating system data and turn off services designed to aid in the recovery of a corrupted system to preven"
+severity: 8
+mitre: [T1490]
+match:
+  source: "sysmon"
+  message|contains: ["\\cmd.exe", "\\powershell.exe", "\\pwsh.exe", "\\wt.exe", "\\rundll32.exe", "\\regsvr32.exe"]
+---
+id: SIGMA-0A1F9D2964
+name: "Prefetch File Deleted"
+description: "Detects the deletion of a prefetch file which may indicate an attempt to destroy forensic evidence"
+severity: 11
+mitre: [T1070.004]
+match:
+  source: "sysmon"
+  message|contains: [":\\windows\\system32\\svchost.exe"]
+---
+id: SIGMA-B1DECB61ED
+name: "TeamViewer Log File Deleted"
+description: "Detects the deletion of the TeamViewer log files which may indicate an attempt to destroy forensic evidence"
+severity: 5
+mitre: [T1070.004]
+match:
+  source: "sysmon"
+  message|contains: ["c:\\windows\\system32\\svchost.exe"]
+---
+id: SIGMA-8F0B1FB19B
+name: "Unusual File Deletion by Dns.exe"
+description: "Detects an unexpected file being deleted by dns.exe which my indicate activity related to remote code execution or other forms of exploitation as seen in CVE-2020-1350 (SigRed)"
+severity: 11
+mitre: [T1133]
+match:
+  source: "sysmon"
+  message|contains: ["\\dns.exe"]
+---
+id: SIGMA-3109530EAB
+name: "ADS Zone.Identifier Deleted By Uncommon Application"
+description: "Detects the deletion of the \"Zone.Identifier\" ADS by an uncommon process. Attackers can leverage this in order to bypass security restrictions that make use of the ADS such as Microsoft Office apps."
+severity: 8
+mitre: [T1070.004]
+match:
+  source: "sysmon"
+  message|contains: ["c:\\program files\\powershell\\7-preview\\pwsh.exe", "c:\\program files\\powershell\\7\\pwsh.exe", "c:\\windows\\explorer.exe", "c:\\windows\\system32\\windowspowershell\\v1.0\\powershell.exe", "c:\\windows\\syswow64\\explorer.exe", "c:\\windows\\syswow64\\windowspowershell\\v1.0\\powershell.exe", "c:\\program files (x86)\\google\\chrome\\application\\chrome.exe", "c:\\program files\\google\\chrome\\application\\chrome.exe", "c:\\program files (x86)\\mozilla firefox\\firefox.exe", "c:\\program files\\mozilla firefox\\firefox.exe", "c:\\program files (x86)\\microsoft\\edge\\application\\msedge.exe", "c:\\program files\\microsoft\\edge\\application\\msedge.exe"]
+---
+id: SIGMA-75BF09FA1D
+name: "ADSI-Cache File Creation By Uncommon Tool"
+description: "Detects the creation of an \"Active Directory Schema Cache File\" (.sch) file by an uncommon tool."
+severity: 8
+mitre: [T1001.003]
+match:
+  source: "sysmon"
+  message|contains: [":\\program files\\", "\\microsoft office", "\\outlook.exe", "\\landesk\\ldclient\\ldapwhoami.exe"]
+---
+id: SIGMA-2D36749851
+name: "Suspicious Binary Writes Via AnyDesk"
+description: "Detects AnyDesk writing binary files to disk other than \"gcapi.dll\". According to RedCanary research it is highly abnormal for AnyDesk to write executable files to disk besides gcapi.dll, which is a legitimate DLL that i"
+severity: 11
+mitre: [T1219.002]
+match:
+  source: "sysmon"
+  message|contains: ["\\anydesk.exe", "\\anydeskmsi.exe"]
+---
+id: SIGMA-E890ACEED4
+name: "Suspicious File Created by ArcSOC.exe"
+description: "Detects instances where the ArcGIS Server process ArcSOC.exe, which hosts REST services running on an ArcGIS server, creates a file with suspicious file type, indicating that it may be an executable, script file, or othe"
+severity: 11
+mitre: [T1127, T1105, T1133]
+match:
+  source: "sysmon"
+  message|contains: ["\\arcsoc.exe"]
+---
+id: SIGMA-4C7F49EE26
+name: "Assembly DLL Creation Via AspNetCompiler"
+description: "Detects the creation of new DLL assembly files by \"aspnet_compiler.exe\", which could be a sign of \"aspnet_compiler\" abuse to proxy execution through a build provider."
+severity: 8
+match:
+  source: "sysmon"
+  message|contains: ["\\aspnet_compiler.exe"]
+---
+id: SIGMA-02773BED83
+name: "BloodHound Collection Files"
+description: "Detects default file names outputted by the BloodHound collection tool SharpHound"
+severity: 11
+mitre: [T1087.001, T1087.002, T1482, T1069.001, T1069.002, T1059.001]
+match:
+  source: "sysmon"
+  message|contains: ["\\svchost.exe"]
+---
+id: SIGMA-9E4B7D3A6F
+name: "Potentially Suspicious File Creation by OpenEDR's ITSMService"
+description: "Detects the creation of potentially suspicious files by OpenEDR's ITSMService process. The ITSMService is responsible for remote management operations and can create files on the system through the Process Explorer or fi"
+severity: 8
+mitre: [T1105, T1570, T1219]
+match:
+  source: "sysmon"
+  message|contains: ["\\comodo\\endpoint manager\\itsmservice.exe"]
+---
+id: SIGMA-97AA2E8855
+name: "Suspicious Screensaver Binary File Creation"
+description: "Adversaries may establish persistence by executing malicious content triggered by user inactivity. Screensavers are programs that execute after a configurable time of user inactivity and consist of Portable Executable (P"
+severity: 8
+mitre: [T1546.002]
+match:
+  source: "sysmon"
+  message|contains: ["\\kindle.exe", "\\bin\\ccsvchst.exe", "\\tiworker.exe"]
+---
+id: SIGMA-D5866DDFCE
+name: "Files With System Process Name In Unsuspected Locations"
+description: "Detects the creation of an executable with a system process name in folders other than the system ones (System32, SysWOW64, etc.). It is highly recommended to perform an initial baseline before using this rule in product"
+severity: 8
+mitre: [T1036.005]
+match:
+  source: "sysmon"
+  message|contains: ["\\tiworker.exe", "\\wuaucltcore.exe", "c:\\windows\\system32\\svchost.exe", "c:\\windows\\syswow64\\svchost.exe", "c:\\windows\\system32\\wuauclt.exe", "c:\\windows\\syswow64\\wuauclt.exe", "c:\\windows\\uus\\arm64\\wuaucltcore.exe", "c:\\windows\\system32\\msiexec.exe", "c:\\windows\\syswow64\\msiexec.exe", "\\securityhealthsetup.exe"]
+---
+id: SIGMA-002BDB950C
+name: "WScript or CScript Dropper - File"
+description: "Detects a file ending in jse, vbe, js, vba, vbs, wsf, wsh written by cscript.exe or wscript.exe"
+severity: 11
+mitre: [T1059.005, T1059.007]
+match:
+  source: "sysmon"
+  message|contains: ["\\wscript.exe", "\\cscript.exe"]
+---
+id: SIGMA-2F7979AEF8
+name: "Potential DCOM InternetExplorer.Application DLL Hijack"
+description: "Detects potential DLL hijack of \"iertutil.dll\" found in the DCOM InternetExplorer.Application Class over the network"
+severity: 14
+mitre: [T1021.002, T1021.003]
+match:
+  source: "sysmon"
+  message|contains: ["system"]
+---
+id: SIGMA-81315B506B
+name: "Desktop.INI Created by Uncommon Process"
+description: "Detects unusual processes accessing desktop.ini, which can be leveraged to alter how Explorer displays a folder's content (i.e. renaming files) without changing them on disk."
+severity: 8
+mitre: [T1547.009]
+match:
+  source: "sysmon"
+  message|contains: ["c:\\windows\\", "c:\\program files\\", "c:\\program files (x86)\\", "c:\\users\\", "\\appdata\\local\\jetbrains\\toolbox\\bin\\7z.exe", "\\appdata\\local\\microsoft\\onedrive\\"]
+---
+id: SIGMA-ABA15BDD65
+name: "Potentially Suspicious DMP/HDMP File Creation"
+description: "Detects the creation of a file with the \".dmp\"/\".hdmp\" extension by a shell or scripting application such as \"cmd\", \"powershell\", etc. Often created by software during a crash. Memory dumps can sometimes contain sensitiv"
+severity: 8
+match:
+  source: "sysmon"
+  message|contains: ["\\cmd.exe", "\\cscript.exe", "\\mshta.exe", "\\powershell.exe", "\\pwsh.exe", "\\wscript.exe"]
+---
+id: SIGMA-BD1212E578
+name: "Suspicious ASPX File Drop by Exchange"
+description: "Detects suspicious file type dropped by an Exchange component in IIS into a suspicious folder"
+severity: 11
+mitre: [T1505.003]
+match:
+  source: "sysmon"
+  message|contains: ["\\w3wp.exe", "msexchange"]
+---
+id: SIGMA-6B2693929E
+name: "Suspicious File Drop by Exchange"
+description: "Detects suspicious file type dropped by an Exchange component in IIS"
+severity: 8
+mitre: [T1190, T1505.003]
+match:
+  source: "sysmon"
+  message|contains: ["\\w3wp.exe", "msexchange"]
+---
+id: SIGMA-3B8F4C926A
+name: "Uncommon File Created by Notepad++ Updater Gup.EXE"
+description: "Detects when the Notepad++ updater (gup.exe) creates files in suspicious or uncommon locations. This could indicate potential exploitation of the updater component to deliver unwanted malware or unwarranted files."
+severity: 11
+mitre: [T1195.002, T1557]
+match:
+  source: "sysmon"
+  message|contains: ["\\gup.exe"]
+---
+id: SIGMA-602A1F13C6
+name: "HackTool - Powerup Write Hijack DLL"
+description: "Powerup tool's Write Hijack DLL exploits DLL hijacking for privilege escalation. In it's default mode, it builds a self deleting .bat file which executes malicious command. The detection rule relies on creation of the ma"
+severity: 11
+mitre: [T1574.001]
+match:
+  source: "sysmon"
+  message|contains: ["\\powershell.exe", "\\pwsh.exe"]
+---
+id: SIGMA-6E2A900ACE
+name: "HackTool - Potential Remote Credential Dumping Activity Via CrackMapExec Or Impacket-Secretsdump"
+description: "Detects default filenames output from the execution of CrackMapExec and Impacket-secretsdump against an endpoint."
+severity: 11
+mitre: [T1003]
+match:
+  source: "sysmon"
+  message|contains: ["\\svchost.exe"]
+---
+id: SIGMA-DBBD9F662E
+name: "Potential Initial Access via DLL Search Order Hijacking"
+description: "Detects attempts to create a DLL file to a known desktop application dependencies folder such as Slack, Teams or OneDrive and by an unusual process. This may indicate an attempt to load a malicious module via DLL search"
+severity: 8
+mitre: [T1566, T1566.001, T1574, T1574.001]
+match:
+  source: "sysmon"
+  message|contains: ["\\winword.exe", "\\excel.exe", "\\powerpnt.exe", "\\msaccess.exe", "\\mspub.exe", "\\fltldr.exe", "\\cmd.exe", "\\certutil.exe", "\\mshta.exe", "\\cscript.exe", "\\wscript.exe", "\\curl.exe"]
+---
+id: SIGMA-C3E76AF54C
+name: "WerFault LSASS Process Memory Dump"
+description: "Detects WerFault creating a dump file with a name that indicates that the dump file could be an LSASS process memory, which contains user credentials"
+severity: 11
+mitre: [T1003.001]
+match:
+  source: "sysmon"
+  message|contains: ["c:\\windows\\system32\\werfault.exe"]
+---
+id: SIGMA-318557A515
+name: "File Creation In Suspicious Directory By Msdt.EXE"
+description: "Detects msdt.exe creating files in suspicious directories which could be a sign of exploitation of either Follina or Dogwalk vulnerabilities"
+severity: 11
+mitre: [T1547.001]
+match:
+  source: "sysmon"
+  message|contains: ["\\msdt.exe"]
+---
+id: SIGMA-C61DAA903C
+name: "Uncommon File Creation By Mysql Daemon Process"
+description: "Detects the creation of files with scripting or executable extensions by Mysql daemon. Which could be an indicator of \"User Defined Functions\" abuse to download malware."
+severity: 11
+match:
+  source: "sysmon"
+  message|contains: ["\\mysqld.exe", "\\mysqld-nt.exe"]
+---
+id: SIGMA-E0B066587D
+name: "Suspicious DotNET CLR Usage Log Artifact"
+description: "Detects the creation of Usage Log files by the CLR (clr.dll). These files are named after the executing process once the assembly is finished executing for the first time in the (user) session context."
+severity: 11
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: ["\\msiexec.exe", "-embedding", "\\rundll32.exe", "temp", "zzzzinvokemanagedcustomactionoutofproc"]
+---
+id: SIGMA-54127BD4F5
+name: "Potential Persistence Via Notepad++ Plugins"
+description: "Detects creation of new \".dll\" files inside the plugins directory of a notepad++ installation by a process other than \"gup.exe\". Which could indicates possible persistence"
+severity: 8
+match:
+  source: "sysmon"
+  message|contains: ["\\notepad++\\updater\\gup.exe", "c:\\users\\", "\\appdata\\local\\temp\\", "\\target.exe", "installer.x64.exe", "\\npp.", ".exe"]
+---
+id: SIGMA-4E7050DDE5
+name: "NTDS.DIT Creation By Uncommon Parent Process"
+description: "Detects creation of a file named \"ntds.dit\" (Active Directory Database) by an uncommon parent process or directory"
+severity: 11
+mitre: [T1003.003]
+match:
+  source: "sysmon"
+  message|contains: ["\\cscript.exe", "\\httpd.exe", "\\nginx.exe", "\\php-cgi.exe", "\\powershell.exe", "\\pwsh.exe", "\\w3wp.exe", "\\wscript.exe", "\\apache", "\\tomcat", "\\appdata\\", "\\temp\\"]
+---
+id: SIGMA-11B1ED5515
+name: "NTDS.DIT Creation By Uncommon Process"
+description: "Detects creation of a file named \"ntds.dit\" (Active Directory Database) by an uncommon process or a process located in a suspicious directory"
+severity: 11
+mitre: [T1003.002, T1003.003]
+match:
+  source: "sysmon"
+  message|contains: ["\\cmd.exe", "\\cscript.exe", "\\mshta.exe", "\\powershell.exe", "\\pwsh.exe", "\\regsvr32.exe", "\\rundll32.exe", "\\wscript.exe", "\\wsl.exe", "\\wt.exe", "\\appdata\\", "\\temp\\"]
+---
+id: SIGMA-91174A41DC
+name: "Office Macro File Creation"
+description: "Detects the creation of a new office macro files on the systems"
+severity: 5
+mitre: [T1566.001]
+match:
+  source: "sysmon"
+  message|contains: ["c:\\program files\\microsoft office\\", "c:\\program files (x86)\\microsoft office\\", "\\winword.exe", "\\excel.exe", "\\powerpnt.exe"]
+---
+id: SIGMA-0E29E3A71A
+name: "Office Macro File Download"
+description: "Detects the creation of a new office macro files on the system via an application (browser, mail client). This can help identify potential malicious activity, such as the download of macro-enabled documents that could be"
+severity: 5
+mitre: [T1566.001]
+match:
+  source: "sysmon"
+  message|contains: ["\\runtimebroker.exe", "\\outlook.exe", "\\thunderbird.exe", "\\brave.exe", "\\chrome.exe", "\\firefox.exe", "\\iexplore.exe", "\\maxthon.exe", "\\microsoftedge.exe", "\\msedge.exe", "\\msedgewebview2.exe", "\\opera.exe"]
+---
+id: SIGMA-7FD164BA12
+name: "OneNote Attachment File Dropped In Suspicious Location"
+description: "Detects creation of files with the \".one\"/\".onepkg\" extension in suspicious or uncommon locations. This could be a sign of attackers abusing OneNote attachments"
+severity: 8
+match:
+  source: "sysmon"
+  message|contains: [":\\program files\\microsoft office\\", "\\onenote.exe"]
+---
+id: SIGMA-FCC6D70068
+name: "Suspicious File Created Via OneNote Application"
+description: "Detects suspicious files created via the OneNote application. This could indicate a potential malicious \".one\"/\".onepkg\" file was executed as seen being used in malware activity in the wild"
+severity: 11
+match:
+  source: "sysmon"
+  message|contains: ["\\onenote.exe", "\\onenotem.exe", "\\onenoteim.exe"]
+---
+id: SIGMA-8C31F563F9
+name: "New Outlook Macro Created"
+description: "Detects the creation of a macro file for Outlook."
+severity: 8
+mitre: [T1137, T1008, T1546]
+match:
+  source: "sysmon"
+  message|contains: ["\\outlook.exe"]
+---
+id: SIGMA-C3EDC6A5D9
+name: "Potential Persistence Via Outlook Form"
+description: "Detects the creation of a new Outlook form which can contain malicious code"
+severity: 11
+mitre: [T1137.003]
+match:
+  source: "sysmon"
+  message|contains: ["\\outlook.exe"]
+---
+id: SIGMA-117D3D3A75
+name: "Suspicious Outlook Macro Created"
+description: "Detects the creation of a macro file for Outlook."
+severity: 11
+mitre: [T1137, T1008, T1546]
+match:
+  source: "sysmon"
+  message|contains: ["\\outlook.exe"]
+---
+id: SIGMA-0E20C89D22
+name: "Potential Persistence Via Microsoft Office Startup Folder"
+description: "Detects creation of Microsoft Office files inside of one of the default startup folders in order to achieve persistence."
+severity: 11
+mitre: [T1137]
+match:
+  source: "sysmon"
+  message|contains: ["\\winword.exe", "\\excel.exe"]
+---
+id: SIGMA-C7A74C80BA
+name: "File With Uncommon Extension Created By An Office Application"
+description: "Detects the creation of files with an executable or script extension by an Office application."
+severity: 11
+mitre: [T1204.002]
+match:
+  source: "sysmon"
+  message|contains: ["\\excel.exe", "\\msaccess.exe", "\\mspub.exe", "\\powerpnt.exe", "\\visio.exe", "\\winword.exe"]
+---
+id: SIGMA-A10A2C402C
+name: "Uncommon File Created In Office Startup Folder"
+description: "Detects the creation of a file with an uncommon extension in an Office application startup folder"
+severity: 11
+mitre: [T1587.001]
+match:
+  source: "sysmon"
+  message|contains: [":\\program files\\common files\\microsoft shared\\clicktorun\\", "\\officeclicktorun.exe", ":\\program files\\microsoft office\\", ":\\program files (x86)\\microsoft office\\", "\\winword.exe", "\\excel.exe"]
+---
+id: SIGMA-7047D73003
+name: "Potential Binary Or Script Dropper Via PowerShell"
+description: "Detects PowerShell creating a binary executable or a script file."
+severity: 8
+match:
+  source: "sysmon"
+  message|contains: ["\\powershell.exe", "\\powershell_ise.exe", "\\pwsh.exe"]
+---
+id: SIGMA-576426AD01
+name: "PowerShell Script Dropped Via PowerShell.EXE"
+description: "Detects PowerShell creating a PowerShell file (.ps1). While often times this behavior is benign, sometimes it can be a sign of a dropper script trying to achieve persistence."
+severity: 5
+match:
+  source: "sysmon"
+  message|contains: ["\\powershell.exe", "\\pwsh.exe"]
+---
+id: SIGMA-E36941D0C0
+name: "PowerShell Module File Created"
+description: "Detects the creation of a new PowerShell module \".psm1\", \".psd1\", \".dll\", \".ps1\", etc."
+severity: 5
+match:
+  source: "sysmon"
+  message|contains: ["\\powershell.exe", "\\pwsh.exe"]
+---
+id: SIGMA-E3845023CA
+name: "PowerShell Module File Created By Non-PowerShell Process"
+description: "Detects the creation of a new PowerShell module \".psm1\", \".psd1\", \".dll\", \".ps1\", etc. by a non-PowerShell process"
+severity: 8
+match:
+  source: "sysmon"
+  message|contains: [":\\program files\\powershell\\7-preview\\pwsh.exe", ":\\program files\\powershell\\7\\pwsh.exe", ":\\windows\\system32\\poqexec.exe", ":\\windows\\system32\\windowspowershell\\v1.0\\powershell_ise.exe", ":\\windows\\system32\\windowspowershell\\v1.0\\powershell.exe", ":\\windows\\syswow64\\poqexec.exe", ":\\windows\\syswow64\\windowspowershell\\v1.0\\powershell_ise.exe", ":\\windows\\syswow64\\windowspowershell\\v1.0\\powershell.exe", "c:\\windows\\system32\\msiexec.exe", "c:\\windows\\syswow64\\msiexec.exe"]
+---
+id: SIGMA-92FA78E74D
+name: "Potential Startup Shortcut Persistence Via PowerShell.EXE"
+description: "Detects PowerShell writing startup shortcuts. This procedure was highlighted in Red Canary Intel Insights Oct. 2021, \"We frequently observe adversaries using PowerShell to write malicious .lnk files into the startup dire"
+severity: 11
+mitre: [T1547.001]
+match:
+  source: "sysmon"
+  message|contains: ["\\powershell.exe", "\\pwsh.exe"]
+---
+id: SIGMA-1027D292DD
+name: "PSScriptPolicyTest Creation By Uncommon Process"
+description: "Detects the creation of the \"PSScriptPolicyTest\" PowerShell script by an uncommon process. This file is usually generated by Microsoft Powershell to test against Applocker."
+severity: 8
+match:
+  source: "sysmon"
+  message|contains: ["c:\\program files\\powershell\\7-preview\\pwsh.exe", "c:\\program files\\powershell\\7\\pwsh.exe", "c:\\windows\\system32\\windowspowershell\\v1.0\\powershell_ise.exe", "c:\\windows\\system32\\windowspowershell\\v1.0\\powershell.exe", "c:\\windows\\syswow64\\windowspowershell\\v1.0\\powershell_ise.exe", "c:\\windows\\syswow64\\windowspowershell\\v1.0\\powershell.exe", "c:\\program files\\windowsapps\\microsoft.powershellpreview", "\\appdata\\local\\microsoft\\windowsapps\\microsoft.powershellpreview", "\\pwsh.exe", "c:\\windows\\system32\\dsac.exe", "c:\\windows\\system32\\sdiagnhost.exe", "c:\\windows\\system32\\servermanager.exe"]
+---
+id: SIGMA-FCCFB43E09
+name: ".RDP File Created By Uncommon Application"
+description: "Detects creation of a file with an \".rdp\" extension by an application that doesn't commonly create such files."
+severity: 11
+match:
+  source: "sysmon"
+  message|contains: ["\\brave.exe", "\\ccleaner browser\\application\\ccleanerbrowser.exe", "\\chromium.exe", "\\firefox.exe", "\\google\\chrome\\application\\chrome.exe", "\\iexplore.exe", "\\microsoftedge.exe", "\\msedge.exe", "\\opera.exe", "\\vivaldi.exe", "\\whale.exe", "\\olk.exe"]
+---
+id: SIGMA-145095EBE2
+name: "PDF File Created By RegEdit.EXE"
+description: "Detects the creation of a file with the \".pdf\" extension by the \"RegEdit.exe\" process. This indicates that a user is trying to print/save a registry key as a PDF in order to potentially extract sensitive information and"
+severity: 11
+match:
+  source: "sysmon"
+  message|contains: ["\\regedit.exe"]
+---
+id: SIGMA-0AFECB6E62
+name: "Remote Access Tool - ScreenConnect Temporary File"
+description: "Detects the creation of files in a specific location by ScreenConnect RMM. ScreenConnect has feature to remotely execute binaries on a target machine. These binaries will be dropped to \":\\Users\\<username>\\Documents\\Conne"
+severity: 5
+mitre: [T1059.003]
+match:
+  source: "sysmon"
+  message|contains: ["\\screenconnect.windowsclient.exe"]
+---
+id: SIGMA-A6976974EA
+name: "Potential RipZip Attack on Startup Folder"
+description: "Detects a phishing attack which expands a ZIP file containing a malicious shortcut. If the victim expands the ZIP file via the explorer process, then the explorer process expands the malicious ZIP file and drops a malici"
+severity: 11
+mitre: [T1547]
+match:
+  source: "sysmon"
+  message|contains: ["\\explorer.exe"]
+---
+id: SIGMA-1277F594A7
+name: "Windows Shell/Scripting Application File Write to Suspicious Folder"
+description: "Detects Windows shells and scripting applications that write files to suspicious folders"
+severity: 11
+mitre: [T1059]
+match:
+  source: "sysmon"
+  message|contains: ["\\bash.exe", "\\cmd.exe", "\\cscript.exe", "\\msbuild.exe", "\\powershell.exe", "\\pwsh.exe", "\\sh.exe", "\\wscript.exe", "\\certutil.exe", "\\forfiles.exe", "\\mshta.exe", "\\schtasks.exe"]
+---
+id: SIGMA-B8FD0E93FF
+name: "Windows Binaries Write Suspicious Extensions"
+description: "Detects Windows executables that write files with suspicious extensions"
+severity: 11
+mitre: [T1036]
+match:
+  source: "sysmon"
+  message|contains: ["\\csrss.exe", "\\lsass.exe", "\\runtimebroker.exe", "\\sihost.exe", "\\smss.exe", "\\wininit.exe", "\\winlogon.exe", "\\dllhost.exe", "\\rundll32.exe", "\\svchost.exe", "c:\\windows\\system32\\dllhost.exe", "c:\\windows\\system32\\svchost.exe"]
+---
+id: SIGMA-2AA0A6B4A8
+name: "Startup Folder File Write"
+description: "A General detection for files being created in the Windows startup directory. This could be an indicator of persistence."
+severity: 8
+mitre: [T1547.001]
+match:
+  source: "sysmon"
+  message|contains: ["\\onenote.exe"]
+---
+id: SIGMA-E15B518DB4
+name: "Suspicious Creation with Colorcpl"
+description: "Once executed, colorcpl.exe will copy the arbitrary file to c:\\windows\\system32\\spool\\drivers\\color\\"
+severity: 11
+mitre: [T1564]
+match:
+  source: "sysmon"
+  message|contains: ["\\colorcpl.exe"]
+---
+id: SIGMA-409F8A9844
+name: "Created Files by Microsoft Sync Center"
+description: "This rule detects suspicious files created by Microsoft Sync Center (mobsync)"
+severity: 8
+mitre: [T1055, T1218]
+match:
+  source: "sysmon"
+  message|contains: ["\\mobsync.exe"]
+---
+id: SIGMA-FC4F48170C
+name: "Suspicious Desktopimgdownldr Target File"
+description: "Detects a suspicious Microsoft desktopimgdownldr file creation that stores a file to a suspicious location or contains a file with a suspicious extension"
+severity: 11
+mitre: [T1105]
+match:
+  source: "sysmon"
+  message|contains: ["\\svchost.exe"]
+---
+id: SIGMA-7280C9F3A5
+name: "Suspicious MSExchangeMailboxReplication ASPX Write"
+description: "Detects suspicious activity in which the MSExchangeMailboxReplication process writes .asp and .apsx files to disk, which could be a sign of ProxyShell exploitation"
+severity: 11
+mitre: [T1190, T1505.003]
+match:
+  source: "sysmon"
+  message|contains: ["\\msexchangemailboxreplication.exe"]
+---
+id: SIGMA-89C42960F2
+name: "Suspicious File Write to Webapps Root Directory"
+description: "Detects suspicious file writes to the root directory of web applications, particularly Apache web servers or Tomcat servers. This may indicate an attempt to deploy malicious files such as web shells or other unauthorized"
+severity: 8
+mitre: [T1505.003, T1190]
+match:
+  source: "sysmon"
+  message|contains: ["\\dotnet.exe", "\\w3wp.exe", "\\java.exe"]
+---
+id: SIGMA-1F0489BEB4
+name: "Suspicious File Write to SharePoint Layouts Directory"
+description: "Detects suspicious file writes to SharePoint layouts directory which could indicate webshell activity or post-exploitation. This behavior has been observed in the exploitation of SharePoint vulnerabilities such as CVE-20"
+severity: 11
+mitre: [T1190, T1505.003]
+match:
+  source: "sysmon"
+  message|contains: ["\\cmd.exe", "\\powershell_ise.exe", "\\powershell.exe", "\\pwsh.exe", "\\w3wp.exe"]
+---
+id: SIGMA-654FCC6D84
+name: "Legitimate Application Dropped Archive"
+description: "Detects programs on a Windows system that should not write an archive to disk"
+severity: 11
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: ["\\winword.exe", "\\excel.exe", "\\powerpnt.exe", "\\msaccess.exe", "\\mspub.exe", "\\eqnedt32.exe", "\\visio.exe", "\\wordpad.exe", "\\wordview.exe", "\\certutil.exe", "\\certoc.exe", "\\certreq.exe"]
+---
+id: SIGMA-F0540F7E2D
+name: "Legitimate Application Dropped Executable"
+description: "Detects LOLBINs and applications that should not legitimately drop executable or executable-equivalent files to disk. This may indicate malware staging, process injection, or abuse of a trusted binary for payload deliver"
+severity: 11
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: ["\\eqnedt32.exe", "\\wordpad.exe", "\\wordview.exe", "\\certutil.exe", "\\certoc.exe", "\\certreq.exe", "\\desktopimgdownldr.exe", "\\esentutl.exe", "\\mshta.exe", "\\acrord32.exe", "\\rdrcef.exe", "\\hh.exe"]
+---
+id: SIGMA-1CF465A126
+name: "Legitimate Application Writing Files In Uncommon Location"
+description: "Detects legitimate applications writing any type of file to uncommon or suspicious locations that are not typical for application data storage or execution. Adversaries may leverage legitimate applications (Living off th"
+severity: 11
+mitre: [T1218, T1105]
+match:
+  source: "sysmon"
+  message|contains: ["\\eqnedt32.exe", "\\wordpad.exe", "\\wordview.exe", "\\cmdl32.exe", "\\certutil.exe", "\\certoc.exe", "\\certreq.exe", "\\bitsadmin.exe", "\\desktopimgdownldr.exe", "\\esentutl.exe", "\\expand.exe", "\\extrac32.exe"]
+---
+id: SIGMA-7D604714E0
+name: "Legitimate Application Dropped Script"
+description: "Detects LOLBINs and applications that should not legitimately drop script files to disk. This may indicate malware staging or abuse of a trusted binary for script-based code execution."
+severity: 11
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: ["\\eqnedt32.exe", "\\wordpad.exe", "\\wordview.exe", "\\certutil.exe", "\\certoc.exe", "\\certreq.exe", "\\desktopimgdownldr.exe", "\\esentutl.exe", "\\mshta.exe", "\\acrord32.exe", "\\rdrcef.exe", "\\hh.exe"]
+---
+id: SIGMA-3215AA19F0
+name: "Suspicious LNK Double Extension File Created"
+description: "Detects the creation of files with an \"LNK\" as a second extension. This is sometimes used by malware as a method to abuse the fact that Windows hides the \"LNK\" extension by default."
+severity: 8
+mitre: [T1036.007]
+match:
+  source: "sysmon"
+  message|contains: ["\\excel.exe", "\\powerpnt.exe", "\\winword.exe"]
+---
+id: SIGMA-3DA709540F
+name: "Suspicious PROCEXP152.sys File Created In TMP"
+description: "Detects the creation of the PROCEXP152.sys file in the application-data local temporary folder. This driver is used by Sysinternals Process Explorer but also by KDU (https://github.com/hfiref0x/KDU) or Ghost-In-The-Logs"
+severity: 8
+mitre: [T1685]
+match:
+  source: "sysmon"
+  message|contains: ["\\procexp64.exe", "\\procexp64a.exe", "\\procexp.exe", "\\procmon64.exe", "\\procmon64a.exe", "\\procmon.exe"]
+---
+id: SIGMA-80E1F67A45
+name: "Suspicious Scheduled Task Write to System32 Tasks"
+description: "Detects the creation of tasks from processes executed from suspicious locations"
+severity: 11
+mitre: [T1053]
+match:
+  source: "sysmon"
+  message|contains: ["\\appdata\\", "c:\\perflogs", "\\windows\\system32\\config\\systemprofile"]
+---
+id: SIGMA-1D2DE8A648
+name: "Potentially Suspicious WDAC Policy File Creation"
+description: "Detects suspicious Windows Defender Application Control (WDAC) policy file creation from abnormal processes that could be abused by attacker to block EDR/AV components while allowing their own malicious code to run on th"
+severity: 8
+match:
+  source: "sysmon"
+  message|contains: ["\\microsoft.configurationmanagement.exe", "\\wdac wizard.exe", "c:\\program files\\powershell\\7-preview\\pwsh.exe", "c:\\program files\\powershell\\7\\pwsh.exe", "c:\\windows\\system32\\dllhost.exe", "c:\\windows\\system32\\windowspowershell\\v1.0\\powershell_ise.exe", "c:\\windows\\system32\\windowspowershell\\v1.0\\powershell.exe", "c:\\windows\\syswow64\\dllhost.exe", "c:\\windows\\syswow64\\windowspowershell\\v1.0\\powershell_ise.exe", "c:\\windows\\syswow64\\windowspowershell\\v1.0\\powershell.exe", "system", "c:\\windows\\system32\\wuauclt.exe"]
+---
+id: SIGMA-9B64DE989D
+name: "Windows Terminal Profile Settings Modification By Uncommon Process"
+description: "Detects the creation or modification of the Windows Terminal Profile settings file \"settings.json\" by an uncommon process."
+severity: 8
+mitre: [T1547.015]
+match:
+  source: "sysmon"
+  message|contains: ["\\cmd.exe", "\\cscript.exe", "\\mshta.exe", "\\powershell.exe", "\\pwsh.exe", "\\wscript.exe"]
+---
+id: SIGMA-34746E8C5F
+name: "WinSxS Executable File Creation By Non-System Process"
+description: "Detects the creation of binaries in the WinSxS folder by non-system processes"
+severity: 8
+match:
+  source: "sysmon"
+  message|contains: ["c:\\windows\\system32\\", "c:\\windows\\syswow64\\", "c:\\windows\\winsxs\\"]
+---
+id: SIGMA-0A1255C5D7
+name: "ADExplorer Writing Complete AD Snapshot Into .dat File"
+description: "Detects the dual use tool ADExplorer writing a complete AD snapshot into a .dat file. This can be used by attackers to extract data for Bloodhound, usernames for password spraying or use the meta data for social engineer"
+severity: 8
+mitre: [T1087.002, T1069.002, T1482]
+match:
+  source: "sysmon"
+  message|contains: ["\\adexp.exe", "\\adexplorer.exe", "\\adexplorer64.exe", "\\adexplorer64a.exe"]
+---
+id: SIGMA-16FE46BB4F
+name: "LiveKD Driver Creation"
+description: "Detects the creation of the LiveKD driver, which is used for live kernel debugging"
+severity: 8
+match:
+  source: "sysmon"
+  message|contains: ["\\livekd.exe", "\\livek64.exe"]
+---
+id: SIGMA-059C5AF951
+name: "LiveKD Driver Creation By Uncommon Process"
+description: "Detects the creation of the LiveKD driver by a process image other than \"livekd.exe\"."
+severity: 11
+match:
+  source: "sysmon"
+  message|contains: ["\\livekd.exe", "\\livek64.exe"]
+---
+id: SIGMA-DE46C52B0B
+name: "Process Explorer Driver Creation By Non-Sysinternals Binary"
+description: "Detects creation of the Process Explorer drivers by processes other than Process Explorer (procexp) itself. Hack tools or malware may use the Process Explorer driver to elevate privileges, drops it to disk for a few mome"
+severity: 11
+mitre: [T1068]
+match:
+  source: "sysmon"
+  message|contains: ["\\procexp.exe", "\\procexp64.exe", "\\procexp64a.exe"]
+---
+id: SIGMA-A05BAA88E9
+name: "Process Monitor Driver Creation By Non-Sysinternals Binary"
+description: "Detects creation of the Process Monitor driver by processes other than Process Monitor (procmon) itself."
+severity: 8
+mitre: [T1068]
+match:
+  source: "sysmon"
+  message|contains: ["\\procmon.exe", "\\procmon64.exe", "\\procmon64a.exe"]
+---
+id: SIGMA-69CA12AF11
+name: "LSASS Process Memory Dump Creation Via Taskmgr.EXE"
+description: "Detects the creation of an \"lsass.dmp\" file by the taskmgr process. This indicates a manual dumping of the LSASS.exe process memory using Windows Task Manager."
+severity: 11
+mitre: [T1003.001]
+match:
+  source: "sysmon"
+  message|contains: [":\\windows\\system32\\taskmgr.exe", ":\\windows\\syswow64\\taskmgr.exe"]
+---
+id: SIGMA-52753EA4B3
+name: "Hijack Legit RDP Session to Move Laterally"
+description: "Detects the usage of tsclient share to place a backdoor on the RDP source machine's startup folder"
+severity: 11
+mitre: [T1219.002]
+match:
+  source: "sysmon"
+  message|contains: ["\\mstsc.exe"]
+---
+id: SIGMA-63E4F53065
+name: "UAC Bypass Using EventVwr"
+description: "Detects the pattern of a UAC bypass using Windows Event Viewer"
+severity: 11
+match:
+  source: "sysmon"
+  message|contains: ["c:\\windows\\system32\\", "c:\\windows\\syswow64\\"]
+---
+id: SIGMA-48EA844D19
+name: "UAC Bypass Using IDiagnostic Profile - File"
+description: "Detects the creation of a file by \"dllhost.exe\" in System32 directory part of \"IDiagnosticProfileUAC\" UAC bypass technique"
+severity: 11
+mitre: [T1548.002]
+match:
+  source: "sysmon"
+  message|contains: ["\\dllhost.exe"]
+---
+id: SIGMA-BDD8157D8E
+name: "UAC Bypass Using IEInstal - File"
+description: "Detects the pattern of UAC Bypass using IEInstal.exe (UACMe 64)"
+severity: 11
+mitre: [T1548.002]
+match:
+  source: "sysmon"
+  message|contains: ["c:\\program files\\internet explorer\\ieinstal.exe"]
+---
+id: SIGMA-68578B4365
+name: "UAC Bypass Using Windows Media Player - File"
+description: "Detects the pattern of UAC Bypass using Windows Media Player osksupport.dll (UACMe 32)"
+severity: 11
+mitre: [T1548.002]
+match:
+  source: "sysmon"
+  message|contains: ["c:\\windows\\system32\\dllhost.exe"]
+---
+id: SIGMA-8468111AEF
+name: "VHD Image Download Via Browser"
+description: "Detects creation of \".vhd\"/\".vhdx\" files by browser processes. Malware can use mountable Virtual Hard Disk \".vhd\" files to encapsulate payloads and evade security controls."
+severity: 8
+mitre: [T1587.001]
+match:
+  source: "sysmon"
+  message|contains: ["\\brave.exe", "\\chrome.exe", "\\firefox.exe", "\\iexplore.exe", "\\maxthon.exe", "\\microsoftedge.exe", "\\msedge.exe", "\\msedgewebview2.exe", "\\opera.exe", "\\safari.exe", "\\seamonkey.exe", "\\vivaldi.exe"]
+---
+id: SIGMA-56E05D41CE
+name: "Visual Studio Code Tunnel Remote File Creation"
+description: "Detects the creation of file by the \"node.exe\" process in the \".vscode-server\" directory. Could be a sign of remote file creation via VsCode tunnel feature"
+severity: 8
+match:
+  source: "sysmon"
+  message|contains: ["\\servers\\stable-", "\\server\\node.exe"]
+---
+id: SIGMA-D102B8F561
+name: "Renamed VsCode Code Tunnel Execution - File Indicator"
+description: "Detects the creation of a file with the name \"code_tunnel.json\" which indicate execution and usage of VsCode tunneling utility by an \"Image\" or \"Process\" other than VsCode."
+severity: 11
+match:
+  source: "sysmon"
+  message|contains: ["\\code-tunnel.exe", "\\code.exe"]
+---
+id: SIGMA-39F1F9F296
+name: "Potential Webshell Creation On Static Website"
+description: "Detects the creation of files with certain extensions on a static web site. This can be indicative of potential uploads of a web shell."
+severity: 8
+mitre: [T1505.003]
+match:
+  source: "sysmon"
+  message|contains: ["system"]
+---
+id: SIGMA-28A452F378
+name: "Creation of WerFault.exe/Wer.dll in Unusual Folder"
+description: "Detects the creation of a file named \"WerFault.exe\" or \"wer.dll\" in an uncommon folder, which could be a sign of WerFault DLL hijacking."
+severity: 8
+mitre: [T1574.001]
+match:
+  source: "sysmon"
+  message|contains: ["\\wuaucltcore.exe"]
+---
+id: SIGMA-74A2B37DFE
+name: "WinRAR Creating Files in Startup Locations"
+description: "Detects WinRAR creating files in Windows startup locations, which may indicate an attempt to establish persistence by adding malicious files to the Startup folder. This kind of behaviour has been associated with exploita"
+severity: 11
+mitre: [T1547.001]
+match:
+  source: "sysmon"
+  message|contains: ["\\winrar.exe", "\\rar.exe"]
+---
+id: SIGMA-33F41CDD35
+name: "WMI Persistence - Script Event Consumer File Write"
+description: "Detects file writes of WMI script event consumer"
+severity: 11
+mitre: [T1546.003]
+match:
+  source: "sysmon"
+  message|contains: ["c:\\windows\\system32\\wbem\\scrcons.exe"]
+---
+id: SIGMA-614A7E1756
+name: "Wmiprvse Wbemcomn DLL Hijack - File"
+description: "Detects a threat actor creating a file named `wbemcomn.dll` in the `C:\\Windows\\System32\\wbem\\` directory over the network and loading it for a WMI DLL Hijack scenario."
+severity: 14
+mitre: [T1047, T1021.002]
+match:
+  source: "sysmon"
+  message|contains: ["system"]
+---
+id: SIGMA-2F40043401
+name: "Potential WSL Binary Modification from Installed Location"
+description: "Detects the modification of the wsl.exe binary from its installed location. Attackers can replace the legitimate wsl.exe binary with a malicious payload in its place, which is then executed when the user runs WSL, acting"
+severity: 8
+mitre: [T1036.005, T1218]
+match:
+  source: "sysmon"
+  message|contains: ["c:\\windows\\system32\\msiexec.exe", "c:\\windows\\syswow64\\msiexec.exe", "c:\\windows\\system32\\svchost.exe"]

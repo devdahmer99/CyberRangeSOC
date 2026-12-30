@@ -1,10 +1,10 @@
-# Comparativo — CorpSIEM v3.2 vs Wazuh vs Elastic Security vs Microsoft Sentinel
+# Comparativo — CorpSIEM v3.3 vs Wazuh vs Elastic Security vs Microsoft Sentinel
 
-| Recurso | CorpSIEM v3.2 (Rust + .NET 10) | Wazuh | Elastic Security | Microsoft Sentinel |
+| Recurso | CorpSIEM v3.3 (Rust + .NET 10) | Wazuh | Elastic Security | Microsoft Sentinel |
 | :--- | :--- | :--- | :--- | :--- |
-| **Consumo de RAM (Indexer/Motor)** | **~16–56 MB RSS (com 1.436 regras + 20k eventos)** | 2.5–4 GB+ (OpenSearch JVM) | 4–16+ GB (Elasticsearch JVM) | SaaS (Nuvem) |
-| **Throughput Real (Benchmark)** | **63.919 EPS** (`p50 = 8,3 ms` / lote 500, `by_source` O(1)) | Mais latência / GC pauses | Cluster pesado | SaaS |
-| **Regras de Detecção Ativas** | **1.436 regras** (548 Wazuh v4.9.0 + 849 Sigma HQ + 39 nativas + hot-reload) | 3.000+ XML proprietário | 1.000+ TOML/KQL | Analytics Rules KQL |
+| **Consumo de RAM (Indexer/Motor)** | **~16–61 MB RSS (com 2.710 regras + 20k eventos)** | 2.5–4 GB+ (OpenSearch JVM) | 4–16+ GB (Elasticsearch JVM) | SaaS (Nuvem) |
+| **Throughput Real (Benchmark)** | **69.338 EPS** (`p50 = 9,2 ms` / lote 500, `source+event_code` O(1)) | Mais latência / GC pauses | Cluster pesado | SaaS |
+| **Regras de Detecção Ativas** | **2.710 regras** (2.123 Sigma HQ + 548 Wazuh v4.9.0 + 39 nativas, 0 duplicadas) | 3.000+ XML proprietário | 1.000+ TOML/KQL | Analytics Rules KQL |
 | **Subida / DX** | **1 comando** (`dotnet run` ou Compose Enterprise) | Múltiplos daemons/VMs | Stack ELK separada | SaaS |
 | **Host Isolation (Quarentena)** | **Nativa (`iptables`/`netsh`) + guardrail `DC01` + dead-man switch ativo** | Não nativa (script manual) | Elastic Defend | Defender Isolate Device |
 | **Live Forensics Remota** | **Allowlist + cofre `quarantine_file` + `kill_process` + 1 clique → Case** | Não nativa | Live Query | Live Response |

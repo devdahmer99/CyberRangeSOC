@@ -1,0 +1,206 @@
+id: SIGMA-065CCEEA77
+name: "DNS Query for Anonfiles.com Domain - Sysmon"
+description: "Detects DNS queries for \"anonfiles.com\", which is an anonymous file upload platform often used for malicious purposes"
+severity: 11
+mitre: [T1567.002]
+match:
+  source: "sysmon"
+  message|contains: [".anonfiles.com"]
+---
+id: SIGMA-7CFF77E196
+name: "AppX Package Installation Attempts Via AppInstaller.EXE"
+description: "Detects DNS queries made by \"AppInstaller.EXE\". The AppInstaller is the default handler for the \"ms-appinstaller\" URI. It attempts to load/install a package from the referenced URL"
+severity: 8
+mitre: [T1105]
+match:
+  source: "sysmon"
+  message|contains: ["c:\\program files\\windowsapps\\microsoft.desktopappinstaller_", "\\appinstaller.exe"]
+---
+id: SIGMA-A1D9EEC533
+name: "Cloudflared Tunnels Related DNS Requests"
+description: "Detects DNS requests to Cloudflared tunnels domains. Attackers can abuse that feature to establish a reverse shell or persistence on a machine."
+severity: 8
+mitre: [T1071.001, T1572]
+match:
+  source: "sysmon"
+  message|contains: [".v2.argotunnel.com", "protocol-v2.argotunnel.com", "trycloudflare.com", "update.argotunnel.com"]
+---
+id: SIGMA-F8C1E80BC7
+name: "DNS Query To Common Malware Hosting and Shortener Services"
+description: "Detects DNS queries to domains commonly used by threat actors to host malware payloads or redirect through URL shorteners. These include platforms like Cloudflare Workers, TryCloudflare, InfinityFree, and URL shorteners"
+severity: 8
+mitre: [T1071.004]
+match:
+  source: "sysmon"
+  message|contains: ["msapp.workers.dev", "trycloudflare.com", "infinityfreeapp.com", "my5353.com", "reurl.cc", "lihi.cc", "tinyurl.com"]
+---
+id: SIGMA-1CB0C6CE3D
+name: "DNS Query To Devtunnels Domain"
+description: "Detects DNS query requests to Devtunnels domains. Attackers can abuse that feature to establish a reverse shell or persistence on a machine."
+severity: 8
+mitre: [T1071.001, T1572]
+match:
+  source: "sysmon"
+  message|contains: [".devtunnels.ms"]
+---
+id: SIGMA-A21BCD7E38
+name: "DNS Server Discovery Via LDAP Query"
+description: "Detects DNS server discovery via LDAP query requests from uncommon applications"
+severity: 5
+mitre: [T1482]
+match:
+  source: "sysmon"
+  message|contains: ["_ldap.", ":\\program files\\", ":\\program files (x86)\\", ":\\windows\\", ":\\programdata\\microsoft\\windows defender\\platform\\", "\\msmpeng.exe", "<unknown process>", "c:\\windowsazure\\guestagent", "none", "\\chrome.exe", "\\firefox.exe", "\\opera.exe"]
+---
+id: SIGMA-E043F52985
+name: "DNS Query To AzureWebsites.NET By Non-Browser Process"
+description: "Detects a DNS query by a non browser process on the system to \"azurewebsites.net\". The latter was often used by threat actors as a malware hosting and exfiltration site."
+severity: 8
+mitre: [T1219.002]
+match:
+  source: "sysmon"
+  message|contains: ["azurewebsites.net", "c:\\program files\\google\\chrome\\application\\chrome.exe", "c:\\program files (x86)\\google\\chrome\\application\\chrome.exe", "c:\\program files\\mozilla firefox\\firefox.exe", "c:\\program files (x86)\\mozilla firefox\\firefox.exe", "c:\\program files (x86)\\internet explorer\\iexplore.exe", "c:\\program files\\internet explorer\\iexplore.exe", "c:\\program files (x86)\\microsoft\\edgecore\\", "c:\\program files\\microsoft\\edgecore\\", "\\msedge.exe", "\\msedgewebview2.exe", "\\safari.exe"]
+---
+id: SIGMA-C082C2B052
+name: "DNS Query by Finger Utility"
+description: "Detects DNS queries made by the finger utility, which can be abused by threat actors to retrieve remote commands for execution on Windows devices. In one ClickFix malware campaign, adversaries leveraged the finger protoc"
+severity: 11
+mitre: [T1071.004, T1059.003]
+match:
+  source: "sysmon"
+  message|contains: ["\\finger.exe"]
+---
+id: SIGMA-2074E1371B
+name: "Notepad++ Updater DNS Query to Uncommon Domains"
+description: "Detects when the Notepad++ updater (gup.exe) makes DNS queries to domains that are not part of the known legitimate update infrastructure. This could indicate potential exploitation of the updater mechanism or suspicious"
+severity: 8
+mitre: [T1195.002, T1557]
+match:
+  source: "sysmon"
+  message|contains: ["\\gup.exe", "notepad-plus-plus.org", ".sourceforge.net", ".googleapis.com", ".azurewebsites.net", "block.opendns.com", "gateway.zscalerthree.net"]
+---
+id: SIGMA-7BD3902D8B
+name: "DNS HybridConnectionManager Service Bus"
+description: "Detects Azure Hybrid Connection Manager services querying the Azure service bus service"
+severity: 11
+mitre: [T1554]
+match:
+  source: "sysmon"
+  message|contains: ["servicebus.windows.net", "hybridconnectionmanager"]
+---
+id: SIGMA-E7A21B5FD8
+name: "Suspicious DNS Query Indicating Kerberos Coercion via DNS Object SPN Spoofing"
+description: "Detects DNS queries containing patterns associated with Kerberos coercion attacks via DNS object spoofing. The pattern \"1UWhRCAAAAA..BAAAA\" is a base64-encoded signature that corresponds to a marshaled CREDENTIAL_TARGET_"
+severity: 11
+mitre: [T1557.001, T1187]
+match:
+  source: "sysmon"
+  message|contains: ["uwhrca", "baaaa"]
+---
+id: SIGMA-F356A9C4EF
+name: "Suspicious Cobalt Strike DNS Beaconing - Sysmon"
+description: "Detects a program that invoked suspicious DNS queries known from Cobalt Strike beacons"
+severity: 14
+mitre: [T1071.004]
+match:
+  source: "sysmon"
+  message|contains: ["aaa.stage.", "post.1", ".stage.123456."]
+---
+id: SIGMA-613C03BA07
+name: "DNS Query To MEGA Hosting Website"
+description: "Detects DNS queries for subdomains related to MEGA sharing website"
+severity: 8
+mitre: [T1567.002]
+match:
+  source: "sysmon"
+  message|contains: ["userstorage.mega.co.nz"]
+---
+id: SIGMA-DF68F791AD
+name: "DNS Query Request To OneLaunch Update Service"
+description: "Detects DNS query requests to \"update.onelaunch.com\". This domain is associated with the OneLaunch adware application. When the OneLaunch application is installed it will attempt to get updates from this domain."
+severity: 5
+mitre: [T1056]
+match:
+  source: "sysmon"
+  message|contains: ["update.onelaunch.com", "\\onelaunch.exe"]
+---
+id: SIGMA-882E858A32
+name: "DNS Query Request By QuickAssist.EXE"
+description: "Detects DNS queries initiated by \"QuickAssist.exe\" to Microsoft Quick Assist primary endpoint that is used to establish a session."
+severity: 5
+mitre: [T1071.001, T1210]
+match:
+  source: "sysmon"
+  message|contains: ["\\quickassist.exe", "remoteassistance.support.services.microsoft.com"]
+---
+id: SIGMA-36E037C4C2
+name: "DNS Query Request By Regsvr32.EXE"
+description: "Detects DNS queries initiated by \"Regsvr32.exe\""
+severity: 8
+mitre: [T1559.001, T1218.010]
+match:
+  source: "sysmon"
+  message|contains: ["\\regsvr32.exe"]
+---
+id: SIGMA-4D07B1F4CB
+name: "DNS Query To Remote Access Software Domain From Non-Browser App"
+description: "An adversary may use legitimate desktop support and remote access software, such as Team Viewer, Go2Assist, LogMein, AmmyyAdmin, etc, to establish an interactive command and control channel to target systems within netwo"
+severity: 8
+mitre: [T1219.002]
+match:
+  source: "sysmon"
+  message|contains: ["agent.jumpcloud.com", "agentreporting.atera.com", "ammyy.com", "api.parsec.app", "api.playanext.com", "api.splashtop.com", "app.atera.com", "assist.zoho.com", "authentication.logmeininc.com", "beyondtrustcloud.com", "cdn.kaseya.net", "client.teamviewer.com"]
+---
+id: SIGMA-EC82E2A581
+name: "Suspicious DNS Query for IP Lookup Service APIs"
+description: "Detects DNS queries for IP lookup services such as \"api.ipify.org\" originating from a non browser process."
+severity: 8
+mitre: [T1590]
+match:
+  source: "sysmon"
+  message|contains: ["\\brave.exe", "c:\\program files\\google\\chrome\\application\\chrome.exe", "c:\\program files (x86)\\google\\chrome\\application\\chrome.exe", "c:\\program files\\mozilla firefox\\firefox.exe", "c:\\program files (x86)\\mozilla firefox\\firefox.exe", "c:\\program files (x86)\\internet explorer\\iexplore.exe", "c:\\program files\\internet explorer\\iexplore.exe", "\\maxthon.exe", "c:\\program files (x86)\\microsoft\\edgecore\\", "c:\\program files\\microsoft\\edgecore\\", "\\msedge.exe", "\\msedgewebview2.exe"]
+---
+id: SIGMA-778BA9A845
+name: "TeamViewer Domain Query By Non-TeamViewer Application"
+description: "Detects DNS queries to a TeamViewer domain only resolved by a TeamViewer client by an image that isn't named TeamViewer (sometimes used by threat actors for obfuscation)"
+severity: 8
+mitre: [T1219.002]
+match:
+  source: "sysmon"
+  message|contains: ["taf.teamviewer.com", "udp.ping.teamviewer.com", "teamviewer"]
+---
+id: SIGMA-B55CA2A37C
+name: "DNS Query Tor .Onion Address - Sysmon"
+description: "Detects DNS queries to an \".onion\" address related to Tor routing networks"
+severity: 11
+mitre: [T1090.003]
+match:
+  source: "sysmon"
+  message|contains: [".hiddenservice.net", ".onion.ca", ".onion.cab", ".onion.casa", ".onion.city", ".onion.direct", ".onion.dog", ".onion.glass", ".onion.gq", ".onion.ink", ".onion.it", ".onion.link"]
+---
+id: SIGMA-1CBBEAAF3C
+name: "DNS Query To Ufile.io"
+description: "Detects DNS queries to \"ufile.io\", which was seen abused by malware and threat actors as a method for data exfiltration"
+severity: 5
+mitre: [T1567.002]
+match:
+  source: "sysmon"
+  message|contains: ["ufile.io"]
+---
+id: SIGMA-B3E6418F7C
+name: "DNS Query To Visual Studio Code Tunnels Domain"
+description: "Detects DNS query requests to Visual Studio Code tunnel domains. Attackers can abuse that feature to establish a reverse shell or persistence on a machine."
+severity: 8
+mitre: [T1071.001]
+match:
+  source: "sysmon"
+  message|contains: [".tunnels.api.visualstudio.com"]
+---
+id: SIGMA-4F8A1C2E7D
+name: "DNS Query to Wildcard DNS Services - Windows"
+description: "Detects DNS queries to public wildcard DNS services that dynamically resolve subdomains to IP addresses embedded in the subdomain. Adversaries abuse these services to establish C2 channels or stage phishing infrastructur"
+severity: 8
+mitre: [T1071.004, T1568]
+match:
+  source: "sysmon"
+  message|contains: [".1u.ms", ".backname.io", ".nip.io", ".sslip.io", ".traefik.me", ".xip.io"]

@@ -1336,3 +1336,92 @@ mitre: [T1059.001]
 match:
   source: "powershell"
   message|contains: ["[system.net.webrequest]::create", "curl", "invoke-restmethod", "invoke-webrequest", "irm", "iwr", "resume-bitstransfer", "start-bitstransfer", "wget", "winhttp.winhttprequest"]
+---
+id: SIGMA-E2812B49BA
+name: "Potentially Suspicious Call To Win32_NTEventlogFile Class - PSScript"
+description: "Detects usage of the WMI class \"Win32_NTEventlogFile\" in a potentially suspicious way (delete, backup, change permissions, etc.) from a PowerShell script"
+severity: 8
+match:
+  source: "powershell"
+  message|contains: ["win32_nteventlogfile", ".backupeventlog(", ".changesecuritypermissions(", ".changesecuritypermissionsex(", ".cleareventlog(", ".delete(", ".deleteex(", ".rename(", ".takeownership(", ".takeownershipex("]
+---
+id: SIGMA-9110952317
+name: "PowerShell WMI Win32_Product Install MSI"
+description: "Detects the execution of an MSI file using PowerShell and the WMI Win32_Product class"
+severity: 8
+mitre: [T1218.007]
+match:
+  source: "powershell"
+  message|contains: ["invoke-cimmethod", "-classname", "win32_product", "-methodname", ".msi"]
+---
+id: SIGMA-03D830908C
+name: "Potential WinAPI Calls Via PowerShell Scripts"
+description: "Detects usage of WinAPI functions in PowerShell scripts. It may indicate attempts to perform actions such as process injection, token stealing, or other malicious activities that leverage Windows API calls. These techniq"
+severity: 11
+mitre: [T1059.001, T1106, T1620]
+match:
+  source: "powershell"
+  message|contains: ["virtualalloc", "openprocess", "writeprocessmemory", "createremotethread", "openprocesstoken", "lookupprivilegevalue", "adjusttokenprivileges", "duplicatetokenex", "closehandle", "readprocessmemory", "virtualfree", "getdelegateforfunctionpointer"]
+---
+id: SIGMA-C1344FA232
+name: "Windows Defender Exclusions Added - PowerShell"
+description: "Detects modifications to the Windows Defender configuration settings using PowerShell to add exclusions"
+severity: 8
+mitre: [T1685, T1059]
+match:
+  source: "powershell"
+  message|contains: ["-exclusionpath", "-exclusionextension", "-exclusionprocess", "-exclusionipaddress", "add-mppreference", "set-mppreference"]
+---
+id: SIGMA-488B44E737
+name: "Windows Firewall Profile Disabled"
+description: "Detects when a user disables the Windows Firewall via a Profile to help evade defense."
+severity: 8
+mitre: [T1686.003]
+match:
+  source: "powershell"
+  message|contains: ["set-netfirewallprofile", "-enabled", "false", "-all", "public", "domain", "private"]
+---
+id: SIGMA-851C506B6B
+name: "Winlogon Helper DLL"
+description: "Winlogon.exe is a Windows component responsible for actions at logon/logoff as well as the secure attention sequence (SAS) triggered by Ctrl-Alt-Delete. Registry entries in HKLM\\Software[Wow6432Node]Microsoft\\Windows NT\\"
+severity: 8
+mitre: [T1547.004]
+match:
+  source: "powershell"
+  message|contains: ["currentversion\\winlogon", "set-itemproperty", "new-item"]
+---
+id: SIGMA-09658312BC
+name: "WMIC Unquoted Services Path Lookup - PowerShell"
+description: "Detects known WMI recon method to look for unquoted service paths, often used by pentest inside of powershell scripts attackers enum scripts"
+severity: 8
+mitre: [T1047]
+match:
+  source: "powershell"
+  message|contains: ["get-wmiobject", "gwmi", "win32_service", "name", "displayname", "pathname", "startmode"]
+---
+id: SIGMA-8028C2C3E2
+name: "WMImplant Hack Tool"
+description: "Detects parameters used by WMImplant"
+severity: 11
+mitre: [T1047, T1059.001]
+match:
+  source: "powershell"
+  message|contains: ["wmimplant", "change_user", "gen_cli", "command_exec", "disable_wdigest", "disable_winrm", "enable_wdigest", "enable_winrm", "registry_mod", "remote_posh", "sched_job", "service_mod"]
+---
+id: SIGMA-504D63CB0D
+name: "Suspicious X509Enrollment - Ps Script"
+description: "Detect use of X509Enrollment"
+severity: 8
+mitre: [T1553.004]
+match:
+  source: "powershell"
+  message|contains: ["x509enrollment.cbinaryconverter", "884e2002-217d-11da-b2a4-000e7bbb2b09"]
+---
+id: SIGMA-6C6C628276
+name: "Powershell XML Execute Command"
+description: "Adversaries may abuse PowerShell commands and scripts for execution. PowerShell is a powerful interactive command-line interface and scripting environment included in the Windows operating system. (Citation: TechNet Powe"
+severity: 8
+mitre: [T1059.001]
+match:
+  source: "powershell"
+  message|contains: ["new-object", "system.xml.xmldocument", ".load", "iex", "invoke-expression", "invoke-command", "icm -"]

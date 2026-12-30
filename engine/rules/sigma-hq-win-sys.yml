@@ -1,0 +1,580 @@
+id: SIGMA-4D7F182716
+name: "Sysmon Application Crashed"
+description: "Detects application popup reporting a failure of the Sysmon service"
+severity: 11
+mitre: [T1685]
+match:
+  source: "winevent"
+  event_code: 26
+---
+id: SIGMA-E9D4AB66A5
+name: "NTLMv1 Logon Between Client and Server"
+description: "Detects the reporting of NTLMv1 being used between a client and server. NTLMv1 is insecure as the underlying encryption algorithms can be brute-forced by modern hardware."
+severity: 8
+mitre: [T1550.002]
+match:
+  source: "winevent"
+  event_code: [6038, 6039]
+---
+id: SIGMA-D22DF9CD2A
+name: "ISATAP Router Address Was Set"
+description: "Detects the configuration of a new ISATAP router on a Windows host. While ISATAP is a legitimate Microsoft technology for IPv6 transition, unexpected or unauthorized ISATAP router configurations could indicate a potentia"
+severity: 8
+mitre: [T1557, T1565.002]
+match:
+  source: "winevent"
+  event_code: 4100
+---
+id: SIGMA-994BFD6D0A
+name: "Active Directory Certificate Services Denied Certificate Enrollment Request"
+description: "Detects denied requests by Active Directory Certificate Services. Example of these requests denial include issues with permissions on the certificate template or invalid signatures."
+severity: 5
+mitre: [T1553.004]
+match:
+  source: "winevent"
+  event_code: 53
+---
+id: SIGMA-13FC89A997
+name: "DHCP Server Loaded the CallOut DLL"
+description: "This rule detects a DHCP server in which a specified Callout DLL (in registry) was loaded"
+severity: 11
+mitre: [T1574.001]
+match:
+  source: "winevent"
+  event_code: 1033
+---
+id: SIGMA-75EDD3FD71
+name: "DHCP Server Error Failed Loading the CallOut DLL"
+description: "This rule detects a DHCP server error in which a specified Callout DLL (in registry) could not be loaded"
+severity: 11
+mitre: [T1574.001]
+match:
+  source: "winevent"
+  event_code: [1031, 1032, 1034]
+---
+id: SIGMA-BC2E25EDB9
+name: "Local Privilege Escalation Indicator TabTip"
+description: "Detects the invocation of TabTip via CLSID as seen when JuicyPotatoNG is used on a system in brute force mode"
+severity: 11
+mitre: [T1557.001]
+match:
+  source: "winevent"
+  event_code: 10001
+---
+id: SIGMA-A62B37E045
+name: "Eventlog Cleared"
+description: "One of the Windows Eventlogs has been cleared. e.g. caused by \"wevtutil cl\" command execution"
+severity: 8
+mitre: [T1685.005]
+match:
+  source: "winevent"
+  event_code: 104
+---
+id: SIGMA-100EF69E33
+name: "Important Windows Eventlog Cleared"
+description: "Detects the clearing of one of the Windows Core Eventlogs. e.g. caused by \"wevtutil cl\" command execution"
+severity: 11
+mitre: [T1685.005]
+match:
+  source: "winevent"
+  event_code: 104
+---
+id: SIGMA-993C2665E6
+name: "Certificate Use With No Strong Mapping"
+description: "Detects a user certificate that was valid but could not be mapped to a user in a strong way (such as via explicit mapping, key trust mapping, or a SID) This could be a sign of exploitation of the elevation of privilege v"
+severity: 8
+match:
+  source: "winevent"
+  event_code: [39, 41]
+---
+id: SIGMA-B1E0B3F5B6
+name: "No Suitable Encryption Key Found For Generating Kerberos Ticket"
+description: "Detects errors when a target server doesn't have suitable keys for generating kerberos tickets. This issue can occur for example when a service uses a user account or a computer account that is configured for only DES en"
+severity: 5
+mitre: [T1558.003]
+match:
+  source: "winevent"
+  event_code: [16, 27]
+---
+id: SIGMA-39F919F398
+name: "Critical Hive In Suspicious Location Access Bits Cleared"
+description: "Detects events from the Kernel-General ETW indicating that the access bits of a hive with a system like hive name located in the temp directory have been reset. This occurs when an application tries to access a hive and"
+severity: 11
+mitre: [T1003.002]
+match:
+  source: "winevent"
+  event_code: 16
+---
+id: SIGMA-F512ACBFE6
+name: "Volume Shadow Copy Mount"
+description: "Detects volume shadow copy mount via Windows event log"
+severity: 5
+mitre: [T1003.002]
+match:
+  source: "winevent"
+  event_code: 98
+---
+id: SIGMA-882FBE50D8
+name: "Crash Dump Created By Operating System"
+description: "Detects \"BugCheck\" errors indicating the system rebooted due to a crash, capturing the bugcheck code, dump file path, and report ID."
+severity: 8
+mitre: [T1003.002, T1005]
+match:
+  source: "winevent"
+  event_code: 1001
+---
+id: SIGMA-13CFEB759E
+name: "Windows Update Error"
+description: "Detects Windows update errors including installation failures and connection issues. Defenders should observe this in case critical update KBs aren't installed."
+severity: 4
+mitre: [T1584]
+match:
+  source: "winevent"
+  event_code: [16, 20, 24, 213, 217]
+---
+id: SIGMA-18F37338B9
+name: "Zerologon Exploitation Using Well-known Tools"
+description: "This rule is designed to detect attempts to exploit Zerologon (CVE-2020-1472) vulnerability using mimikatz zerologon module or other exploits from machine with \"kali\" hostname."
+severity: 14
+mitre: [T1210]
+match:
+  source: "winevent"
+  event_code: [5805, 5723]
+---
+id: SIGMA-A0CB7110ED
+name: "Vulnerable Netlogon Secure Channel Connection Allowed"
+description: "Detects that a vulnerable Netlogon secure channel connection was allowed, which could be an indicator of CVE-2020-1472."
+severity: 11
+mitre: [T1548]
+match:
+  source: "winevent"
+  event_code: 5829
+---
+id: SIGMA-F14719CED3
+name: "NTFS Vulnerability Exploitation"
+description: "This the exploitation of a NTFS vulnerability as reported without many details via Twitter"
+severity: 11
+mitre: [T1499.001]
+match:
+  source: "winevent"
+  event_code: 55
+---
+id: SIGMA-5A105D3405
+name: "CobaltStrike Service Installations - System"
+description: "Detects known malicious service installs that appear in cases in which a Cobalt Strike beacon elevates privileges or lateral movement"
+severity: 14
+mitre: [T1021.002, T1543.003, T1569.002]
+match:
+  source: "winevent"
+  event_code: 7045
+  message|contains: ["admin$", ".exe", "%comspec%", "start", "powershell", "powershell -nop -w hidden -encodedcommand", "iex (new-object net.webclient).downloadstring('http://127.0.0.1:"]
+---
+id: SIGMA-6C0A77556D
+name: "Windows Defender Threat Detection Service Disabled"
+description: "Detects when the \"Windows Defender Threat Protection\" service is disabled."
+severity: 8
+mitre: [T1685]
+match:
+  source: "winevent"
+  event_code: 7036
+---
+id: SIGMA-52A8508469
+name: "smbexec.py Service Installation"
+description: "Detects the use of smbexec.py tool by detecting a specific service installation"
+severity: 11
+mitre: [T1021.002, T1569.002]
+match:
+  source: "winevent"
+  event_code: 7045
+  message|contains: [".bat & del", "__output 2^>^&1 >"]
+---
+id: SIGMA-F7385EE20E
+name: "Invoke-Obfuscation CLIP+ Launcher - System"
+description: "Detects Obfuscated use of Clip.exe to execute PowerShell"
+severity: 11
+mitre: [T1027, T1059.001]
+match:
+  source: "winevent"
+  event_code: 7045
+  message|contains: ["cmd", "&&", "clipboard]::"]
+---
+id: SIGMA-51AA93871C
+name: "Invoke-Obfuscation Obfuscated IEX Invocation - System"
+description: "Detects all variations of obfuscated powershell IEX invocation code generated by Invoke-Obfuscation framework from the code block linked in the references"
+severity: 11
+mitre: [T1027]
+match:
+  source: "winevent"
+  event_code: 7045
+---
+id: SIGMA-72862BF20E
+name: "Invoke-Obfuscation STDIN+ Launcher - System"
+description: "Detects Obfuscated use of stdin to execute PowerShell"
+severity: 11
+mitre: [T1027, T1059.001]
+match:
+  source: "winevent"
+  event_code: 7045
+  message|contains: ["cmd", "powershell", "/c", "/r"]
+---
+id: SIGMA-8CA7004BE6
+name: "Invoke-Obfuscation VAR+ Launcher - System"
+description: "Detects Obfuscated use of Environment Variables to execute PowerShell"
+severity: 11
+mitre: [T1027, T1059.001]
+match:
+  source: "winevent"
+  event_code: 7045
+  message|contains: ["cmd", "\"set", "-f", "/c", "/r"]
+---
+id: SIGMA-175997C580
+name: "Invoke-Obfuscation COMPRESS OBFUSCATION - System"
+description: "Detects Obfuscated Powershell via COMPRESS OBFUSCATION"
+severity: 8
+mitre: [T1027, T1059.001]
+match:
+  source: "winevent"
+  event_code: 7045
+  message|contains: ["new-object", "text.encoding]::ascii", "readtoend", ":system.io.compression.deflatestream", "system.io.streamreader"]
+---
+id: SIGMA-11B52F18AA
+name: "Invoke-Obfuscation RUNDLL LAUNCHER - System"
+description: "Detects Obfuscated Powershell via RUNDLL LAUNCHER"
+severity: 8
+mitre: [T1027, T1059.001]
+match:
+  source: "winevent"
+  event_code: 7045
+  message|contains: ["rundll32.exe", "shell32.dll", "shellexec_rundll", "powershell"]
+---
+id: SIGMA-487C7524F8
+name: "Invoke-Obfuscation Via Stdin - System"
+description: "Detects Obfuscated Powershell via Stdin in Scripts"
+severity: 11
+mitre: [T1027, T1059.001]
+match:
+  source: "winevent"
+  event_code: 7045
+  message|contains: ["set", "&&", "environment", "invoke", "input"]
+---
+id: SIGMA-63E3365D48
+name: "Invoke-Obfuscation Via Use Clip - System"
+description: "Detects Obfuscated Powershell via use Clip.exe in Scripts"
+severity: 11
+mitre: [T1027, T1059.001]
+match:
+  source: "winevent"
+  event_code: 7045
+  message|contains: ["(clipboard|i"]
+---
+id: SIGMA-7E9C79990F
+name: "Invoke-Obfuscation Via Use MSHTA - System"
+description: "Detects Obfuscated Powershell via use MSHTA in Scripts"
+severity: 11
+mitre: [T1027, T1059.001]
+match:
+  source: "winevent"
+  event_code: 7045
+  message|contains: ["mshta", "vbscript:createobject"]
+---
+id: SIGMA-641A4BFBC0
+name: "Invoke-Obfuscation Via Use Rundll32 - System"
+description: "Detects Obfuscated Powershell via use Rundll32 in Scripts"
+severity: 11
+mitre: [T1027, T1059.001]
+match:
+  source: "winevent"
+  event_code: 7045
+  message|contains: ["&&", "rundll32", "shell32.dll", "shellexec_rundll", "value", "invoke", "comspec", "iex"]
+---
+id: SIGMA-14BCBA49A4
+name: "Invoke-Obfuscation VAR++ LAUNCHER OBFUSCATION - System"
+description: "Detects Obfuscated Powershell via VAR++ LAUNCHER"
+severity: 11
+mitre: [T1027, T1059.001]
+match:
+  source: "winevent"
+  event_code: 7045
+  message|contains: ["&&set", "cmd", "/c", "-f", "{0}", "{1}", "{2}", "{3}", "{4}", "{5}"]
+---
+id: SIGMA-E97D990353
+name: "KrbRelayUp Service Installation"
+description: "Detects service creation from KrbRelayUp tool used for privilege escalation in Windows domain environments where LDAP signing is not enforced (the default settings)"
+severity: 11
+mitre: [T1543]
+match:
+  source: "winevent"
+  event_code: 7045
+---
+id: SIGMA-4976AA508F
+name: "Credential Dumping Tools Service Execution - System"
+description: "Detects well-known credential dumping tools execution via service execution events"
+severity: 11
+mitre: [T1003.001, T1003.002, T1003.004, T1003.005, T1003.006, T1569.002]
+match:
+  source: "winevent"
+  event_code: 7045
+  message|contains: ["cachedump", "dumpsvc", "fgexec", "gsecdump", "mimidrv", "pwdump", "servpw"]
+---
+id: SIGMA-843544A756
+name: "Meterpreter or Cobalt Strike Getsystem Service Installation - System"
+description: "Detects the use of getsystem Meterpreter/Cobalt Strike command by detecting a specific service installation"
+severity: 11
+mitre: [T1134.001, T1134.002]
+match:
+  source: "winevent"
+  event_code: 7045
+  message|contains: ["/c", "echo", "\\pipe\\", "cmd", "%comspec%", "rundll32", ".dll,a", "/p:", "\\\\\\\\127.0.0.1\\\\admin$\\"]
+---
+id: SIGMA-25B9C01C35
+name: "Moriya Rootkit - System"
+description: "Detects the use of Moriya rootkit as described in the securelist's Operation TunnelSnake report"
+severity: 14
+mitre: [T1543.003]
+match:
+  source: "winevent"
+  event_code: 7045
+---
+id: SIGMA-A2E5019DA6
+name: "PowerShell Scripts Installed as Services"
+description: "Detects powershell script installed as a Service"
+severity: 11
+mitre: [T1569.002]
+match:
+  source: "winevent"
+  event_code: 7045
+  message|contains: ["powershell", "pwsh"]
+---
+id: SIGMA-530A6FAAFF
+name: "Anydesk Remote Access Software Service Installation"
+description: "Detects the installation of the anydesk software service. Which could be an indication of anydesk abuse if you the software isn't already used."
+severity: 8
+match:
+  source: "winevent"
+  event_code: 7045
+---
+id: SIGMA-A27E5FA9C3
+name: "CSExec Service Installation"
+description: "Detects CSExec service installation and execution events"
+severity: 8
+mitre: [T1569.002]
+match:
+  source: "winevent"
+  event_code: 7045
+---
+id: SIGMA-D26CE60C21
+name: "HackTool Service Registration or Execution"
+description: "Detects installation or execution of services"
+severity: 11
+mitre: [T1569.002]
+match:
+  source: "winevent"
+  event_code: [7045, 7036]
+  message|contains: ["bypass"]
+---
+id: SIGMA-E0D1AD53C7
+name: "Mesh Agent Service Installation"
+description: "Detects a Mesh Agent service installation. Mesh Agent is used to remotely manage computers"
+severity: 8
+mitre: [T1219.002]
+match:
+  source: "winevent"
+  event_code: 7045
+---
+id: SIGMA-2D510D8D91
+name: "NetSupport Manager Service Install"
+description: "Detects NetSupport Manager service installation on the target system."
+severity: 8
+match:
+  source: "winevent"
+  event_code: 7045
+---
+id: SIGMA-DE7CE410B3
+name: "PAExec Service Installation"
+description: "Detects PAExec service installation"
+severity: 8
+mitre: [T1569.002]
+match:
+  source: "winevent"
+  event_code: 7045
+---
+id: SIGMA-EE9CA27C9B
+name: "New PDQDeploy Service - Server Side"
+description: "Detects a PDQDeploy service installation which indicates that PDQDeploy was installed on the machines. PDQDeploy can be abused by attackers to remotely install packages or execute commands on target machines"
+severity: 8
+mitre: [T1543.003]
+match:
+  source: "winevent"
+  event_code: 7045
+---
+id: SIGMA-B98A10AF1E
+name: "New PDQDeploy Service - Client Side"
+description: "Detects PDQDeploy service installation on the target system. When a package is deployed via PDQDeploy it installs a remote service on the target machine with the name \"PDQDeployRunner-X\" where \"X\" is an integer starting"
+severity: 8
+mitre: [T1543.003]
+match:
+  source: "winevent"
+  event_code: 7045
+---
+id: SIGMA-C4FF1EAC84
+name: "ProcessHacker Privilege Elevation"
+description: "Detects a ProcessHacker tool that elevated privileges to a very high level"
+severity: 11
+mitre: [T1543.003, T1569.002]
+match:
+  source: "winevent"
+  event_code: 7045
+---
+id: SIGMA-9E36ED8749
+name: "RemCom Service Installation"
+description: "Detects RemCom service installation and execution events"
+severity: 8
+mitre: [T1569.002]
+match:
+  source: "winevent"
+  event_code: 7045
+---
+id: SIGMA-1A31B18AF0
+name: "Remote Access Tool Services Have Been Installed - System"
+description: "Detects service installation of different remote access tools software. These software are often abused by threat actors to perform"
+severity: 8
+mitre: [T1543.003, T1569.002]
+match:
+  source: "winevent"
+  event_code: [7045, 7036]
+---
+id: SIGMA-85CCE894DD
+name: "Remote Utilities Host Service Install"
+description: "Detects Remote Utilities Host service installation on the target system."
+severity: 8
+match:
+  source: "winevent"
+  event_code: 7045
+---
+id: SIGMA-31C51AF6E7
+name: "Sliver C2 Default Service Installation"
+description: "Detects known malicious service installation that appear in cases in which a Sliver implants execute the PsExec commands"
+severity: 11
+mitre: [T1543.003, T1569.002]
+match:
+  source: "winevent"
+  event_code: 7045
+  message|contains: ["^[a-za-z]:\\\\windows\\\\temp\\\\[a-za-z0-9]{10}\\.exe"]
+---
+id: SIGMA-71C276AA49
+name: "Service Installed By Unusual Client - System"
+description: "Detects a service installed by a client which has PID 0 or whose parent has PID 0"
+severity: 11
+mitre: [T1543]
+match:
+  source: "winevent"
+  event_code: 7045
+---
+id: SIGMA-1D61F71D59
+name: "Suspicious Service Installation"
+description: "Detects suspicious service installation commands"
+severity: 11
+mitre: [T1543.003]
+match:
+  source: "winevent"
+  event_code: 7045
+  message|contains: ["-nop", "-sta", "-w hidden", ":\\temp\\", ".downloadfile(", ".downloadstring(", "\\admin$\\", "\\perflogs\\", "&&"]
+---
+id: SIGMA-42C575EAE4
+name: "PsExec Service Installation"
+description: "Detects PsExec service installation and execution events"
+severity: 8
+mitre: [T1569.002]
+match:
+  source: "winevent"
+  event_code: 7045
+---
+id: SIGMA-4BB79B62EF
+name: "TacticalRMM Service Installation"
+description: "Detects a TacticalRMM service installation. Tactical RMM is a remote monitoring & management tool."
+severity: 8
+mitre: [T1219.002]
+match:
+  source: "winevent"
+  event_code: 7045
+---
+id: SIGMA-8E4CF0E5AA
+name: "Tap Driver Installation"
+description: "Well-known TAP software installation. Possible preparation for data exfiltration using tunnelling techniques"
+severity: 8
+mitre: [T1048]
+match:
+  source: "winevent"
+  event_code: 7045
+  message|contains: ["tap0901"]
+---
+id: SIGMA-26481AFEDB
+name: "Uncommon Service Installation Image Path"
+description: "Detects uncommon service installation commands by looking at suspicious or uncommon image path values containing references to encoded powershell commands, temporary paths, etc."
+severity: 8
+mitre: [T1543.003]
+match:
+  source: "winevent"
+  event_code: 7045
+  message|contains: ["\\\\\\\\.\\\\pipe", "\\users\\public\\", "\\windows\\temp\\", "-e", "aqblahga", "awv4i", "iab", "jab", "paa", "sqbfafga", "suvyi", "c:\\windows\\temp\\thor10-remote\\thor64.exe"]
+---
+id: SIGMA-ACFA22100D
+name: "Windows Service Terminated With Error"
+description: "Detects Windows services that got terminated for whatever reason"
+severity: 5
+match:
+  source: "winevent"
+  event_code: 7023
+---
+id: SIGMA-D6B5520D39
+name: "Important Windows Service Terminated With Error"
+description: "Detects important or interesting Windows services that got terminated for whatever reason"
+severity: 11
+match:
+  source: "winevent"
+  event_code: 7023
+---
+id: SIGMA-56ABAE0C62
+name: "Important Windows Service Terminated Unexpectedly"
+description: "Detects important or interesting Windows services that got terminated unexpectedly."
+severity: 11
+match:
+  source: "winevent"
+  event_code: 7034
+---
+id: SIGMA-91C49341E2
+name: "RTCore Suspicious Service Installation"
+description: "Detects the installation of RTCore service. Which could be an indication of Micro-Star MSI Afterburner vulnerable driver abuse"
+severity: 11
+match:
+  source: "winevent"
+  event_code: 7045
+---
+id: SIGMA-5E99362167
+name: "Service Installation in Suspicious Folder"
+description: "Detects service installation in suspicious folder appdata"
+severity: 8
+mitre: [T1543.003]
+match:
+  source: "winevent"
+  event_code: 7045
+  message|contains: ["\\appdata\\", "\\\\\\\\127.0.0.1", "\\\\\\\\localhost", ":\\program files\\common files\\zoom\\support\\cptservice.exe"]
+---
+id: SIGMA-1B2AE8226F
+name: "Service Installation with Suspicious Folder Pattern"
+description: "Detects service installation with suspicious folder patterns"
+severity: 11
+mitre: [T1543.003]
+match:
+  source: "winevent"
+  event_code: 7045
+---
+id: SIGMA-70F00D1060
+name: "Suspicious Service Installation Script"
+description: "Detects suspicious service installation scripts"
+severity: 11
+mitre: [T1543.003]
+match:
+  source: "winevent"
+  event_code: 7045
+  message|contains: ["-c", "-r", "-k", "cscript", "mshta", "powershell", "pwsh", "regsvr32", "rundll32", "wscript"]

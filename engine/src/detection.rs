@@ -156,6 +156,7 @@ struct WindowState {
 pub struct Detector {
     rules: Vec<CompiledRule>,
     by_source: HashMap<String, Vec<usize>>,
+    by_source_code: HashMap<(String, String), Vec<usize>>,
     wildcard_rules: Vec<usize>,
     state: HashMap<(String, String), WindowState>,
 }
@@ -165,21 +166,33 @@ impl Detector {
         let mut ids = HashSet::new();
         let mut compiled = Vec::new();
         let mut by_source: HashMap<String, Vec<usize>> = HashMap::new();
+        let mut by_source_code: HashMap<(String, String), Vec<usize>> = HashMap::new();
         let mut wildcard_rules = Vec::new();
         for r in rules {
             anyhow::ensure!(ids.insert(r.id.clone()), "id de regra duplicado: {}", r.id);
             let cr = CompiledRule::compile(r)?;
             let idx = compiled.len();
             if let Some(src_cond) = cr.conditions.iter().find(|c| c.field == "source" && matches!(c.op, Op::Eq)) {
+                let code_cond = cr.conditions.iter().find(|c| c.field == "event_code" && matches!(c.op, Op::Eq));
                 for v in &src_cond.values {
-                    by_source.entry(v.to_ascii_lowercase()).or_default().push(idx);
+                    let src_l = v.to_ascii_lowercase();
+                    if let Some(cc) = code_cond {
+                        for code in &cc.values {
+                            by_source_code
+                                .entry((src_l.clone(), code.to_ascii_lowercase()))
+                                .or_default()
+                                .push(idx);
+                        }
+                    } else {
+                        by_source.entry(src_l).or_default().push(idx);
+                    }
                 }
             } else {
                 wildcard_rules.push(idx);
             }
             compiled.push(cr);
         }
-        Ok(Self { rules: compiled, by_source, wildcard_rules, state: HashMap::new() })
+        Ok(Self { rules: compiled, by_source, by_source_code, wildcard_rules, state: HashMap::new() })
     }
 
     pub fn load_dir(dir: &Path) -> Result<Vec<Rule>> {
@@ -212,7 +225,7 @@ impl Detector {
         self.rules.iter().map(|c| c.rule.clone()).collect()
     }
 
-    /// Avalia um evento apenas contra as regras compativeis com sua `source` (mais regras globais).
+    /// Avalia um evento apenas contra as regras compativeis com sua `source` (+ `event_code` e globais).
     pub fn evaluate(&mut self, e: &Event) -> Vec<Event> {
         if e.kind == "alert" {
             return Vec::new(); // nao realimenta alertas
@@ -220,7 +233,17 @@ impl Detector {
         let mut alerts = Vec::new();
         let src_key = e.source.to_ascii_lowercase();
         let src_indices = self.by_source.get(&src_key).map(Vec::as_slice).unwrap_or(&[]);
-        for &idx in src_indices.iter().chain(self.wildcard_rules.iter()) {
+        let code_indices = e
+            .event_code
+            .as_deref()
+            .and_then(|c| self.by_source_code.get(&(src_key, c.to_ascii_lowercase())))
+            .map(Vec::as_slice)
+            .unwrap_or(&[]);
+        for &idx in src_indices
+            .iter()
+            .chain(code_indices.iter())
+            .chain(self.wildcard_rules.iter())
+        {
             let cr = &self.rules[idx];
             if !cr.matches(e) {
                 continue;
