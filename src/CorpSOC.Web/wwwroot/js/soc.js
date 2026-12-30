@@ -355,13 +355,21 @@
                 const vulnBadge = a.vuln_count > 0
                     ? `<span class="badge badge-err">${a.vuln_count} CVEs</span>`
                     : '<span class="badge badge-real">0 CVEs</span>';
+                const isoBadge = a.isolated
+                    ? '<span class="badge badge-err" style="animation:pulse-iso 1.2s infinite;">ISOLADO</span>'
+                    : '';
+                const isoBtn = a.isolated
+                    ? `<button class="btn btn-ghost btn-sm" type="button" onclick="window.__corpIso('${escapeHtml(a.host)}', false)">Liberar Host</button>`
+                    : `<button class="btn btn-danger btn-sm" type="button" onclick="window.__corpIso('${escapeHtml(a.host)}', true)">Isolar Host</button>`;
+                const forBtn = `<button class="btn btn-ghost btn-sm" type="button" onclick="window.__corpForensics('${escapeHtml(a.host)}')">Forense</button>`;
                 return `
-                    <div class="rule-card">
+                    <div class="rule-card"${a.isolated ? ' style="border-color:rgba(248,81,73,.7);box-shadow:0 0 0 1px rgba(248,81,73,.25);"' : ''}>
                         <div class="rule-head">
                             <strong>${escapeHtml(a.host)} <span class="rule-id">(${escapeHtml(a.ip || '-')})</span></strong>
-                            ${stBadge}
+                            <span style="display:flex;gap:4px;align-items:center;">${isoBadge}${stBadge}</span>
                         </div>
                         <div class="rule-desc">${escapeHtml(a.os || '-')} &middot; Papel: <strong>${escapeHtml(a.role || '-')}</strong></div>
+                        ${a.isolated ? `<div class="rule-id" style="color:#ff7b72;">Quarentena ativa${a.isolation_reason ? ': ' + escapeHtml(a.isolation_reason) : ''}</div>` : ''}
                         <div class="rule-id">CPU: ${a.cpu_percent ?? 0}% &middot; RAM: ${a.ram_used_mb ?? 0}/${a.ram_total_mb ?? 0} MB (${ramPct}%) &middot; Disco livre: ${a.disk_free_gb ?? 0} GB</div>
                         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
                             ${scaBadge}
@@ -369,12 +377,100 @@
                             <span class="badge badge-mitre">FIM ${a.fim_tracked} itens</span>
                             <span class="badge badge-neutral">AR: ${a.active_response_enabled ? 'ON' : 'OFF'}</span>
                         </div>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
+                            ${isoBtn}
+                            ${forBtn}
+                        </div>
                         <div class="rule-id" style="margin-top:4px;">Último heartbeat: ${escapeHtml(formatTime(a.last_seen))}</div>
                     </div>`;
             }).join('');
+            loadForensics();
         } catch (err) {
             grid.innerHTML = `<div class="empty">Erro carregando agentes: ${escapeHtml(err.message)}</div>`;
         }
+    }
+
+    async function loadForensics() {
+        const box = $('forensicsList');
+        if (!box) return;
+        try {
+            const res = await fetch('/api/siem/forensics', { cache: 'no-store' });
+            const data = await res.json();
+            const tasks = data.tasks || [];
+            if ($('forensicsCountHint')) $('forensicsCountHint').textContent = `${tasks.length} tarefas`;
+            if (tasks.length === 0) {
+                box.innerHTML = '<div class="empty">Nenhuma coleta forense executada ainda.</div>';
+                return;
+            }
+            box.innerHTML = tasks.slice(0, 12).map((t) => {
+                const badgeCls = t.status === 'completed' ? 'badge-real' : (t.status === 'failed' ? 'badge-err' : 'badge-sim');
+                const summary = t.result ? JSON.stringify(t.result, null, 2).slice(0, 1200) : (t.error || 'Aguardando resposta do agente...');
+                return `
+                    <div class="rule-card">
+                        <div class="rule-head">
+                            <strong>${escapeHtml(t.host)} &middot; ${escapeHtml(t.action)}</strong>
+                            <span class="badge ${badgeCls}">${escapeHtml(t.status.toUpperCase())}</span>
+                        </div>
+                        <div class="rule-id">${escapeHtml(t.id)} &middot; por ${escapeHtml(t.requested_by || '-')} &middot; ${escapeHtml(formatTime(t.updated_at))}${t.target ? ' &middot; alvo: ' + escapeHtml(t.target) : ''}</div>
+                        <pre style="margin-top:6px;max-height:180px;overflow:auto;font-size:11px;background:rgba(0,0,0,.35);padding:6px;border-radius:6px;white-space:pre-wrap;">${escapeHtml(summary)}</pre>
+                    </div>`;
+            }).join('');
+        } catch {
+            box.innerHTML = '<div class="empty">Erro ao carregar tarefas forenses.</div>';
+        }
+    }
+
+    window.__corpIso = async function (host, isolate) {
+        const isDc = host.toUpperCase().includes('DC01');
+        let confirmCritical = false;
+        if (isolate && isDc) {
+            if (!confirm(`ATENÇÃO CRÍTICA: ${host} parece ser Domain Controller! Isolar pode derrubar AD/DNS da rede. Deseja realmente continuar?`)) return;
+            confirmCritical = true;
+        }
+        const reason = prompt(isolate ? `Motivo para ISOLAR ${host} (apenas canal do agente ficará liberado):` : `Motivo para LIBERAR ${host}:`, isolate ? 'Contenção de ameaça detectada no SIEM' : 'Incidente contido e analisado');
+        if (reason === null) return;
+        const fb = $('forensicsFeedback');
+        try {
+            const res = await fetch('/api/siem/isolation', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ host, isolate, reason, confirm_critical_host: confirmCritical })
+            });
+            const data = await res.json();
+            if (fb) fb.textContent = res.ok ? `✅ Comando ${data.command} enfileirado para ${host}.` : `❌ ${data.error || 'Falha ao isolar'}`;
+            loadAgents();
+        } catch (err) {
+            if (fb) fb.textContent = `❌ ${err.message}`;
+        }
+    };
+
+    window.__corpForensics = function (host) {
+        if ($('forHost')) $('forHost').value = host;
+        if ($('forHost')) $('forHost').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+
+    if ($('btnRunForensics')) {
+        $('btnRunForensics').addEventListener('click', async () => {
+            const host = ($('forHost')?.value || '').trim();
+            const action = $('forAction')?.value || 'collect_processes';
+            const target = ($('forTarget')?.value || '').trim();
+            const fb = $('forensicsFeedback');
+            if (!host) {
+                if (fb) fb.textContent = 'Informe o hostname do agente.';
+                return;
+            }
+            const res = await fetch('/api/siem/forensics', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ host, action, target: target || null, reason: 'Live Response CorpSOC' })
+            });
+            const data = await res.json();
+            if (fb) fb.textContent = res.ok ? `✅ Tarefa ${data.id} (${action}) enviada para ${host}.` : `❌ ${data.error || 'Erro ao enfileirar tarefa'}`;
+            loadForensics();
+        });
+    }
+    if ($('btnRefreshForensics')) {
+        $('btnRefreshForensics').addEventListener('click', loadForensics);
     }
 
     // ==================== ABA 3: FIM ====================

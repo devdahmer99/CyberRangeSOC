@@ -17,7 +17,7 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
 use tracing::{info, warn};
 
-const AGENT_VERSION: &str = "0.1.0-native-rust";
+const AGENT_VERSION: &str = "0.2.0-native-rust";
 
 #[derive(Debug, Clone)]
 struct AgentConfig {
@@ -29,6 +29,8 @@ struct AgentConfig {
     fim_dirs: Vec<PathBuf>,
     poll_secs: u64,
     once: bool,
+    enable_response: bool,
+    dry_run: bool,
 }
 
 #[derive(Debug, Default, Serialize, Deserialize)]
@@ -72,6 +74,8 @@ impl AgentConfig {
             .and_then(|v| v.parse().ok())
             .unwrap_or(5);
         let once = args.iter().any(|a| a == "--once");
+        let dry_run = args.iter().any(|a| a == "--dry-run");
+        let enable_response = dry_run || args.iter().any(|a| a == "--enable-response");
 
         let mut watch_logs = Vec::new();
         for i in 0..args.len() {
@@ -104,6 +108,8 @@ impl AgentConfig {
             fim_dirs,
             poll_secs,
             once,
+            enable_response,
+            dry_run,
         }
     }
 }
@@ -161,6 +167,39 @@ async fn http_post(
         .unwrap_or(0);
     anyhow::ensure!(status.is_ok(), "HTTP {status}");
     Ok(())
+}
+
+async fn http_get(
+    engine_url: &str,
+    path_and_query: &str,
+    api_key: Option<&str>,
+    host_header: &str,
+) -> Result<String> {
+    let (addr, prefix) = parse_http_url(engine_url)
+        .ok_or_else(|| anyhow::anyhow!("URL invalida: {engine_url}"))?;
+    let mut stream = tokio::time::timeout(Duration::from_secs(5), TcpStream::connect(&addr)).await??;
+    let key_line = match api_key {
+        Some(k) if !k.is_empty() => format!("X-Api-Key: {k}\r\n"),
+        _ => String::new(),
+    };
+    let req = format!(
+        "GET {prefix}{path_and_query} HTTP/1.1\r\nHost: {addr}\r\nX-CorpSIEM-Host: {host_header}\r\n{key_line}Connection: close\r\n\r\n"
+    );
+    stream.write_all(req.as_bytes()).await?;
+    let mut buf = Vec::new();
+    stream.read_to_end(&mut buf).await?;
+    let raw = String::from_utf8_lossy(&buf);
+    let (headers, body) = raw
+        .split_once("\r\n\r\n")
+        .ok_or_else(|| anyhow::anyhow!("Resposta HTTP invalida"))?;
+    let status = headers
+        .lines()
+        .next()
+        .and_then(|l| l.split_whitespace().nth(1))
+        .and_then(|s| s.parse::<u16>().ok())
+        .unwrap_or(0);
+    anyhow::ensure!(status.is_ok(), "HTTP {status}");
+    Ok(body.to_string())
 }
 
 trait HttpOk {
@@ -411,6 +450,389 @@ fn collect_sca_checks() -> Vec<serde_json::Value> {
     checks
 }
 
+// ============================================================================
+// HOST ISOLATION (NETWORK CONTAINMENT) + LIVE FORENSICS (ALLOWLIST)
+// ============================================================================
+
+#[derive(Debug, Serialize, Deserialize)]
+struct IsolationState {
+    isolated: bool,
+    allow_siem_ip: String,
+    allow_siem_port: u16,
+    dry_run: bool,
+}
+
+fn engine_ip_and_port(engine_url: &str, override_ip: Option<&str>) -> (String, u16) {
+    let parsed = parse_http_url(engine_url).map(|(hp, _)| hp).unwrap_or_else(|| "127.0.0.1:9201".into());
+    let (h, p) = match parsed.rsplit_once(':') {
+        Some((host, port)) => (host.to_string(), port.parse::<u16>().unwrap_or(9201)),
+        None => (parsed, 9201),
+    };
+    let ip = override_ip
+        .filter(|s| !s.trim().is_empty())
+        .map(String::from)
+        .unwrap_or(h);
+    (ip, p)
+}
+
+fn isolation_state_path(state_dir: &Path) -> PathBuf {
+    state_dir.join("isolation-state.json")
+}
+
+fn apply_host_isolation(state_dir: &Path, siem_ip: &str, siem_port: u16, dry_run: bool) -> (bool, String) {
+    let _ = std::fs::create_dir_all(state_dir);
+    let state = IsolationState {
+        isolated: true,
+        allow_siem_ip: siem_ip.to_string(),
+        allow_siem_port: siem_port,
+        dry_run,
+    };
+    if let Ok(json) = serde_json::to_string_pretty(&state) {
+        let _ = std::fs::write(isolation_state_path(state_dir), json);
+    }
+
+    if dry_run {
+        return (
+            true,
+            format!("[DRY-RUN] Quarentena aplicada: todo trafego bloqueado exceto loopback e {siem_ip}:{siem_port}"),
+        );
+    }
+
+    #[cfg(target_os = "linux")]
+    {
+        let cmds = [
+            "iptables -N CORPSIEM_ISOLATE 2>/dev/null || iptables -F CORPSIEM_ISOLATE".to_string(),
+            "iptables -A CORPSIEM_ISOLATE -o lo -j ACCEPT".to_string(),
+            "iptables -A CORPSIEM_ISOLATE -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT".to_string(),
+            format!("iptables -A CORPSIEM_ISOLATE -d {siem_ip} -p tcp --dport {siem_port} -j ACCEPT"),
+            "iptables -A CORPSIEM_ISOLATE -j DROP".to_string(),
+            "iptables -C OUTPUT -j CORPSIEM_ISOLATE 2>/dev/null || iptables -I OUTPUT 1 -j CORPSIEM_ISOLATE".to_string(),
+            "iptables -C INPUT -i lo -j ACCEPT 2>/dev/null || iptables -I INPUT 1 -i lo -j ACCEPT".to_string(),
+            "iptables -C INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT 2>/dev/null || iptables -I INPUT 2 -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT".to_string(),
+            format!("iptables -C INPUT -s {siem_ip} -j ACCEPT 2>/dev/null || iptables -I INPUT 3 -s {siem_ip} -j ACCEPT"),
+        ];
+        for c in &cmds {
+            let st = std::process::Command::new("sh").arg("-c").arg(c).status();
+            if !st.map(|s| s.success()).unwrap_or(false) {
+                return (false, format!("Falha ao executar regra iptables: {c}"));
+            }
+        }
+        return (
+            true,
+            format!("Quarentena Linux (iptables CORPSIEM_ISOLATE) aplicada. Liberado: loopback + {siem_ip}:{siem_port}"),
+        );
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        let cmds = [
+            "netsh advfirewall firewall delete rule name=\"CorpSIEM-Quarantine-AllowSIEM\"".to_string(),
+            format!("netsh advfirewall firewall add rule name=\"CorpSIEM-Quarantine-AllowSIEM\" dir=out action=allow remoteip={siem_ip} remoteport={siem_port} protocol=TCP"),
+            format!("netsh advfirewall firewall add rule name=\"CorpSIEM-Quarantine-AllowSIEM-In\" dir=in action=allow remoteip={siem_ip} protocol=TCP"),
+            "netsh advfirewall set allprofiles firewallpolicy blockinbound,blockoutbound".to_string(),
+        ];
+        for c in &cmds {
+            let _ = std::process::Command::new("cmd").args(["/C", c]).status();
+        }
+        return (
+            true,
+            format!("Quarentena Windows aplicada (CorpSIEM-Quarantine-*). Liberado: {siem_ip}:{siem_port}"),
+        );
+    }
+
+    #[allow(unreachable_code)]
+    (false, "Plataforma nao suportada para isolamento".into())
+}
+
+fn remove_host_isolation(state_dir: &Path, dry_run: bool) -> (bool, String) {
+    let _ = std::fs::remove_file(isolation_state_path(state_dir));
+    if dry_run {
+        return (true, "[DRY-RUN] Quarentena removida: trafego normal restaurado.".into());
+    }
+
+    #[cfg(target_os = "linux")]
+    {
+        let script = "iptables -D OUTPUT -j CORPSIEM_ISOLATE 2>/dev/null; iptables -F CORPSIEM_ISOLATE 2>/dev/null; iptables -X CORPSIEM_ISOLATE 2>/dev/null; true";
+        let _ = std::process::Command::new("sh").arg("-c").arg(script).status();
+        return (true, "Quarentena Linux removida (cadeia CORPSIEM_ISOLATE limpa).".into());
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        let cmds = [
+            "netsh advfirewall firewall delete rule name=\"CorpSIEM-Quarantine-AllowSIEM\"",
+            "netsh advfirewall firewall delete rule name=\"CorpSIEM-Quarantine-AllowSIEM-In\"",
+            "netsh advfirewall set allprofiles firewallpolicy blockinbound,allowoutbound",
+        ];
+        for c in &cmds {
+            let _ = std::process::Command::new("cmd").args(["/C", c]).status();
+        }
+        return (true, "Quarentena Windows removida e politica padrao restaurada.".into());
+    }
+
+    #[allow(unreachable_code)]
+    (false, "Plataforma nao suportada".into())
+}
+
+fn collect_processes() -> serde_json::Value {
+    let mut procs = Vec::new();
+    #[cfg(target_os = "linux")]
+    {
+        if let Ok(entries) = std::fs::read_dir("/proc") {
+            for entry in entries.flatten() {
+                let name = entry.file_name().to_string_lossy().to_string();
+                let Ok(pid) = name.parse::<u32>() else { continue };
+                let pdir = entry.path();
+                let comm = std::fs::read_to_string(pdir.join("comm"))
+                    .unwrap_or_default()
+                    .trim()
+                    .to_string();
+                let cmdline = std::fs::read(pdir.join("cmdline"))
+                    .map(|b| String::from_utf8_lossy(&b).replace('\0', " ").trim().to_string())
+                    .unwrap_or_default();
+                let exe = std::fs::read_link(pdir.join("exe"))
+                    .ok()
+                    .map(|p| p.to_string_lossy().to_string())
+                    .unwrap_or_default();
+                let ppid = std::fs::read_to_string(pdir.join("stat"))
+                    .ok()
+                    .and_then(|s| s.split(')').nth(1).and_then(|r| r.split_whitespace().nth(1)).and_then(|v| v.parse::<u32>().ok()))
+                    .unwrap_or(0);
+                procs.push(serde_json::json!({
+                    "pid": pid,
+                    "ppid": ppid,
+                    "name": comm,
+                    "exe": exe,
+                    "cmdline": cmdline,
+                }));
+                if procs.len() >= 250 {
+                    break;
+                }
+            }
+        }
+    }
+    #[cfg(target_os = "windows")]
+    {
+        if let Ok(out) = std::process::Command::new("tasklist").args(["/FO", "CSV", "/NH"]).output() {
+            let text = String::from_utf8_lossy(&out.stdout);
+            for line in text.lines().take(250) {
+                let cols: Vec<&str> = line.split("\",\"").collect();
+                if cols.len() >= 2 {
+                    let name = cols[0].trim_matches('"');
+                    let pid = cols[1].trim_matches('"').parse::<u32>().unwrap_or(0);
+                    procs.push(serde_json::json!({ "pid": pid, "ppid": 0, "name": name, "exe": "", "cmdline": "" }));
+                }
+            }
+        }
+    }
+    serde_json::json!({ "count": procs.len(), "processes": procs })
+}
+
+fn collect_connections() -> serde_json::Value {
+    let ports = collect_listening_ports();
+    let mut established = Vec::new();
+    #[cfg(target_os = "linux")]
+    {
+        if let Ok(content) = std::fs::read_to_string("/proc/net/tcp") {
+            for line in content.lines().skip(1) {
+                let cols: Vec<&str> = line.split_whitespace().collect();
+                if cols.len() < 4 || cols[3] != "01" {
+                    continue;
+                }
+                established.push(serde_json::json!({
+                    "local": cols[1],
+                    "remote": cols[2],
+                    "state": "ESTABLISHED"
+                }));
+                if established.len() >= 200 {
+                    break;
+                }
+            }
+        }
+    }
+    serde_json::json!({ "listening": ports, "established": established })
+}
+
+fn collect_persistence() -> serde_json::Value {
+    let mut items = Vec::new();
+    #[cfg(target_os = "linux")]
+    {
+        for dir in ["/etc/cron.d", "/etc/systemd/system"] {
+            if let Ok(entries) = std::fs::read_dir(dir) {
+                for e in entries.flatten().take(40) {
+                    items.push(serde_json::json!({
+                        "type": if dir.contains("cron") { "cron" } else { "systemd" },
+                        "path": e.path().to_string_lossy().to_string()
+                    }));
+                }
+            }
+        }
+        if let Ok(passwd) = std::fs::read_to_string("/etc/passwd") {
+            for line in passwd.lines() {
+                let c: Vec<&str> = line.split(':').collect();
+                if c.len() >= 7 {
+                    let uid = c[2].parse::<u32>().unwrap_or(99999);
+                    if uid == 0 || (uid >= 1000 && uid < 65000) {
+                        items.push(serde_json::json!({
+                            "type": "local_user",
+                            "path": format!("{} (uid={}, shell={})", c[0], uid, c[6])
+                        }));
+                    }
+                }
+            }
+        }
+    }
+    #[cfg(target_os = "windows")]
+    {
+        if let Ok(out) = std::process::Command::new("reg")
+            .args(["query", "HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Run"])
+            .output()
+        {
+            for line in String::from_utf8_lossy(&out.stdout).lines().take(50) {
+                if !line.trim().is_empty() {
+                    items.push(serde_json::json!({ "type": "registry_run", "path": line.trim() }));
+                }
+            }
+        }
+    }
+    serde_json::json!({ "count": items.len(), "items": items })
+}
+
+fn hash_file_info(path_str: &str) -> (bool, Option<serde_json::Value>, Option<String>) {
+    let p = Path::new(path_str);
+    match sha256_file(p) {
+        Some((hash, size)) => (
+            true,
+            Some(serde_json::json!({ "path": path_str, "sha256": hash, "size": size })),
+            None,
+        ),
+        None => (false, None, Some(format!("Erro ao ler arquivo ou calcular hash: '{path_str}'"))),
+    }
+}
+
+fn kill_process_by_pid(pid_str: &str, dry_run: bool) -> (bool, Option<serde_json::Value>, Option<String>) {
+    let Ok(pid) = pid_str.trim().parse::<u32>() else {
+        return (false, None, Some(format!("PID invalido: {pid_str}")));
+    };
+    if pid <= 1 || pid == std::process::id() {
+        return (false, None, Some("Guardrail: proibido finalizar PID <= 1 ou o proprio agente.".into()));
+    }
+    if dry_run {
+        return (
+            true,
+            Some(serde_json::json!({ "pid": pid, "killed": true, "dry_run": true })),
+            None,
+        );
+    }
+    #[cfg(target_os = "linux")]
+    let res = std::process::Command::new("kill").args(["-9", &pid.to_string()]).status();
+    #[cfg(target_os = "windows")]
+    let res = std::process::Command::new("taskkill").args(["/PID", &pid.to_string(), "/F"]).status();
+    match res {
+        Ok(s) if s.success() => (true, Some(serde_json::json!({ "pid": pid, "killed": true })), None),
+        Ok(s) => (false, None, Some(format!("Falha ao matar PID {pid}: exit={s}"))),
+        Err(e) => (false, None, Some(format!("Erro ao matar PID {pid}: {e}"))),
+    }
+}
+
+async fn poll_and_execute_responses(cfg: &AgentConfig) {
+    if !cfg.enable_response {
+        return;
+    }
+
+    // 1. Poll de Active Response (isolate_host / unisolate_host)
+    if let Ok(body) = http_get(
+        &cfg.engine_url,
+        &format!("/api/v1/active-response/poll/{}", cfg.host),
+        cfg.api_key.as_deref(),
+        &cfg.host,
+    )
+    .await
+    {
+        if let Ok(val) = serde_json::from_str::<serde_json::Value>(&body) {
+            if let Some(actions) = val.get("actions").and_then(|v| v.as_array()) {
+                for act in actions {
+                    let id = act.get("id").and_then(|v| v.as_str()).unwrap_or("");
+                    let cmd = act.get("command").and_then(|v| v.as_str()).unwrap_or("");
+                    let target_ip = act.get("target_ip").and_then(|v| v.as_str());
+                    if id.is_empty() {
+                        continue;
+                    }
+                    let (ok, output) = match cmd {
+                        "isolate_host" => {
+                            let (ip, port) = engine_ip_and_port(&cfg.engine_url, target_ip);
+                            info!(host = %cfg.host, siem = %format!("{ip}:{port}"), dry_run = cfg.dry_run, "Executando isolate_host");
+                            apply_host_isolation(&cfg.state_dir, &ip, port, cfg.dry_run)
+                        }
+                        "unisolate_host" => {
+                            info!(host = %cfg.host, dry_run = cfg.dry_run, "Executando unisolate_host");
+                            remove_host_isolation(&cfg.state_dir, cfg.dry_run)
+                        }
+                        _ => (false, format!("Comando nao suportado pelo agente nativo: {cmd}")),
+                    };
+                    let complete_body = serde_json::json!({ "success": ok, "output": output }).to_string();
+                    let _ = http_post(
+                        &cfg.engine_url,
+                        &format!("/api/v1/active-response/{id}/complete"),
+                        "application/json",
+                        &complete_body,
+                        cfg.api_key.as_deref(),
+                        &cfg.host,
+                    )
+                    .await;
+                }
+            }
+        }
+    }
+
+    // 2. Poll de Forensics Tasks (allowlist)
+    if let Ok(body) = http_get(
+        &cfg.engine_url,
+        &format!("/api/v1/forensics/poll/{}", cfg.host),
+        cfg.api_key.as_deref(),
+        &cfg.host,
+    )
+    .await
+    {
+        if let Ok(val) = serde_json::from_str::<serde_json::Value>(&body) {
+            if let Some(tasks) = val.get("tasks").and_then(|v| v.as_array()) {
+                for task in tasks {
+                    let id = task.get("id").and_then(|v| v.as_str()).unwrap_or("");
+                    let action = task.get("action").and_then(|v| v.as_str()).unwrap_or("");
+                    let target = task.get("target").and_then(|v| v.as_str()).unwrap_or("");
+                    if id.is_empty() {
+                        continue;
+                    }
+                    info!(host = %cfg.host, task_id = %id, action = %action, "Executando tarefa forense");
+                    let (ok, result, error) = match action {
+                        "collect_processes" => (true, Some(collect_processes()), None),
+                        "collect_connections" => (true, Some(collect_connections()), None),
+                        "collect_persistence" => (true, Some(collect_persistence()), None),
+                        "hash_file" => hash_file_info(target),
+                        "kill_process" => kill_process_by_pid(target, cfg.dry_run),
+                        _ => (false, None, Some(format!("Acao forense nao suportada: {action}"))),
+                    };
+                    let complete_body = serde_json::json!({
+                        "success": ok,
+                        "result": result,
+                        "error": error
+                    })
+                    .to_string();
+                    let _ = http_post(
+                        &cfg.engine_url,
+                        &format!("/api/v1/forensics/{id}/complete"),
+                        "application/json",
+                        &complete_body,
+                        cfg.api_key.as_deref(),
+                        &cfg.host,
+                    )
+                    .await;
+                }
+            }
+        }
+    }
+}
+
 #[tokio::main]
 async fn main() -> Result<()> {
     tracing_subscriber::fmt()
@@ -444,7 +866,7 @@ async fn main() -> Result<()> {
             "os": std::env::consts::OS,
             "role": "NativeAgent",
             "agent_version": AGENT_VERSION,
-            "active_response_enabled": false
+            "active_response_enabled": cfg.enable_response
         });
         send_or_spool(
             &cfg,
@@ -455,6 +877,8 @@ async fn main() -> Result<()> {
             },
         )
         .await;
+
+        poll_and_execute_responses(&cfg).await;
 
         for (path, source) in &cfg.watch_logs {
             if let Some(chunk) = read_new_lines(path, &mut cps) {
@@ -582,5 +1006,35 @@ mod tests {
         let mut file = std::fs::OpenOptions::new().append(true).open(&f).unwrap();
         writeln!(file, "line3").unwrap();
         assert_eq!(read_new_lines(&f, &mut cps).as_deref(), Some("line3\n"));
+    }
+
+    #[test]
+    fn isolation_dry_run_persists_and_clears_state() {
+        let dir = tempfile::tempdir().unwrap();
+        let (ok, msg) = apply_host_isolation(dir.path(), "192.168.10.1", 9201, true);
+        assert!(ok);
+        assert!(msg.contains("DRY-RUN"));
+        assert!(isolation_state_path(dir.path()).exists());
+
+        let (ok2, _) = remove_host_isolation(dir.path(), true);
+        assert!(ok2);
+        assert!(!isolation_state_path(dir.path()).exists());
+    }
+
+    #[test]
+    fn kill_process_guardrail_and_process_collection_work() {
+        let (ok_init, _, err_init) = kill_process_by_pid("1", true);
+        assert!(!ok_init);
+        assert!(err_init.is_some());
+
+        let (ok_self, _, _) = kill_process_by_pid(&std::process::id().to_string(), true);
+        assert!(!ok_self);
+
+        let (ok_dry, res_dry, _) = kill_process_by_pid("99999", true);
+        assert!(ok_dry);
+        assert_eq!(res_dry.unwrap()["dry_run"], true);
+
+        let procs = collect_processes();
+        assert!(procs["count"].as_u64().unwrap_or(0) > 0);
     }
 }

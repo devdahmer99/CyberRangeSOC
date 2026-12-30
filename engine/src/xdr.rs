@@ -73,6 +73,14 @@ pub struct AgentRecord {
     pub vuln_count: usize,
     #[serde(default)]
     pub fim_tracked: usize,
+    #[serde(default)]
+    pub isolated: bool,
+    #[serde(default)]
+    pub isolation_since: Option<DateTime<Utc>>,
+    #[serde(default)]
+    pub isolation_reason: Option<String>,
+    #[serde(default)]
+    pub isolation_by: Option<String>,
 }
 
 // ============================================================================
@@ -333,6 +341,54 @@ pub struct AlertSuppression {
     pub expires_at: Option<DateTime<Utc>>,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct HostIsolationRequest {
+    pub host: String,
+    pub isolate: bool,
+    #[serde(default)]
+    pub reason: String,
+    #[serde(default)]
+    pub requested_by: Option<String>,
+    /// Obrigatorio true para Domain Controllers (ex.: DC01)
+    #[serde(default)]
+    pub confirm_critical_host: bool,
+    /// IP do servidor SIEM que deve permanecer liberado na quarentena
+    #[serde(default)]
+    pub allow_siem_ip: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ForensicsTaskRequest {
+    pub host: String,
+    /// collect_processes | collect_connections | collect_persistence | hash_file | kill_process
+    pub action: String,
+    #[serde(default)]
+    pub target: Option<String>,
+    #[serde(default)]
+    pub reason: String,
+    #[serde(default)]
+    pub requested_by: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ForensicsTask {
+    pub id: String,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+    pub host: String,
+    pub action: String,
+    #[serde(default)]
+    pub target: Option<String>,
+    pub reason: String,
+    pub requested_by: String,
+    /// queued | delivered | completed | failed
+    pub status: String,
+    #[serde(default)]
+    pub result: Option<serde_json::Value>,
+    #[serde(default)]
+    pub error: Option<String>,
+}
+
 #[derive(Debug, Default, Serialize, Deserialize)]
 struct PersistedXdrState {
     agents: BTreeMap<String, AgentRecord>,
@@ -345,6 +401,8 @@ struct PersistedXdrState {
     active_responses: Vec<ActiveResponseAction>,
     #[serde(default)]
     suppressions: Vec<AlertSuppression>,
+    #[serde(default)]
+    forensics_tasks: Vec<ForensicsTask>,
 }
 
 pub struct XdrManager {
@@ -433,6 +491,10 @@ impl XdrManager {
             sca_score: None,
             vuln_count: 0,
             fim_tracked: 0,
+            isolated: false,
+            isolation_since: None,
+            isolation_reason: None,
+            isolation_by: None,
         });
 
         if hb.ip.is_some() { entry.ip = hb.ip; }
@@ -835,17 +897,204 @@ impl XdrManager {
 
     pub fn complete_ar(&self, id: &str, success: bool, output: Option<String>) -> Result<ActiveResponseAction> {
         let mut st = self.state.lock().expect("xdr lock");
-        let item = st
-            .active_responses
-            .iter_mut()
-            .find(|a| a.id == id)
-            .context("Acao de Active Response nao encontrada")?;
-        item.status = if success { "executed".into() } else { "failed".into() };
-        item.agent_output = output;
-        item.updated_at = Utc::now();
-        let out = item.clone();
+        let (host_key, cmd, reason, out) = {
+            let item = st
+                .active_responses
+                .iter_mut()
+                .find(|a| a.id == id)
+                .context("Acao de Active Response nao encontrada")?;
+            item.status = if success { "executed".into() } else { "failed".into() };
+            item.agent_output = output;
+            item.updated_at = Utc::now();
+            (item.host.clone(), item.command.clone(), item.reason.clone(), item.clone())
+        };
+
+        if success && (cmd == "isolate_host" || cmd == "unisolate_host") {
+            let now = Utc::now();
+            if let Some(agent) = st.agents.get_mut(&host_key) {
+                if cmd == "isolate_host" {
+                    agent.isolated = true;
+                    agent.isolation_since = Some(now);
+                    agent.isolation_reason = Some(reason);
+                } else {
+                    agent.isolated = false;
+                    agent.isolation_since = None;
+                    agent.isolation_reason = None;
+                    agent.isolation_by = None;
+                }
+            }
+        }
+
         Self::persist(&self.state_file, &st);
         Ok(out)
+    }
+
+    // ---------------- Host Isolation (Network Containment) ----------------
+
+    pub fn queue_host_isolation(&self, req: HostIsolationRequest) -> Result<ActiveResponseAction> {
+        let host_key = req.host.trim().to_ascii_uppercase();
+        anyhow::ensure!(!host_key.is_empty(), "host obrigatorio");
+
+        let mut st = self.state.lock().expect("xdr lock");
+        let is_dc = host_key.contains("DC01")
+            || st
+                .agents
+                .get(&host_key)
+                .and_then(|a| a.role.as_deref())
+                .is_some_and(|r| r.eq_ignore_ascii_case("DomainController"));
+
+        if req.isolate && is_dc && !req.confirm_critical_host {
+            anyhow::bail!(
+                "Guardrail critico: '{host_key}' parece ser Domain Controller. Reenvie com confirm_critical_host=true para isolar."
+            );
+        }
+
+        let cmd = if req.isolate { "isolate_host" } else { "unisolate_host" };
+        let allow_ip = req
+            .allow_siem_ip
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or_else(|| "127.0.0.1".into());
+        let reason = if req.reason.trim().is_empty() {
+            if req.isolate {
+                "Quarentena acionada via CorpSIEM (apenas canal do agente liberado)".into()
+            } else {
+                "Isolamento removido via CorpSIEM".into()
+            }
+        } else {
+            req.reason.trim().to_string()
+        };
+
+        let now = Utc::now();
+        let action = ActiveResponseAction {
+            id: uuid::Uuid::new_v4().to_string(),
+            created_at: now,
+            updated_at: now,
+            host: host_key.clone(),
+            command: cmd.into(),
+            target_ip: allow_ip,
+            ttl_minutes: 0, // isolamento permanece ate liberacao explicita
+            reason: reason.clone(),
+            status: "queued".into(),
+            agent_output: None,
+        };
+
+        if let Some(agent) = st.agents.get_mut(&host_key) {
+            if req.isolate {
+                agent.isolation_by = req.requested_by;
+                agent.isolation_reason = Some(reason);
+            }
+        }
+
+        st.active_responses.push(action.clone());
+        Self::persist(&self.state_file, &st);
+        Ok(action)
+    }
+
+    // ---------------- Live Forensics (Allowlist) ----------------
+
+    pub fn queue_forensics_task(&self, req: ForensicsTaskRequest) -> Result<ForensicsTask> {
+        let host_key = req.host.trim().to_ascii_uppercase();
+        anyhow::ensure!(!host_key.is_empty(), "host obrigatorio");
+
+        let allowed = [
+            "collect_processes",
+            "collect_connections",
+            "collect_persistence",
+            "hash_file",
+            "kill_process",
+        ];
+        anyhow::ensure!(
+            allowed.contains(&req.action.as_str()),
+            "Acao forense invalida '{}' (permitidas: {})",
+            req.action,
+            allowed.join(", ")
+        );
+
+        if req.action == "hash_file" {
+            let t = req.target.as_deref().unwrap_or("").trim();
+            anyhow::ensure!(!t.is_empty(), "target (caminho do arquivo) obrigatorio para hash_file");
+        }
+        if req.action == "kill_process" {
+            let t = req.target.as_deref().unwrap_or("").trim();
+            let pid: u32 = t.parse().context("target deve ser um PID numerico valido para kill_process")?;
+            anyhow::ensure!(pid > 1, "Guardrail: nao e permitido finalizar PID <= 1");
+        }
+
+        let now = Utc::now();
+        let task = ForensicsTask {
+            id: format!("FOR-{}", &uuid::Uuid::new_v4().to_string()[..8].to_ascii_uppercase()),
+            created_at: now,
+            updated_at: now,
+            host: host_key,
+            action: req.action,
+            target: req.target.map(|s| s.trim().to_string()).filter(|s| !s.is_empty()),
+            reason: if req.reason.trim().is_empty() {
+                "Coleta forense sob demanda via CorpSIEM".into()
+            } else {
+                req.reason.trim().to_string()
+            },
+            requested_by: req.requested_by.unwrap_or_else(|| "operador".into()),
+            status: "queued".into(),
+            result: None,
+            error: None,
+        };
+
+        let mut st = self.state.lock().expect("xdr lock");
+        st.forensics_tasks.push(task.clone());
+        Self::persist(&self.state_file, &st);
+        Ok(task)
+    }
+
+    pub fn poll_forensics_for_host(&self, host: &str) -> Vec<ForensicsTask> {
+        let mut st = self.state.lock().expect("xdr lock");
+        let mut out = Vec::new();
+        for t in st.forensics_tasks.iter_mut() {
+            if t.host.eq_ignore_ascii_case(host) && t.status == "queued" {
+                t.status = "delivered".into();
+                t.updated_at = Utc::now();
+                out.push(t.clone());
+            }
+        }
+        if !out.is_empty() {
+            Self::persist(&self.state_file, &st);
+        }
+        out
+    }
+
+    pub fn complete_forensics_task(
+        &self,
+        id: &str,
+        success: bool,
+        result: Option<serde_json::Value>,
+        error: Option<String>,
+    ) -> Result<ForensicsTask> {
+        let mut st = self.state.lock().expect("xdr lock");
+        let task = st
+            .forensics_tasks
+            .iter_mut()
+            .find(|t| t.id == id)
+            .context("Tarefa forense nao encontrada")?;
+        task.status = if success { "completed".into() } else { "failed".into() };
+        task.result = result;
+        task.error = error;
+        task.updated_at = Utc::now();
+        let out = task.clone();
+        Self::persist(&self.state_file, &st);
+        Ok(out)
+    }
+
+    pub fn list_forensics_tasks(&self, host: Option<&str>) -> Vec<ForensicsTask> {
+        let st = self.state.lock().expect("xdr lock");
+        st.forensics_tasks
+            .iter()
+            .rev()
+            .filter(|t| match host {
+                Some(h) if !h.trim().is_empty() => t.host.eq_ignore_ascii_case(h),
+                _ => true,
+            })
+            .take(100)
+            .cloned()
+            .collect()
     }
 
     pub fn list_active_responses(&self) -> Vec<ActiveResponseAction> {
@@ -1295,5 +1544,128 @@ mod tests {
         assert_eq!(incs.len(), 1);
         assert_eq!(incs[0].tactics.len(), 2);
         assert_eq!(incs[0].affected_hosts.len(), 2);
+    }
+
+    #[test]
+    fn host_isolation_enforces_dc01_guardrail_and_updates_agent_state() {
+        let dir = tempfile::tempdir().unwrap();
+        let mgr = XdrManager::open(dir.path(), dir.path()).unwrap();
+
+        mgr.record_heartbeat(AgentHeartbeat {
+            host: "DC01".into(),
+            ip: Some("192.168.10.10".into()),
+            os: Some("windows".into()),
+            os_version: None,
+            domain: Some("corp.local".into()),
+            role: Some("DomainController".into()),
+            agent_version: None,
+            cpu_percent: None,
+            ram_total_mb: None,
+            ram_used_mb: None,
+            disk_free_gb: None,
+            active_response_enabled: true,
+        });
+
+        // Guardrail: DC01 sem confirm_critical_host deve falhar
+        let denied = mgr.queue_host_isolation(HostIsolationRequest {
+            host: "DC01".into(),
+            isolate: true,
+            reason: "teste".into(),
+            requested_by: Some("admin".into()),
+            confirm_critical_host: false,
+            allow_siem_ip: Some("192.168.10.1".into()),
+        });
+        assert!(denied.is_err());
+
+        // APP01 isola sem exigir confirmacao dupla
+        mgr.record_heartbeat(AgentHeartbeat {
+            host: "APP01".into(),
+            ip: Some("192.168.10.20".into()),
+            os: Some("windows".into()),
+            os_version: None,
+            domain: Some("corp.local".into()),
+            role: Some("AppServer".into()),
+            agent_version: None,
+            cpu_percent: None,
+            ram_total_mb: None,
+            ram_used_mb: None,
+            disk_free_gb: None,
+            active_response_enabled: true,
+        });
+
+        let iso = mgr
+            .queue_host_isolation(HostIsolationRequest {
+                host: "APP01".into(),
+                isolate: true,
+                reason: "Webshell detectada".into(),
+                requested_by: Some("analista".into()),
+                confirm_critical_host: false,
+                allow_siem_ip: Some("192.168.10.1".into()),
+            })
+            .unwrap();
+        assert_eq!(iso.command, "isolate_host");
+
+        let polled = mgr.poll_queued_ar_for_host("APP01");
+        assert_eq!(polled.len(), 1);
+        mgr.complete_ar(&iso.id, true, Some("quarantine applied".into())).unwrap();
+        assert!(mgr.list_agents().iter().find(|a| a.host == "APP01").unwrap().isolated);
+
+        let uniso = mgr
+            .queue_host_isolation(HostIsolationRequest {
+                host: "APP01".into(),
+                isolate: false,
+                reason: "Contido".into(),
+                requested_by: Some("admin".into()),
+                confirm_critical_host: false,
+                allow_siem_ip: Some("192.168.10.1".into()),
+            })
+            .unwrap();
+        mgr.complete_ar(&uniso.id, true, Some("released".into())).unwrap();
+        assert!(!mgr.list_agents().iter().find(|a| a.host == "APP01").unwrap().isolated);
+    }
+
+    #[test]
+    fn forensics_task_allowlist_and_lifecycle() {
+        let dir = tempfile::tempdir().unwrap();
+        let mgr = XdrManager::open(dir.path(), dir.path()).unwrap();
+
+        // Comando fora da allowlist deve ser rejeitado
+        let bad = mgr.queue_forensics_task(ForensicsTaskRequest {
+            host: "APP01".into(),
+            action: "run_shell".into(),
+            target: Some("whoami".into()),
+            reason: "nope".into(),
+            requested_by: None,
+        });
+        assert!(bad.is_err());
+
+        // Guardrail PID <= 1
+        let bad_pid = mgr.queue_forensics_task(ForensicsTaskRequest {
+            host: "APP01".into(),
+            action: "kill_process".into(),
+            target: Some("1".into()),
+            reason: "nope".into(),
+            requested_by: None,
+        });
+        assert!(bad_pid.is_err());
+
+        let t = mgr
+            .queue_forensics_task(ForensicsTaskRequest {
+                host: "APP01".into(),
+                action: "collect_processes".into(),
+                target: None,
+                reason: "Investigacao".into(),
+                requested_by: Some("admin".into()),
+            })
+            .unwrap();
+        assert_eq!(t.status, "queued");
+        let delivered = mgr.poll_forensics_for_host("APP01");
+        assert_eq!(delivered.len(), 1);
+        assert_eq!(delivered[0].status, "delivered");
+
+        mgr.complete_forensics_task(&t.id, true, Some(json!({ "processes": [] })), None)
+            .unwrap();
+        let list = mgr.list_forensics_tasks(Some("APP01"));
+        assert_eq!(list[0].status, "completed");
     }
 }

@@ -203,6 +203,42 @@ app.MapPost("/api/siem/active-response/{id}/decision", async (
     return Results.Content(body, "application/json", Encoding.UTF8, code);
 }).RequireAuthorization(new AuthorizeAttribute { Roles = AppRoles.CanManageRules });
 
+app.MapPost("/api/siem/isolation", async (
+    SiemEngineClient siem,
+    AuditTrailService audit,
+    HttpContext http,
+    System.Text.Json.JsonElement payload,
+    CancellationToken ct) =>
+{
+    var user = http.User.Identity?.Name ?? "unknown";
+    var enriched = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object?>>(payload.GetRawText()) ?? [];
+    enriched["requested_by"] = user;
+    var (code, body) = await siem.PostJsonRawAsync("/api/v1/isolation", enriched, ct);
+    var host = enriched.TryGetValue("host", out var h) ? h?.ToString() ?? "host" : "host";
+    await audit.LogAsync(user, "host.isolation", host, code is >= 200 and < 300 ? "Success" : "Denied", body);
+    return Results.Content(body, "application/json", Encoding.UTF8, code);
+}).RequireAuthorization(new AuthorizeAttribute { Roles = AppRoles.CanManageRules });
+
+app.MapGet("/api/siem/forensics", (SiemEngineClient siem, string? host, CancellationToken ct) =>
+    ProxyGet(siem, string.IsNullOrWhiteSpace(host) ? "/api/v1/forensics" : $"/api/v1/forensics?host={Uri.EscapeDataString(host)}", ct)).RequireAuthorization();
+
+app.MapPost("/api/siem/forensics", async (
+    SiemEngineClient siem,
+    AuditTrailService audit,
+    HttpContext http,
+    System.Text.Json.JsonElement payload,
+    CancellationToken ct) =>
+{
+    var user = http.User.Identity?.Name ?? "unknown";
+    var enriched = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object?>>(payload.GetRawText()) ?? [];
+    enriched["requested_by"] = user;
+    var (code, body) = await siem.PostJsonRawAsync("/api/v1/forensics", enriched, ct);
+    var host = enriched.TryGetValue("host", out var h) ? h?.ToString() ?? "host" : "host";
+    var action = enriched.TryGetValue("action", out var a) ? a?.ToString() ?? "forensics" : "forensics";
+    await audit.LogAsync(user, $"forensics.{action}", host, code is >= 200 and < 300 ? "Success" : "Denied", body);
+    return Results.Content(body, "application/json", Encoding.UTF8, code);
+}).RequireAuthorization(new AuthorizeAttribute { Roles = AppRoles.CanManageRules });
+
 app.MapPost("/api/siem/demo-seed", async (
     SiemEngineClient siem,
     AuditTrailService audit,

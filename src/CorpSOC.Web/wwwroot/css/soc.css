@@ -305,3 +305,14 @@ textarea:focus { outline: none; border-color: var(--accent); }
 .sync-toast.done .sync-progress-bar { background: var(--allow); }
 .sync-toast.error .sync-progress-bar { background: var(--drop); }
 @keyframes corpsiem-spin { to { transform: rotate(360deg); } }
+.btn-sm { padding: 4px 10px; font-size: 12px; }
+.btn-danger {
+    background: rgba(239, 68, 68, 0.16);
+    border: 1px solid rgba(239, 68, 68, 0.55);
+    color: #fca5a5;
+}
+.btn-danger:hover { background: rgba(239, 68, 68, 0.28); }
+@keyframes pulse-iso {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.45; }
+}

@@ -20,8 +20,8 @@ use crate::index::SearchParams;
 use crate::parsers::{IngestContext, SourceKind};
 use crate::pipeline::Pipeline;
 use crate::xdr::{
-    ActiveResponseRequest, AgentHeartbeat, FimSnapshotRequest, HostInventorySubmission,
-    ScaSubmission,
+    ActiveResponseRequest, AgentHeartbeat, FimSnapshotRequest, ForensicsTaskRequest,
+    HostInventorySubmission, HostIsolationRequest, ScaSubmission,
 };
 
 pub fn router(pipeline: Arc<Pipeline>) -> Router {
@@ -53,6 +53,11 @@ pub fn router(pipeline: Arc<Pipeline>) -> Router {
         .route("/api/v1/active-response/{id}/decision", post(decide_ar))
         .route("/api/v1/active-response/poll/{host}", get(poll_ar))
         .route("/api/v1/active-response/{id}/complete", post(complete_ar))
+        // ---------------- Isolation & Live Forensics ----------------
+        .route("/api/v1/isolation", post(request_isolation))
+        .route("/api/v1/forensics", get(list_forensics).post(create_forensics))
+        .route("/api/v1/forensics/poll/{host}", get(poll_forensics))
+        .route("/api/v1/forensics/{id}/complete", post(complete_forensics))
         .route("/api/v1/suppressions", get(list_suppressions).post(create_suppression))
         .route("/api/v1/suppressions/{id}", delete(delete_suppression))
         .layer(DefaultBodyLimit::max(16 * 1024 * 1024))
@@ -575,4 +580,67 @@ async fn delete_suppression(
     } else {
         Err((StatusCode::NOT_FOUND, Json(json!({ "error": "Supressao nao encontrada" }))))
     }
+}
+
+async fn request_isolation(
+    State(pipe): State<Arc<Pipeline>>,
+    headers: HeaderMap,
+    Json(req): Json<HostIsolationRequest>,
+) -> Result<impl IntoResponse, (StatusCode, Json<serde_json::Value>)> {
+    check_api_key(&pipe, &headers)?;
+    let act = pipe.xdr.queue_host_isolation(req).map_err(bad_req)?;
+    Ok(Json(act))
+}
+
+async fn list_forensics(
+    State(pipe): State<Arc<Pipeline>>,
+    headers: HeaderMap,
+    Query(q): Query<HostFilterQuery>,
+) -> Result<impl IntoResponse, (StatusCode, Json<serde_json::Value>)> {
+    check_api_key(&pipe, &headers)?;
+    let tasks = pipe.xdr.list_forensics_tasks(q.host.as_deref());
+    Ok(Json(json!({ "total": tasks.len(), "tasks": tasks })))
+}
+
+async fn create_forensics(
+    State(pipe): State<Arc<Pipeline>>,
+    headers: HeaderMap,
+    Json(req): Json<ForensicsTaskRequest>,
+) -> Result<impl IntoResponse, (StatusCode, Json<serde_json::Value>)> {
+    check_api_key(&pipe, &headers)?;
+    let task = pipe.xdr.queue_forensics_task(req).map_err(bad_req)?;
+    Ok(Json(task))
+}
+
+async fn poll_forensics(
+    State(pipe): State<Arc<Pipeline>>,
+    headers: HeaderMap,
+    AxumPath(host): AxumPath<String>,
+) -> Result<impl IntoResponse, (StatusCode, Json<serde_json::Value>)> {
+    check_api_key(&pipe, &headers)?;
+    let tasks = pipe.xdr.poll_forensics_for_host(&host);
+    Ok(Json(json!({ "tasks": tasks })))
+}
+
+#[derive(Debug, Deserialize)]
+struct ForensicsCompleteBody {
+    success: bool,
+    #[serde(default)]
+    result: Option<serde_json::Value>,
+    #[serde(default)]
+    error: Option<String>,
+}
+
+async fn complete_forensics(
+    State(pipe): State<Arc<Pipeline>>,
+    headers: HeaderMap,
+    AxumPath(id): AxumPath<String>,
+    Json(body): Json<ForensicsCompleteBody>,
+) -> Result<impl IntoResponse, (StatusCode, Json<serde_json::Value>)> {
+    check_api_key(&pipe, &headers)?;
+    let task = pipe
+        .xdr
+        .complete_forensics_task(&id, body.success, body.result, body.error)
+        .map_err(bad_req)?;
+    Ok(Json(task))
 }

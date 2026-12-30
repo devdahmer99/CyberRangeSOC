@@ -189,6 +189,30 @@
             <div class="empty">Nenhum agente enviou heartbeat ainda.</div>
         </div>
     </section>
+
+    <section class="card panel">
+        <div class="panel-header">
+            <h2>Contenção &amp; Análise Forense Remota (Live Response Allowlist)</h2>
+            <span id="forensicsCountHint" class="panel-hint">0 tarefas</span>
+        </div>
+        <div class="search-row" style="flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+            <input id="forHost" type="text" placeholder="Host (ex: APP01)" style="max-width:160px;" />
+            <select id="forAction">
+                <option value="collect_processes">Coletar Processos (PID/PPID/Cmdline)</option>
+                <option value="collect_connections">Coletar Conexões de Rede</option>
+                <option value="collect_persistence">Coletar Persistência (Cron/Systemd/Run)</option>
+                <option value="hash_file">Calcular SHA-256 de Arquivo</option>
+                <option value="kill_process">Finalizar Processo por PID</option>
+            </select>
+            <input id="forTarget" type="text" placeholder="PID ou caminho do arquivo (opcional)" style="max-width:260px;" />
+            <button id="btnRunForensics" class="btn btn-primary" type="button">Executar no Agente</button>
+            <button id="btnRefreshForensics" class="btn btn-ghost" type="button">Atualizar</button>
+        </div>
+        <div id="forensicsFeedback" class="panel-hint" style="margin-bottom:8px;"></div>
+        <div id="forensicsList" class="rules-grid">
+            <div class="empty">Nenhuma coleta forense executada ainda.</div>
+        </div>
+    </section>
 </div>
 
 <!-- ==================== ABA 3: FIM (INTEGRIDADE DE ARQUIVOS & REGISTRO) ==================== -->
