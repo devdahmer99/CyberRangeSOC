@@ -10,8 +10,31 @@
 <div id="viewSiem" class="tab-view">
     <section class="search-bar card">
         <div class="search-row">
-            <input id="siemQuery" class="search-input" type="text"
+            <input id="siemQuery" class="search-input" type="text" list="tantivyFields"
                    placeholder='Busca Tantivy/Lucene — ex.: src_ip:192.168.10.99  |  wwwroot  |  event_code:4625  |  CVE-2023-38831' />
+            <datalist id="tantivyFields">
+                <option value="src_ip:"></option>
+                <option value="dst_ip:"></option>
+                <option value="dst_port:"></option>
+                <option value="host:"></option>
+                <option value="source:pfirewall"></option>
+                <option value="source:winevent"></option>
+                <option value="source:iis"></option>
+                <option value="source:nginx"></option>
+                <option value="source:fim"></option>
+                <option value="source:sca"></option>
+                <option value="source:vuln"></option>
+                <option value="event_code:4625"></option>
+                <option value="event_code:4104"></option>
+                <option value="event_code:4769"></option>
+                <option value="outcome:blocked"></option>
+                <option value="outcome:failure"></option>
+                <option value="outcome:denied"></option>
+                <option value="mitre:T1046"></option>
+                <option value="mitre:T1110.003"></option>
+                <option value="mitre:T1190"></option>
+                <option value="mitre:T1505.003"></option>
+            </datalist>
             <select id="siemKind">
                 <option value="">Tipo: Eventos + Alertas</option>
                 <option value="event">Somente Eventos</option>
@@ -21,6 +44,9 @@
                 <option value="">Fonte: Todas</option>
                 <option value="pfirewall">pfirewall (Firewall)</option>
                 <option value="winevent">winevent (AD/Security/Sysmon/PS)</option>
+                <option value="iis">iis (IIS W3C)</option>
+                <option value="nginx">nginx (Nginx/Apache)</option>
+                <option value="syslog">syslog (UDP/TCP 5514)</option>
                 <option value="fim">fim (Integridade SHA-256)</option>
                 <option value="sca">sca (Hardening CIS)</option>
                 <option value="vuln">vuln (Scanner CVE)</option>
@@ -37,6 +63,15 @@
             </select>
             <button id="btnSiemSearch" class="btn btn-primary" type="button">Buscar</button>
             <button id="btnSiemClear" class="btn btn-ghost" type="button">Limpar</button>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center;">
+            <span class="panel-hint">Caça rápida (Threat Hunting):</span>
+            <button type="button" class="btn btn-ghost quick-hunt" data-hunt="event_code:4625">Falhas Logon (4625)</button>
+            <button type="button" class="btn btn-ghost quick-hunt" data-hunt="mitre:T1046">Port Scans (T1046)</button>
+            <button type="button" class="btn btn-ghost quick-hunt" data-hunt="mitre:T1059.001">PowerShell (4104)</button>
+            <button type="button" class="btn btn-ghost quick-hunt" data-hunt="mitre:T1190">Exploração Web</button>
+            <button type="button" class="btn btn-ghost quick-hunt" data-hunt="source:fim">Mudanças FIM</button>
+            <button type="button" class="btn btn-ghost quick-hunt" data-hunt="source:corpsiem-ioc">Matches IOC</button>
         </div>
     </section>
 

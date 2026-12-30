@@ -788,6 +788,13 @@
     });
     ['fAction', 'fProtocol', 'fPath'].forEach((id) => $(id).addEventListener('change', loadLocalFirewall));
 
+    document.querySelectorAll('.quick-hunt').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            $('siemQuery').value = btn.getAttribute('data-hunt') || '';
+            loadSiemOverview();
+        });
+    });
+
     function setupSse() {
         if (!window.EventSource) return;
         try {

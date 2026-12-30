@@ -13,6 +13,7 @@ pub enum SourceKind {
     Auto,
     PFirewall,
     Iis,
+    Nginx,
     WinEvent,
     Wazuh,
     AppAudit,
@@ -24,6 +25,7 @@ impl SourceKind {
         match s.map(|v| v.trim().to_ascii_lowercase()).as_deref() {
             Some("pfirewall") | Some("firewall") => Self::PFirewall,
             Some("iis") | Some("w3c") | Some("web") => Self::Iis,
+            Some("nginx") | Some("apache") | Some("access") => Self::Nginx,
             Some("winevent") | Some("windows") => Self::WinEvent,
             Some("wazuh") => Self::Wazuh,
             Some("app_audit") | Some("audit") => Self::AppAudit,
@@ -52,6 +54,7 @@ pub fn parse_line(line: &str, kind: SourceKind, ctx: &IngestContext) -> Option<E
     match kind {
         SourceKind::PFirewall => parse_pfirewall(line, ctx),
         SourceKind::Iis => parse_iis_w3c(line, ctx),
+        SourceKind::Nginx => parse_nginx_combined(line, ctx),
         SourceKind::WinEvent => json(line).and_then(|v| parse_winevent(&v, ctx)),
         SourceKind::Wazuh => json(line).and_then(|v| parse_wazuh(&v)),
         SourceKind::AppAudit => json(line).and_then(|v| parse_app_audit(&v, ctx)),
@@ -65,6 +68,7 @@ pub fn parse_line(line: &str, kind: SourceKind, ctx: &IngestContext) -> Option<E
             } else {
                 parse_pfirewall(line, ctx)
                     .or_else(|| parse_iis_w3c(line, ctx))
+                    .or_else(|| parse_nginx_combined(line, ctx))
                     .or_else(|| Some(raw_event(line, ctx)))
             }
         }
@@ -231,6 +235,53 @@ pub fn parse_iis_w3c(line: &str, ctx: &IngestContext) -> Option<Event> {
     e.protocol = Some("HTTP".into());
     let full_uri = if uri_query != "-" { format!("{uri_stem}?{uri_query}") } else { uri_stem.to_string() };
     e.message = format!("{method} {full_uri} status={status} ua={user_agent}");
+    e.raw = Some(Value::String(line.to_string()));
+    Some(e)
+}
+
+// ------------------------------------------------------------------ Nginx / Apache Combined Log
+
+/// Formato Combined padrao:
+/// 192.168.10.99 - - [30/Dec/2026:02:10:00 +0000] "GET /login HTTP/1.1" 401 512 "-" "sqlmap/1.8"
+pub fn parse_nginx_combined(line: &str, ctx: &IngestContext) -> Option<Event> {
+    let (ip_part, after_bracket_open) = line.split_once(" [")?;
+    let src_ip = ip_part.split_whitespace().next()?;
+    let (ts_raw, after_bracket_close) = after_bracket_open.split_once("] \"")?;
+    let (req_line, rest) = after_bracket_close.split_once("\" ")?;
+
+    let mut req_parts = req_line.split_whitespace();
+    let method = req_parts.next()?.to_ascii_uppercase();
+    let uri = req_parts.next().unwrap_or("/");
+    if !matches!(method.as_str(), "GET" | "POST" | "PUT" | "DELETE" | "PATCH" | "HEAD" | "OPTIONS") {
+        return None;
+    }
+
+    let mut rest_parts = rest.split_whitespace();
+    let status = rest_parts.next().and_then(|s| s.parse::<u16>().ok()).unwrap_or(0);
+    let ts = DateTime::parse_from_str(ts_raw, "%d/%b/%Y:%H:%M:%S %z")
+        .map(|d| d.with_timezone(&Utc))
+        .unwrap_or_else(|_| Utc::now());
+
+    // Extrai User-Agent (ultimo campo entre aspas)
+    let user_agent = line
+        .rsplit_once(" \"")
+        .map(|(_, ua)| ua.trim_end_matches('"'))
+        .unwrap_or("-");
+
+    let mut e = Event::new("nginx", ts);
+    e.host = ctx.host.clone();
+    e.category = Some("web".into());
+    e.action = Some(method.to_ascii_lowercase());
+    e.outcome = Some(if status >= 400 { "failure" } else { "success" }.into());
+    e.severity = match status {
+        401 | 403 => 4,
+        500..=599 => 5,
+        _ => 1,
+    };
+    e.src_ip = Some(src_ip.to_string());
+    e.event_code = (status > 0).then(|| status.to_string());
+    e.protocol = Some("HTTP".into());
+    e.message = format!("{method} {uri} status={status} ua={user_agent}");
     e.raw = Some(Value::String(line.to_string()));
     Some(e)
 }
