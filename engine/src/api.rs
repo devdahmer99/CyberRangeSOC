@@ -58,6 +58,8 @@ pub fn router(pipeline: Arc<Pipeline>) -> Router {
         .route("/api/v1/forensics", get(list_forensics).post(create_forensics))
         .route("/api/v1/forensics/poll/{host}", get(poll_forensics))
         .route("/api/v1/forensics/{id}/complete", post(complete_forensics))
+        // ---------------- Cloud / SaaS Connectors ----------------
+        .route("/api/v1/cloud/ingest", post(cloud_ingest))
         .route("/api/v1/suppressions", get(list_suppressions).post(create_suppression))
         .route("/api/v1/suppressions/{id}", delete(delete_suppression))
         .layer(DefaultBodyLimit::max(16 * 1024 * 1024))
@@ -643,4 +645,111 @@ async fn complete_forensics(
         .complete_forensics_task(&id, body.success, body.result, body.error)
         .map_err(bad_req)?;
     Ok(Json(task))
+}
+
+#[derive(Debug, Deserialize, Default)]
+struct CloudIngestQuery {
+    provider: Option<String>, // entra | m365 | cloudtrail
+    commit: Option<bool>,
+}
+
+async fn cloud_ingest(
+    State(pipe): State<Arc<Pipeline>>,
+    headers: HeaderMap,
+    Query(q): Query<CloudIngestQuery>,
+    Json(payload): Json<serde_json::Value>,
+) -> Result<impl IntoResponse, (StatusCode, Json<serde_json::Value>)> {
+    check_api_key(&pipe, &headers)?;
+    let provider = q.provider.unwrap_or_else(|| "cloudtrail".into()).to_ascii_lowercase();
+    let now = Utc::now();
+    let mut events = Vec::new();
+
+    if provider == "cloudtrail" {
+        let recs = payload
+            .get("Records")
+            .and_then(|v| v.as_array())
+            .cloned()
+            .unwrap_or_else(|| vec![payload.clone()]);
+        for r in recs {
+            let mut ev = crate::event::Event::new("cloudtrail", now);
+            ev.host = Some(
+                r.get("awsRegion")
+                    .and_then(|v| v.as_str())
+                    .map(|reg| format!("AWS-{reg}"))
+                    .unwrap_or_else(|| "AWS-CLOUD".into()),
+            );
+            ev.category = Some("cloud".into());
+            ev.action = r.get("eventName").and_then(|v| v.as_str()).map(String::from);
+            ev.src_ip = r.get("sourceIPAddress").and_then(|v| v.as_str()).map(String::from);
+            ev.user = r
+                .pointer("/userIdentity/userName")
+                .or_else(|| r.pointer("/userIdentity/arn"))
+                .and_then(|v| v.as_str())
+                .map(String::from);
+            let err_code = r.get("errorCode").and_then(|v| v.as_str());
+            ev.outcome = Some(if err_code.is_some() { "failure".into() } else { "success".into() });
+            ev.severity = if err_code.is_some() { 7 } else { 3 };
+            ev.event_code = ev.action.clone();
+            ev.message = format!(
+                "[CloudTrail] {} on {} by {} from {}{}",
+                ev.action.as_deref().unwrap_or("event"),
+                r.get("eventSource").and_then(|v| v.as_str()).unwrap_or("aws"),
+                ev.user.as_deref().unwrap_or("unknown"),
+                ev.src_ip.as_deref().unwrap_or("-"),
+                err_code.map(|e| format!(" error={e}")).unwrap_or_default()
+            );
+            ev.raw = Some(r);
+            events.push(ev);
+        }
+    } else {
+        // Microsoft Entra ID / M365 sign-in logs
+        let recs = if let Some(arr) = payload.as_array() {
+            arr.clone()
+        } else if let Some(arr) = payload.get("value").and_then(|v| v.as_array()) {
+            arr.clone()
+        } else {
+            vec![payload]
+        };
+        for r in recs {
+            let mut ev = crate::event::Event::new("entra_id", now);
+            ev.host = Some("MICROSOFT-ENTRA".into());
+            ev.category = Some("authentication".into());
+            ev.user = r
+                .get("userPrincipalName")
+                .or_else(|| r.get("userDisplayName"))
+                .and_then(|v| v.as_str())
+                .map(String::from);
+            ev.src_ip = r.get("ipAddress").and_then(|v| v.as_str()).map(String::from);
+            let err_code = r.pointer("/status/errorCode").and_then(|v| v.as_i64()).unwrap_or(0);
+            ev.action = Some("sign_in".into());
+            ev.outcome = Some(if err_code == 0 { "success".into() } else { "failure".into() });
+            ev.severity = if err_code == 0 { 3 } else { 6 };
+            ev.event_code = Some(err_code.to_string());
+            ev.message = format!(
+                "[EntraID] Sign-in {} for {} app={} from {} errorCode={}",
+                ev.outcome.as_deref().unwrap_or("-"),
+                ev.user.as_deref().unwrap_or("-"),
+                r.get("appDisplayName").and_then(|v| v.as_str()).unwrap_or("-"),
+                ev.src_ip.as_deref().unwrap_or("-"),
+                err_code
+            );
+            ev.raw = Some(r);
+            events.push(ev);
+        }
+    }
+
+    let ingested = events.len();
+    let mut alerts_triggered = 0usize;
+    for ev in events {
+        alerts_triggered += pipe.ingest_event(ev).map_err(internal_err)?;
+    }
+    if q.commit.unwrap_or(false) {
+        pipe.store.commit_if_dirty().map_err(internal_err)?;
+    }
+
+    Ok(Json(json!({
+        "provider": provider,
+        "ingested": ingested,
+        "alerts_triggered": alerts_triggered
+    })))
 }

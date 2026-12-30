@@ -20,6 +20,7 @@ builder.Services.AddDbContext<CorpSocDbContext>(opts => opts.UseSqlite(connStr))
 // Autenticacao Hibrida (Cookie local com PBKDF2 + suporte futuro a Windows/AD)
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<IPasswordHasher<AppUser>, PasswordHasher<AppUser>>();
+builder.Services.AddSingleton<LdapAuthService>();
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(opts =>
     {

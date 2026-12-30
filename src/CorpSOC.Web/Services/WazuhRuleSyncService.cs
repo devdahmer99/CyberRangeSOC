@@ -43,7 +43,8 @@ public sealed class WazuhRuleSyncService(
     private static readonly (string FileName, string SourceHint, string OutYaml)[] DefaultWazuhFeeds =
     [
         ("0095-sshd_rules.xml", "syslog", "wazuh-auto-sshd.yml"),
-        ("0575-win-security_rules.xml", "winevent", "wazuh-auto-win-security.yml")
+        ("0580-win-security_rules.xml", "winevent", "wazuh-auto-win-security.yml"),
+        ("0585-win-application_rules.xml", "winevent", "wazuh-auto-win-application.yml")
     ];
 
     public RuleSyncStatus GetStatus() => _status;

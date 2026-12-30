@@ -1,0 +1,198 @@
+id: WAZUH-60114
+name: "General account database changed"
+description: "Convertida de regra oficial Wazuh ID 60114 (nivel original 8)."
+severity: 8
+mitre: [T1098]
+match:
+  source: "winevent"
+  event_code: 640
+---
+id: WAZUH-60117
+name: "Windows audit log was cleared"
+description: "Convertida de regra oficial Wazuh ID 60117 (nivel original 9)."
+severity: 9
+mitre: [T1070.004]
+match:
+  source: "winevent"
+  event_code: 1102
+---
+id: WAZUH-60123
+name: "Logon Failure - Account logon time restriction violation"
+description: "Convertida de regra oficial Wazuh ID 60123 (nivel original 5)."
+severity: 5
+mitre: [T1531]
+match:
+  source: "winevent"
+  event_code: 530
+---
+id: WAZUH-60124
+name: "Logon Failure - Account currently disabled"
+description: "Convertida de regra oficial Wazuh ID 60124 (nivel original 5)."
+severity: 5
+mitre: [T1531]
+match:
+  source: "winevent"
+  event_code: 531
+---
+id: WAZUH-60125
+name: "Logon Failure - Specified account expired"
+description: "Convertida de regra oficial Wazuh ID 60125 (nivel original 5)."
+severity: 5
+mitre: [T1531]
+match:
+  source: "winevent"
+  event_code: 532
+---
+id: WAZUH-60126
+name: "Logon Failure - User not allowed to login at this computer"
+description: "Convertida de regra oficial Wazuh ID 60126 (nivel original 7)."
+severity: 7
+mitre: [T1531]
+match:
+  source: "winevent"
+  event_code: 533
+---
+id: WAZUH-60127
+name: "Logon Failure - User not granted logon type"
+description: "Convertida de regra oficial Wazuh ID 60127 (nivel original 5)."
+severity: 5
+mitre: [T1531]
+match:
+  source: "winevent"
+  event_code: 534
+---
+id: WAZUH-60128
+name: "Logon Failure - Account's password expired"
+description: "Convertida de regra oficial Wazuh ID 60128 (nivel original 5)."
+severity: 5
+mitre: [T1531]
+match:
+  source: "winevent"
+  event_code: 535
+---
+id: WAZUH-60130
+name: "Logon Failure - Account locked out"
+description: "Convertida de regra oficial Wazuh ID 60130 (nivel original 7)."
+severity: 7
+mitre: [T1531]
+match:
+  source: "winevent"
+  event_code: 539
+---
+id: WAZUH-60208
+name: "IKE DoS-prevention mode started"
+description: "Convertida de regra oficial Wazuh ID 60208 (nivel original 8)."
+severity: 8
+match:
+  source: "winevent"
+  event_code: 4646
+---
+id: WAZUH-60210
+name: "An IPsec Quick Mode negotiation failed"
+description: "Convertida de regra oficial Wazuh ID 60210 (nivel original 8)."
+severity: 8
+match:
+  source: "winevent"
+  event_code: 4654
+---
+id: WAZUH-60214
+name: "IPsec dropped an inbound clear text packet that should have been secured"
+description: "Convertida de regra oficial Wazuh ID 60214 (nivel original 8)."
+severity: 8
+match:
+  source: "winevent"
+  event_code: 4963
+---
+id: WAZUH-60216
+name: "During Main Mode negotiation, IPsec received an invalid negotiation packet"
+description: "Convertida de regra oficial Wazuh ID 60216 (nivel original 7)."
+severity: 7
+match:
+  source: "winevent"
+  event_code: 4976
+---
+id: WAZUH-60217
+name: "During Quick Mode negotiation, IPsec received an invalid negotiation packet"
+description: "Convertida de regra oficial Wazuh ID 60217 (nivel original 7)."
+severity: 7
+match:
+  source: "winevent"
+  event_code: 4977
+---
+id: WAZUH-60218
+name: "During Extended Mode negotiation, IPsec received an invalid negotiation packet"
+description: "Convertida de regra oficial Wazuh ID 60218 (nivel original 7)."
+severity: 7
+match:
+  source: "winevent"
+  event_code: 4978
+---
+id: WAZUH-60219
+name: "An IPsec negotiation with a remote computer failed because the IKE and AuthIP IPsec Keying Modules (IKEEXT) service is not started"
+description: "Convertida de regra oficial Wazuh ID 60219 (nivel original 8)."
+severity: 8
+mitre: [T1489]
+match:
+  source: "winevent"
+  event_code: 5453
+---
+id: WAZUH-60220
+name: "IPsec Services failed to get the complete list of network interfaces on the computer"
+description: "Convertida de regra oficial Wazuh ID 60220 (nivel original 8)."
+severity: 8
+match:
+  source: "winevent"
+  event_code: 5480
+---
+id: WAZUH-60221
+name: "IPsec Services failed to initialize RPC server. IPsec Services could not be started"
+description: "Convertida de regra oficial Wazuh ID 60221 (nivel original 8)."
+severity: 8
+mitre: [T1489]
+match:
+  source: "winevent"
+  event_code: 5483
+---
+id: WAZUH-60222
+name: "IPsec Services has experienced a critical failure and has been shut down"
+description: "Convertida de regra oficial Wazuh ID 60222 (nivel original 8)."
+severity: 8
+mitre: [T1529]
+match:
+  source: "winevent"
+  event_code: 5484
+---
+id: WAZUH-60223
+name: "IPsec Services failed to process some IPsec filters on a plug-and-play event for network interfaces"
+description: "Convertida de regra oficial Wazuh ID 60223 (nivel original 8)."
+severity: 8
+match:
+  source: "winevent"
+  event_code: 5485
+---
+id: WAZUH-60224
+name: "IPsec Services was disabled"
+description: "Convertida de regra oficial Wazuh ID 60224 (nivel original 8)."
+severity: 8
+mitre: [T1489]
+match:
+  source: "winevent"
+  event_code: 4710
+---
+id: WAZUH-60225
+name: "IPsec Services encountered a potentially serious failure"
+description: "Convertida de regra oficial Wazuh ID 60225 (nivel original 8)."
+severity: 8
+mitre: [T1489]
+match:
+  source: "winevent"
+  event_code: 4712
+---
+id: WAZUH-60227
+name: "A new external device was recognized by the system"
+description: "Convertida de regra oficial Wazuh ID 60227 (nivel original 8)."
+severity: 8
+mitre: [T1092]
+match:
+  source: "winevent"
+  event_code: 6416

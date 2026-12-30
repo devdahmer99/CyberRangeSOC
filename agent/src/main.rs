@@ -571,6 +571,44 @@ struct IsolationState {
     allow_siem_ip: String,
     allow_siem_port: u16,
     dry_run: bool,
+    #[serde(default)]
+    deadman_ttl_secs: u64,
+    #[serde(default)]
+    last_contact_epoch: u64,
+}
+
+fn now_epoch_secs() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
+}
+
+fn touch_isolation_contact(state_dir: &Path) {
+    let p = isolation_state_path(state_dir);
+    let Ok(raw) = std::fs::read_to_string(&p) else { return };
+    let Ok(mut st) = serde_json::from_str::<IsolationState>(&raw) else { return };
+    if st.isolated && st.deadman_ttl_secs > 0 {
+        st.last_contact_epoch = now_epoch_secs();
+        if let Ok(json) = serde_json::to_string_pretty(&st) {
+            let _ = std::fs::write(&p, json);
+        }
+    }
+}
+
+fn check_deadman_switch(state_dir: &Path, dry_run: bool) -> bool {
+    let p = isolation_state_path(state_dir);
+    let Ok(raw) = std::fs::read_to_string(&p) else { return false };
+    let Ok(st) = serde_json::from_str::<IsolationState>(&raw) else { return false };
+    if st.isolated && st.deadman_ttl_secs > 0 && st.last_contact_epoch > 0 {
+        let elapsed = now_epoch_secs().saturating_sub(st.last_contact_epoch);
+        if elapsed >= st.deadman_ttl_secs {
+            warn!(elapsed, ttl = st.deadman_ttl_secs, "Dead-man switch disparado: sem contato com SIEM, liberando host automaticamente");
+            let _ = remove_host_isolation(state_dir, dry_run || st.dry_run);
+            return true;
+        }
+    }
+    false
 }
 
 fn engine_ip_and_port(engine_url: &str, override_ip: Option<&str>) -> (String, u16) {
@@ -590,13 +628,15 @@ fn isolation_state_path(state_dir: &Path) -> PathBuf {
     state_dir.join("isolation-state.json")
 }
 
-fn apply_host_isolation(state_dir: &Path, siem_ip: &str, siem_port: u16, dry_run: bool) -> (bool, String) {
+fn apply_host_isolation(state_dir: &Path, siem_ip: &str, siem_port: u16, ttl_minutes: u32, dry_run: bool) -> (bool, String) {
     let _ = std::fs::create_dir_all(state_dir);
     let state = IsolationState {
         isolated: true,
         allow_siem_ip: siem_ip.to_string(),
         allow_siem_port: siem_port,
         dry_run,
+        deadman_ttl_secs: (ttl_minutes as u64) * 60,
+        last_contact_epoch: now_epoch_secs(),
     };
     if let Ok(json) = serde_json::to_string_pretty(&state) {
         let _ = std::fs::write(isolation_state_path(state_dir), json);
@@ -605,7 +645,7 @@ fn apply_host_isolation(state_dir: &Path, siem_ip: &str, siem_port: u16, dry_run
     if dry_run {
         return (
             true,
-            format!("[DRY-RUN] Quarentena aplicada: todo trafego bloqueado exceto loopback e {siem_ip}:{siem_port}"),
+            format!("[DRY-RUN] Quarentena aplicada: todo trafego bloqueado exceto loopback e {siem_ip}:{siem_port} (deadman={ttl_minutes}m)"),
         );
     }
 
@@ -975,7 +1015,7 @@ async fn poll_and_execute_responses(cfg: &AgentConfig) {
     }
 
     // 1. Poll de Active Response (isolate_host / unisolate_host)
-    if let Ok(body) = http_get(
+    match http_get(
         &cfg.engine_url,
         &format!("/api/v1/active-response/poll/{}", cfg.host),
         cfg.api_key.as_deref(),
@@ -983,47 +1023,54 @@ async fn poll_and_execute_responses(cfg: &AgentConfig) {
     )
     .await
     {
-        if let Ok(val) = serde_json::from_str::<serde_json::Value>(&body) {
-            if let Some(actions) = val.get("actions").and_then(|v| v.as_array()) {
-                for act in actions {
-                    let id = act.get("id").and_then(|v| v.as_str()).unwrap_or("");
-                    let cmd = act.get("command").and_then(|v| v.as_str()).unwrap_or("");
-                    let target_ip = act.get("target_ip").and_then(|v| v.as_str());
-                    let sig = act.get("signature").and_then(|v| v.as_str());
-                    if id.is_empty() {
-                        continue;
-                    }
-                    let payload = format!("{}|{}|{cmd}|{}", id, cfg.host.to_ascii_uppercase(), target_ip.unwrap_or(""));
-                    if !verify_cmd_sig(cfg.command_secret.as_deref(), &payload, sig) {
-                        warn!(host = %cfg.host, id = %id, cmd = %cmd, "Assinatura HMAC invalida — comando rejeitado");
-                        let complete_body = serde_json::json!({ "success": false, "output": "Rejeitado: assinatura HMAC invalida ou ausente" }).to_string();
-                        let _ = http_post(&cfg.engine_url, &format!("/api/v1/active-response/{id}/complete"), "application/json", &complete_body, cfg.api_key.as_deref(), &cfg.host).await;
-                        continue;
-                    }
-                    let (ok, output) = match cmd {
-                        "isolate_host" => {
-                            let (ip, port) = engine_ip_and_port(&cfg.engine_url, target_ip);
-                            info!(host = %cfg.host, siem = %format!("{ip}:{port}"), dry_run = cfg.dry_run, "Executando isolate_host");
-                            apply_host_isolation(&cfg.state_dir, &ip, port, cfg.dry_run)
+        Ok(body) => {
+            touch_isolation_contact(&cfg.state_dir);
+            if let Ok(val) = serde_json::from_str::<serde_json::Value>(&body) {
+                if let Some(actions) = val.get("actions").and_then(|v| v.as_array()) {
+                    for act in actions {
+                        let id = act.get("id").and_then(|v| v.as_str()).unwrap_or("");
+                        let cmd = act.get("command").and_then(|v| v.as_str()).unwrap_or("");
+                        let target_ip = act.get("target_ip").and_then(|v| v.as_str());
+                        let ttl_min = act.get("ttl_minutes").and_then(|v| v.as_u64()).unwrap_or(0) as u32;
+                        let sig = act.get("signature").and_then(|v| v.as_str());
+                        if id.is_empty() {
+                            continue;
                         }
-                        "unisolate_host" => {
-                            info!(host = %cfg.host, dry_run = cfg.dry_run, "Executando unisolate_host");
-                            remove_host_isolation(&cfg.state_dir, cfg.dry_run)
+                        let payload = format!("{}|{}|{cmd}|{}", id, cfg.host.to_ascii_uppercase(), target_ip.unwrap_or(""));
+                        if !verify_cmd_sig(cfg.command_secret.as_deref(), &payload, sig) {
+                            warn!(host = %cfg.host, id = %id, cmd = %cmd, "Assinatura HMAC invalida — comando rejeitado");
+                            let complete_body = serde_json::json!({ "success": false, "output": "Rejeitado: assinatura HMAC invalida ou ausente" }).to_string();
+                            let _ = http_post(&cfg.engine_url, &format!("/api/v1/active-response/{id}/complete"), "application/json", &complete_body, cfg.api_key.as_deref(), &cfg.host).await;
+                            continue;
                         }
-                        _ => (false, format!("Comando nao suportado pelo agente nativo: {cmd}")),
-                    };
-                    let complete_body = serde_json::json!({ "success": ok, "output": output }).to_string();
-                    let _ = http_post(
-                        &cfg.engine_url,
-                        &format!("/api/v1/active-response/{id}/complete"),
-                        "application/json",
-                        &complete_body,
-                        cfg.api_key.as_deref(),
-                        &cfg.host,
-                    )
-                    .await;
+                        let (ok, output) = match cmd {
+                            "isolate_host" => {
+                                let (ip, port) = engine_ip_and_port(&cfg.engine_url, target_ip);
+                                info!(host = %cfg.host, siem = %format!("{ip}:{port}"), ttl_min, dry_run = cfg.dry_run, "Executando isolate_host");
+                                apply_host_isolation(&cfg.state_dir, &ip, port, ttl_min, cfg.dry_run)
+                            }
+                            "unisolate_host" => {
+                                info!(host = %cfg.host, dry_run = cfg.dry_run, "Executando unisolate_host");
+                                remove_host_isolation(&cfg.state_dir, cfg.dry_run)
+                            }
+                            _ => (false, format!("Comando nao suportado pelo agente nativo: {cmd}")),
+                        };
+                        let complete_body = serde_json::json!({ "success": ok, "output": output }).to_string();
+                        let _ = http_post(
+                            &cfg.engine_url,
+                            &format!("/api/v1/active-response/{id}/complete"),
+                            "application/json",
+                            &complete_body,
+                            cfg.api_key.as_deref(),
+                            &cfg.host,
+                        )
+                        .await;
+                    }
                 }
             }
+        }
+        Err(_) => {
+            check_deadman_switch(&cfg.state_dir, cfg.dry_run);
         }
     }
 
@@ -1303,14 +1350,19 @@ mod tests {
     #[test]
     fn isolation_dry_run_persists_and_clears_state() {
         let dir = tempfile::tempdir().unwrap();
-        let (ok, msg) = apply_host_isolation(dir.path(), "192.168.10.1", 9201, true);
+        let (ok, msg) = apply_host_isolation(dir.path(), "192.168.10.1", 9201, 10, true);
         assert!(ok);
         assert!(msg.contains("DRY-RUN"));
         assert!(isolation_state_path(dir.path()).exists());
+        assert!(!check_deadman_switch(dir.path(), true));
 
-        let (ok2, _) = remove_host_isolation(dir.path(), true);
-        assert!(ok2);
-        assert!(!isolation_state_path(dir.path()).exists());
+        // Simula perda de contato vencendo o TTL do dead-man switch
+        let p = isolation_state_path(dir.path());
+        let mut st: IsolationState = serde_json::from_str(&std::fs::read_to_string(&p).unwrap()).unwrap();
+        st.last_contact_epoch = 1;
+        std::fs::write(&p, serde_json::to_string(&st).unwrap()).unwrap();
+        assert!(check_deadman_switch(dir.path(), true));
+        assert!(!p.exists());
     }
 
     #[test]

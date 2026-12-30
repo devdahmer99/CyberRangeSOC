@@ -15,6 +15,7 @@ namespace CorpSOC.Web.Pages.Account;
 public sealed class LoginModel(
     CorpSocDbContext db,
     IPasswordHasher<AppUser> hasher,
+    LdapAuthService ldap,
     AuditTrailService audit) : PageModel
 {
     private const int MaxFailedAttempts = 5;
@@ -43,44 +44,82 @@ public sealed class LoginModel(
         }
 
         var user = await db.Users.FirstOrDefaultAsync(u => u.Username.ToLower() == uname);
-        if (user is null || !user.IsActive)
-        {
-            await audit.LogAsync(uname, "auth.login", "web", "Denied", "Usuário inexistente ou desativado.");
-            ErrorMessage = "Credenciais inválidas.";
-            return Page();
-        }
 
-        if (user.LockoutUntil.HasValue && user.LockoutUntil.Value > DateTimeOffset.UtcNow)
+        // Fluxo LDAP / Active Directory (quando Ldap:Enabled = true)
+        if (ldap.IsEnabled && (user is null || user.IsDomainAccount))
         {
-            var mins = Math.Max(1, (int)Math.Ceiling((user.LockoutUntil.Value - DateTimeOffset.UtcNow).TotalMinutes));
-            await audit.LogAsync(user.Username, "auth.login_blocked", "web", "Denied", $"Conta bloqueada por {mins} min.");
-            ErrorMessage = $"Conta temporariamente bloqueada por excesso de tentativas. Tente novamente em {mins} minuto(s).";
-            return Page();
-        }
-
-        var verify = hasher.VerifyHashedPassword(user, user.PasswordHash, Password);
-        if (verify == PasswordVerificationResult.Failed)
-        {
-            user.FailedLoginCount++;
-            if (user.FailedLoginCount >= MaxFailedAttempts)
+            var adResult = ldap.Authenticate(Username.Trim(), Password);
+            if (!adResult.Succeeded)
             {
-                user.LockoutUntil = DateTimeOffset.UtcNow.Add(LockoutDuration);
-                user.FailedLoginCount = 0;
-                await db.SaveChangesAsync();
-                await audit.LogAsync(user.Username, "auth.lockout", "web", "Denied", $"Conta bloqueada por {LockoutDuration.TotalMinutes} min após {MaxFailedAttempts} falhas.");
-                ErrorMessage = $"Conta bloqueada por {LockoutDuration.TotalMinutes} minutos após {MaxFailedAttempts} tentativas inválidas.";
+                await audit.LogAsync(uname, "auth.ldap_failed", "ad", "Denied", adResult.Error ?? "Bind LDAP rejeitado.");
+                ErrorMessage = "Credenciais de domínio inválidas.";
                 return Page();
             }
 
+            if (user is null)
+            {
+                user = new AppUser
+                {
+                    Username = uname,
+                    DisplayName = adResult.DisplayName ?? uname,
+                    Email = adResult.Email ?? string.Empty,
+                    Role = adResult.MappedRole,
+                    PasswordHash = "LDAP_MANAGED",
+                    IsActive = true,
+                    IsDomainAccount = true
+                };
+                db.Users.Add(user);
+            }
+            else
+            {
+                user.DisplayName = adResult.DisplayName ?? user.DisplayName;
+                user.Email = adResult.Email ?? user.Email;
+                user.Role = adResult.MappedRole;
+            }
             await db.SaveChangesAsync();
-            await audit.LogAsync(user.Username, "auth.login", "web", "Failure", $"Senha incorreta ({user.FailedLoginCount}/{MaxFailedAttempts}).");
-            ErrorMessage = "Credenciais inválidas.";
-            return Page();
+            await audit.LogAsync(user.Username, "auth.ldap_login", "ad", "Success", $"Bind AD OK -> role {user.Role}.");
         }
-
-        if (verify == PasswordVerificationResult.SuccessRehashNeeded)
+        else
         {
-            user.PasswordHash = hasher.HashPassword(user, Password);
+            if (user is null || !user.IsActive)
+            {
+                await audit.LogAsync(uname, "auth.login", "web", "Denied", "Usuário inexistente ou desativado.");
+                ErrorMessage = "Credenciais inválidas.";
+                return Page();
+            }
+
+            if (user.LockoutUntil.HasValue && user.LockoutUntil.Value > DateTimeOffset.UtcNow)
+            {
+                var mins = Math.Max(1, (int)Math.Ceiling((user.LockoutUntil.Value - DateTimeOffset.UtcNow).TotalMinutes));
+                await audit.LogAsync(user.Username, "auth.login_blocked", "web", "Denied", $"Conta bloqueada por {mins} min.");
+                ErrorMessage = $"Conta temporariamente bloqueada por excesso de tentativas. Tente novamente em {mins} minuto(s).";
+                return Page();
+            }
+
+            var verify = hasher.VerifyHashedPassword(user, user.PasswordHash, Password);
+            if (verify == PasswordVerificationResult.Failed)
+            {
+                user.FailedLoginCount++;
+                if (user.FailedLoginCount >= MaxFailedAttempts)
+                {
+                    user.LockoutUntil = DateTimeOffset.UtcNow.Add(LockoutDuration);
+                    user.FailedLoginCount = 0;
+                    await db.SaveChangesAsync();
+                    await audit.LogAsync(user.Username, "auth.lockout", "web", "Denied", $"Conta bloqueada por {LockoutDuration.TotalMinutes} min após {MaxFailedAttempts} falhas.");
+                    ErrorMessage = $"Conta bloqueada por {LockoutDuration.TotalMinutes} minutos após {MaxFailedAttempts} tentativas inválidas.";
+                    return Page();
+                }
+
+                await db.SaveChangesAsync();
+                await audit.LogAsync(user.Username, "auth.login", "web", "Failure", $"Senha incorreta ({user.FailedLoginCount}/{MaxFailedAttempts}).");
+                ErrorMessage = "Credenciais inválidas.";
+                return Page();
+            }
+
+            if (verify == PasswordVerificationResult.SuccessRehashNeeded)
+            {
+                user.PasswordHash = hasher.HashPassword(user, Password);
+            }
         }
 
         if (user.TotpEnabled && !string.IsNullOrWhiteSpace(user.TotpSecret))
