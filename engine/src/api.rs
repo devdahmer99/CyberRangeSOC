@@ -36,6 +36,9 @@ pub fn router(pipeline: Arc<Pipeline>) -> Router {
         .route("/api/v1/stats", get(stats))
         .route("/api/v1/rules", get(list_rules))
         .route("/api/v1/rules/reload", post(reload_rules))
+        .route("/api/v1/cves/reload", post(reload_cves))
+        .route("/api/v1/ueba/baselines", get(ueba_baselines))
+        .route("/api/v1/diagnostics", get(engine_diagnostics))
         .route("/api/v1/rules/test", post(test_rule))
         .route("/api/v1/rules/import-sigma", post(import_sigma))
         .route("/api/v1/mitre-matrix", get(mitre_matrix))
@@ -265,6 +268,43 @@ async fn reload_rules(
     check_api_key(&pipe, &headers)?;
     let (rule_count, ioc_count) = pipe.reload_rules().map_err(internal_err)?;
     Ok(Json(json!({ "reloaded": true, "active_rules": rule_count, "active_iocs": ioc_count })))
+}
+
+async fn reload_cves(
+    State(pipe): State<Arc<Pipeline>>,
+    headers: HeaderMap,
+) -> Result<impl IntoResponse, (StatusCode, Json<serde_json::Value>)> {
+    check_api_key(&pipe, &headers)?;
+    let rules_dir = std::path::PathBuf::from(
+        std::env::var("CORPSIEM_RULES_DIR").unwrap_or_else(|_| "./rules".into()),
+    );
+    let count = pipe.xdr.reload_cves(&rules_dir).map_err(internal_err)?;
+    Ok(Json(json!({ "reloaded": true, "cve_catalog_total": count })))
+}
+
+async fn ueba_baselines(
+    State(pipe): State<Arc<Pipeline>>,
+    headers: HeaderMap,
+) -> Result<impl IntoResponse, (StatusCode, Json<serde_json::Value>)> {
+    check_api_key(&pipe, &headers)?;
+    Ok(Json(pipe.ueba.summary()))
+}
+
+async fn engine_diagnostics(
+    State(pipe): State<Arc<Pipeline>>,
+    headers: HeaderMap,
+) -> Result<impl IntoResponse, (StatusCode, Json<serde_json::Value>)> {
+    check_api_key(&pipe, &headers)?;
+    let agents = pipe.xdr.list_agents();
+    let isolated = agents.iter().filter(|a| a.isolated).map(|a| a.host.clone()).collect::<Vec<_>>();
+    Ok(Json(json!({
+        "health": pipe.health(),
+        "cve_catalog_total": pipe.xdr.cve_count(),
+        "ueba": pipe.ueba.summary(),
+        "isolated_hosts": isolated,
+        "suppressions_count": pipe.xdr.list_suppressions().len(),
+        "forensics_tasks_count": pipe.xdr.list_forensics_tasks(None).len()
+    })))
 }
 
 #[derive(Debug, Deserialize)]

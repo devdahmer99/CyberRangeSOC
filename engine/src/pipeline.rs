@@ -54,6 +54,7 @@ pub struct Pipeline {
     pub store: Store,
     pub xdr: XdrManager,
     pub playbooks: PlaybookEngine,
+    pub ueba: crate::ueba::UebaEngine,
     detector: Mutex<Detector>,
     ioc: Mutex<IocMatcher>,
     rules_dir: PathBuf,
@@ -97,6 +98,7 @@ impl Pipeline {
             store,
             xdr,
             playbooks,
+            ueba: crate::ueba::UebaEngine::new(),
             detector: Mutex::new(detector),
             ioc: Mutex::new(ioc),
             rules_dir,
@@ -217,6 +219,8 @@ impl Pipeline {
             matcher.evaluate(&ev)
         };
         alerts.extend(ioc_alerts);
+
+        alerts.extend(self.ueba.evaluate(&ev));
 
         let alerts: Vec<Event> = alerts
             .into_iter()

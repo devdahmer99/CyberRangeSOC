@@ -15,6 +15,7 @@ mod playbooks;
 mod sigma;
 mod syslog;
 mod tailer;
+mod ueba;
 mod xdr;
 
 use std::net::SocketAddr;
