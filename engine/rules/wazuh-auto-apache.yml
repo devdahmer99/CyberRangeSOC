@@ -1,0 +1,129 @@
+id: WAZUH-30104
+name: "Apache: Segmentation fault."
+description: "Convertida de regra oficial Wazuh ID 30104 (nivel original 12)."
+severity: 12
+match:
+  source: "nginx"
+  message|contains: ["exit signal segmentation fault"]
+---
+id: WAZUH-30105
+name: "Apache: Attempt to access forbidden file or directory."
+description: "Convertida de regra oficial Wazuh ID 30105 (nivel original 5)."
+severity: 5
+match:
+  source: "nginx"
+  message|contains: ["denied by server configuration"]
+---
+id: WAZUH-30106
+name: "Apache: Attempt to access forbidden directory index."
+description: "Convertida de regra oficial Wazuh ID 30106 (nivel original 5)."
+severity: 5
+match:
+  source: "nginx"
+  message|contains: ["directory index forbidden by rule"]
+---
+id: WAZUH-30107
+name: "Apache: Code Red attack."
+description: "Convertida de regra oficial Wazuh ID 30107 (nivel original 6)."
+severity: 6
+mitre: [T1102]
+match:
+  source: "nginx"
+  message|contains: ["client sent malformed host header"]
+---
+id: WAZUH-30108
+name: "Apache: User authentication failed."
+description: "Convertida de regra oficial Wazuh ID 30108 (nivel original 5)."
+severity: 5
+match:
+  source: "nginx"
+  message|contains: ["authentication failed"]
+---
+id: WAZUH-30109
+name: "Apache: Attempt to login using a non-existent user."
+description: "Convertida de regra oficial Wazuh ID 30109 (nivel original 9)."
+severity: 9
+match:
+  source: "nginx"
+  message|contains: ["found|user", "realm"]
+---
+id: WAZUH-30110
+name: "Apache: User authentication failed."
+description: "Convertida de regra oficial Wazuh ID 30110 (nivel original 5)."
+severity: 5
+match:
+  source: "nginx"
+  message|contains: ["authentication failure"]
+---
+id: WAZUH-30115
+name: "Apache: Invalid URI (bad client request)."
+description: "Convertida de regra oficial Wazuh ID 30115 (nivel original 5)."
+severity: 5
+match:
+  source: "nginx"
+  message|contains: ["invalid uri in request"]
+---
+id: WAZUH-30117
+name: "Apache: Invalid URI, file name too long."
+description: "Convertida de regra oficial Wazuh ID 30117 (nivel original 10)."
+severity: 10
+match:
+  source: "nginx"
+  message|contains: ["file name too long|request failed: uri too long"]
+---
+id: WAZUH-30118
+name: "ModSecurity: Access attempt blocked."
+description: "Convertida de regra oficial Wazuh ID 30118 (nivel original 6)."
+severity: 6
+match:
+  source: "nginx"
+  message|contains: ["mod_security: access denied|modsecurity: access denied"]
+---
+id: WAZUH-30120
+name: "Apache: without resources to run."
+description: "Convertida de regra oficial Wazuh ID 30120 (nivel original 12)."
+severity: 12
+match:
+  source: "nginx"
+  message|contains: ["resource temporarily unavailable:"]
+---
+id: WAZUH-30200
+name: "Modsecurity alert."
+description: "Convertida de regra oficial Wazuh ID 30200 (nivel original 6)."
+severity: 6
+match:
+  source: "nginx"
+  message|contains: ["^mod_security-message:"]
+---
+id: WAZUH-30201
+name: "ModSecurity: Access denied."
+description: "Convertida de regra oficial Wazuh ID 30201 (nivel original 6)."
+severity: 6
+match:
+  source: "nginx"
+  message|contains: ["^mod_security-message: access denied"]
+---
+id: WAZUH-30304
+name: "Apache: Segmentation fault."
+description: "Convertida de regra oficial Wazuh ID 30304 (nivel original 12)."
+severity: 12
+match:
+  source: "nginx"
+  message|contains: ["exit signal segmentation fault"]
+---
+id: WAZUH-30318
+name: "Apache: PHP Notice in Apache log"
+description: "Convertida de regra oficial Wazuh ID 30318 (nivel original 5)."
+severity: 5
+match:
+  source: "nginx"
+  message|contains: ["php notice:"]
+---
+id: WAZUH-30411
+name: "ModSecurity: Rejected a query"
+description: "Convertida de regra oficial Wazuh ID 30411 (nivel original 7)."
+severity: 7
+mitre: [T1083]
+match:
+  source: "nginx"
+  message|contains: ["with code 403"]

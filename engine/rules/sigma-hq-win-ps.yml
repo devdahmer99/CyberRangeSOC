@@ -1,0 +1,1338 @@
+id: SIGMA-91E6956224
+name: "AADInternals PowerShell Cmdlets Execution - PsScript"
+description: "Detects ADDInternals Cmdlet execution. A tool for administering Azure AD and Office 365. Which can be abused by threat actors to attack Azure AD or Office 365."
+severity: 11
+match:
+  source: "powershell"
+  message|contains: ["add-aadint", "convertto-aadint", "disable-aadint", "enable-aadint", "export-aadint", "find-aadint", "get-aadint", "grant-aadint", "initialize-aadint", "install-aadint", "invoke-aadint", "join-aadint"]
+---
+id: SIGMA-FC02819496
+name: "Access to Browser Login Data"
+description: "Adversaries may acquire credentials from web browsers by reading files specific to the target browser. Web browsers commonly save credentials such as website usernames and passwords so that they do not need to be entered"
+severity: 8
+mitre: [T1555.003]
+match:
+  source: "powershell"
+  message|contains: ["copy-item", "-destination", "\\opera software\\opera stable\\login data", "\\mozilla\\firefox\\profiles", "\\microsoft\\edge\\user data\\default", "\\google\\chrome\\user data\\default\\login data", "\\google\\chrome\\user data\\default\\login data for account"]
+---
+id: SIGMA-9E620995F2
+name: "Potential Active Directory Enumeration Using AD Module - PsScript"
+description: "Detects usage of the \"Import-Module\" cmdlet to load the \"Microsoft.ActiveDirectory.Management.dl\" DLL. Which is often used by attackers to perform AD enumeration."
+severity: 8
+match:
+  source: "powershell"
+  message|contains: ["import-module", "microsoft.activedirectory.management.dll", "ipmo microsoft.activedirectory.management.dll"]
+---
+id: SIGMA-4368354E17
+name: "Powershell Add Name Resolution Policy Table Rule"
+description: "Detects powershell scripts that adds a Name Resolution Policy Table (NRPT) rule for the specified namespace. This will bypass the default DNS server and uses a specified server for answering the query."
+severity: 11
+mitre: [T1565]
+match:
+  source: "powershell"
+  message|contains: ["add-dnsclientnrptrule", "-namesp", "-namese"]
+---
+id: SIGMA-155C7FD547
+name: "Add Windows Capability Via PowerShell Script"
+description: "Detects usage of the \"Add-WindowsCapability\" cmdlet to add Windows capabilities. Notable capabilities could be \"OpenSSH\" and others."
+severity: 8
+match:
+  source: "powershell"
+  message|contains: ["add-windowscapability", "-name openssh."]
+---
+id: SIGMA-BF72941ACB
+name: "PowerShell ADRecon Execution"
+description: "Detects execution of ADRecon.ps1 for AD reconnaissance which has been reported to be actively used by FIN7"
+severity: 11
+mitre: [T1059.001]
+match:
+  source: "powershell"
+  message|contains: ["function get-adrexcelcomob", "get-adrgpo", "get-adrdomaincontroller", "adrecon-report.xlsx"]
+---
+id: SIGMA-E50D5D260C
+name: "New User Account Creation Attempt Via ADSI"
+description: "Detects an attempt to create a new user account via ADSI (Active Directory Service Interfaces) using either the WinNT or LDAP provider. This is an uncommon method to create user accounts and may indicate an attempt to ev"
+severity: 8
+mitre: [T1136.001, T1136.002]
+match:
+  source: "powershell"
+  message|contains: ["[adsi]", ".create(\"user", ".create('user", "winnt://", "ldap://"]
+---
+id: SIGMA-E0D6C0872D
+name: "AMSI Bypass Pattern Assembly GetType"
+description: "Detects code fragments found in small and obfuscated AMSI bypass PowerShell scripts"
+severity: 11
+mitre: [T1685]
+match:
+  source: "powershell"
+  message|contains: ["[ref].assembly.gettype", "setvalue($null,$true)", "nonpublic,static"]
+---
+id: SIGMA-FA2559C811
+name: "Potential AMSI Bypass Script Using NULL Bits"
+description: "Detects usage of special strings/null bits in order to potentially bypass AMSI functionalities"
+severity: 8
+mitre: [T1685]
+match:
+  source: "powershell"
+  message|contains: ["if(0){{{0}}}' -f $(0 -as [char]) +", "#<null>"]
+---
+id: SIGMA-3CEB2083A2
+name: "Silence.EDA Detection"
+description: "Detects Silence EmpireDNSAgent as described in the Group-IP report"
+severity: 14
+mitre: [T1059.001, T1071.004, T1572, T1529]
+match:
+  source: "powershell"
+  message|contains: ["system.diagnostics.process", "stop-computer", "restart-computer", "exception in execution", "$cmdargs", "close-dnscat2tunnel", "set type=$lookuptype`nserver", "$command | nslookup 2>&1 | out-string", "new-randomdnsfield", "[convert]::tostring($synoptions, 16)", "$session.dead = $true", "$session[\"driver\"] -eq"]
+---
+id: SIGMA-96C982FE3D
+name: "Get-ADUser Enumeration Using UserAccountControl Flags"
+description: "Detects AS-REP roasting is an attack that is often-overlooked. It is not very common as you have to explicitly set accounts that do not require pre-authentication."
+severity: 8
+mitre: [T1033]
+match:
+  source: "powershell"
+  message|contains: ["get-aduser", "-filter", "useraccountcontrol", "-band", "4194304"]
+---
+id: SIGMA-E4F93C9939
+name: "Potential Data Exfiltration Via Audio File"
+description: "Detects potential exfiltration attempt via audio file using PowerShell"
+severity: 8
+match:
+  source: "powershell"
+  message|contains: ["[system.math]::", "[io.filemode]::", "binarywriter", "0x52", "0x49", "0x46", "0x57", "0x41", "0x56", "0x45", "0xac"]
+---
+id: SIGMA-C1DDA054D6
+name: "Automated Collection Command PowerShell"
+description: "Once established within a system or network, an adversary may use automated techniques for collecting internal data."
+severity: 8
+mitre: [T1119]
+match:
+  source: "powershell"
+  message|contains: [".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".rtf", ".pdf", ".txt", "get-childitem", "-recurse", "-include"]
+---
+id: SIGMA-D4A11F6323
+name: "Windows Screen Capture with CopyFromScreen"
+description: "Adversaries may attempt to take screen captures of the desktop to gather information over the course of an operation. Screen capturing functionality may be included as a feature of a remote access tool used in post-compr"
+severity: 8
+mitre: [T1113]
+match:
+  source: "powershell"
+  message|contains: [".copyfromscreen"]
+---
+id: SIGMA-26B692DC17
+name: "Clear PowerShell History - PowerShell"
+description: "Detects keywords that could indicate clearing PowerShell history"
+severity: 8
+mitre: [T1070.003]
+match:
+  source: "powershell"
+  message|contains: ["del", "remove-item", "rm", "(get-psreadlineoption).historysavepath", "set-psreadlineoption", "–historysavestyle", "savenothing", "-historysavestyle"]
+---
+id: SIGMA-BDE47D4B99
+name: "Clearing Windows Console History"
+description: "Identifies when a user attempts to clear console history. An adversary may clear the command history of a compromised account to conceal the actions undertaken during an intrusion."
+severity: 11
+mitre: [T1070, T1070.003]
+match:
+  source: "powershell"
+  message|contains: ["clear-history", "remove-item", "rm", "consolehost_history.txt", "(get-psreadlineoption).historysavepath"]
+---
+id: SIGMA-4FF4AD3E9F
+name: "PowerShell Dynamic Module Invocation Via ExportedCommands Array Index - PS Script"
+description: "Detects obfuscated PowerShell scripts that enumerate Microsoft.PowerShell.Utility exported commands and invoke cmdlets indirectly by array index. This can be used to evade detections that look for explicit strings such a"
+severity: 8
+mitre: [T1027, T1059.001]
+match:
+  source: "powershell"
+  message|contains: ["get-module", "gmo", "listavailable", "microsoft.powershell.utility", "exportedcommands", "values", "[*]"]
+---
+id: SIGMA-363ECCC027
+name: "Powershell Create Scheduled Task"
+description: "Adversaries may abuse the Windows Task Scheduler to perform task scheduling for initial or recurring execution of malicious code"
+severity: 8
+mitre: [T1053.005]
+match:
+  source: "powershell"
+  message|contains: ["new-scheduledtaskaction", "new-scheduledtasktrigger", "new-scheduledtaskprincipal", "new-scheduledtasksettingsset", "new-scheduledtask", "register-scheduledtask", "invoke-cimmethod", "-classname", "ps_scheduledtask", "-namespace", "root\\microsoft\\windows\\taskscheduler", "microsoft.powershell.core\\export-modulemember"]
+---
+id: SIGMA-DB88552990
+name: "Computer Discovery And Export Via Get-ADComputer Cmdlet - PowerShell"
+description: "Detects usage of the Get-ADComputer cmdlet to collect computer information and output it to a file"
+severity: 8
+mitre: [T1033]
+match:
+  source: "powershell"
+  message|contains: ["get-adcomputer", "-filter \\*", "| select", "out-file", "set-content", "add-content"]
+---
+id: SIGMA-63BF879499
+name: "Powershell Install a DLL in System Directory"
+description: "Uses PowerShell to install/copy a file into a system directory such as \"System32\" or \"SysWOW64\""
+severity: 11
+mitre: [T1556.002]
+match:
+  source: "powershell"
+  message|contains: ["(copy-item|cpi) .{2,128} -destination .{1,32}\\\\windows\\\\(system32|syswow64)"]
+---
+id: SIGMA-2359021547
+name: "Registry-Free Process Scope COR_PROFILER"
+description: "Adversaries may leverage the COR_PROFILER environment variable to hijack the execution flow of programs that load the .NET CLR. The COR_PROFILER is a .NET Framework feature which allows developers to specify an unmanaged"
+severity: 8
+mitre: [T1574.012]
+match:
+  source: "powershell"
+  message|contains: ["$env:cor_enable_profiling", "$env:cor_profiler", "$env:cor_profiler_path"]
+---
+id: SIGMA-243DE76F47
+name: "PowerShell Create Local User"
+description: "Detects creation of a local user via PowerShell"
+severity: 8
+mitre: [T1059.001, T1136.001]
+match:
+  source: "powershell"
+  message|contains: ["new-localuser"]
+---
+id: SIGMA-02122374B7
+name: "DMSA Service Account Created in Specific OUs - PowerShell"
+description: "Detects the creation of a dMSA service account using the New-ADServiceAccount cmdlet in certain OUs. The fact that the cmdlet is used to create a dMSASvc account in a specific OU is highly suspicious. It is a pattern try"
+severity: 8
+mitre: [T1078.002, T1098]
+match:
+  source: "powershell"
+  message|contains: ["new-adserviceaccount", "-createdelegatedserviceaccount", "-path"]
+---
+id: SIGMA-AFD12FEDB0
+name: "Create Volume Shadow Copy with Powershell"
+description: "Adversaries may attempt to access or create a copy of the Active Directory domain database in order to steal credential information"
+severity: 11
+mitre: [T1003.003]
+match:
+  source: "powershell"
+  message|contains: ["win32_shadowcopy", ").create(", "clientaccessible"]
+---
+id: SIGMA-D93129CD1E
+name: "Powershell Detect Virtualization Environment"
+description: "Adversaries may employ various system checks to detect and avoid virtualization and analysis environments. This may include changing behaviors based on the results of checks for the presence of artifacts indicative of a"
+severity: 8
+mitre: [T1497.001]
+match:
+  source: "powershell"
+  message|contains: ["get-wmiobject", "gwmi", "msacpi_thermalzonetemperature", "win32_computersystem"]
+---
+id: SIGMA-1F6399CF2C
+name: "DirectorySearcher Powershell Exploitation"
+description: "Enumerates Active Directory to determine computers that are joined to the domain"
+severity: 8
+mitre: [T1018]
+match:
+  source: "powershell"
+  message|contains: ["new-object", "system.directoryservices.directorysearcher", ".propertiestoload.add", ".findall()", "properties.name"]
+---
+id: SIGMA-B29A93FB08
+name: "Manipulation of User Computer or Group Security Principals Across AD"
+description: "Adversaries may create a domain account to maintain access to victim systems. Domain accounts are those managed by Active Directory Domain Services where access and permissions are configured across systems and services"
+severity: 8
+mitre: [T1136.002]
+match:
+  source: "powershell"
+  message|contains: ["system.directoryservices.accountmanagement"]
+---
+id: SIGMA-602F566969
+name: "Disable Powershell Command History"
+description: "Detects scripts or commands that disabled the Powershell command history by removing psreadline module"
+severity: 11
+mitre: [T1070.003]
+match:
+  source: "powershell"
+  message|contains: ["remove-module", "psreadline"]
+---
+id: SIGMA-99C4658D2C
+name: "Disable-WindowsOptionalFeature Command PowerShell"
+description: "Detect built in PowerShell cmdlet Disable-WindowsOptionalFeature, Deployment Image Servicing and Management tool. Similar to DISM.exe, this cmdlet is used to enumerate, install, uninstall, configure, and update features"
+severity: 11
+mitre: [T1685]
+match:
+  source: "powershell"
+  message|contains: ["disable-windowsoptionalfeature", "-online", "-featurename", "windows-defender-gui", "windows-defender-features", "windows-defender", "windows-defender-applicationguard"]
+---
+id: SIGMA-DDCD88CB7F
+name: "Potential In-Memory Execution Using Reflection.Assembly"
+description: "Detects usage of \"Reflection.Assembly\" load functions to dynamically load assemblies in memory"
+severity: 8
+mitre: [T1620]
+match:
+  source: "powershell"
+  message|contains: ["[reflection.assembly]::load", "sqlserver: { set-location"]
+---
+id: SIGMA-3C7D15873B
+name: "Potential COM Objects Download Cradles Usage - PS Script"
+description: "Detects usage of COM objects that can be abused to download files in PowerShell by CLSID"
+severity: 8
+mitre: [T1105]
+match:
+  source: "powershell"
+  message|contains: ["[type]::gettypefromclsid(", "0002df01-0000-0000-c000-000000000046", "f6d90f16-9c73-11d3-b32e-00c04f990bb4", "f5078f35-c551-11d3-89b9-0000f81fe221", "88d96a0a-f192-11d4-a65f-0040963251e5", "afba6b42-5692-48ea-8141-dc517dcf0ef1", "afb40ffd-b609-40a3-9828-f88bbe11e4e3", "88d96a0b-f192-11d4-a65f-0040963251e5", "2087c2f4-2cef-4953-a8ab-66779b670495", "000209ff-0000-0000-c000-000000000046", "00024500-0000-0000-c000-000000000046"]
+---
+id: SIGMA-846C7A878E
+name: "DSInternals Suspicious PowerShell Cmdlets - ScriptBlock"
+description: "Detects execution and usage of the DSInternals PowerShell module. Which can be used to perform what might be considered as suspicious activity such as dumping DPAPI backup keys or manipulating NTDS.DIT files. The DSInter"
+severity: 11
+mitre: [T1059.001]
+match:
+  source: "powershell"
+  message|contains: ["add-addbsidhistory", "add-adngckey", "add-adreplngckey", "convertfrom-admanagedpasswordblob", "convertfrom-gpprefpassword", "convertfrom-managedpasswordblob", "convertfrom-unattendxmlpassword", "convertfrom-unicodepassword", "convertto-aadhash", "convertto-gpprefpassword", "convertto-kerberoskey", "convertto-lmhash"]
+---
+id: SIGMA-99C49D9C34
+name: "Dump Credentials from Windows Credential Manager With PowerShell"
+description: "Adversaries may search for common password storage locations to obtain user credentials. Passwords are stored in several places on a system, depending on the operating system or application holding the credentials."
+severity: 8
+mitre: [T1555]
+match:
+  source: "powershell"
+  message|contains: ["get-passwordvaultcredentials", "get-credmancreds", "new-object", "windows.security.credentials.passwordvault", "microsoft.csharp.csharpcodeprovider", "[system.runtime.interopservices.runtimeenvironment]::getruntimedirectory())", "collections.arraylist", "system.codedom.compiler.compilerparameters"]
+---
+id: SIGMA-991A9744F2
+name: "Enable Windows Remote Management"
+description: "Adversaries may use Valid Accounts to interact with remote systems using Windows Remote Management (WinRM). The adversary may then perform actions as the logged-on user."
+severity: 8
+mitre: [T1021.006]
+match:
+  source: "powershell"
+  message|contains: ["enable-psremoting"]
+---
+id: SIGMA-55C925C171
+name: "Potential Suspicious Windows Feature Enabled"
+description: "Detects usage of the built-in PowerShell cmdlet \"Enable-WindowsOptionalFeature\" used as a Deployment Image Servicing and Management tool. Similar to DISM.exe, this cmdlet is used to enumerate, install, uninstall, configu"
+severity: 8
+match:
+  source: "powershell"
+  message|contains: ["enable-windowsoptionalfeature", "-online", "-featurename", "telnetserver", "internet-explorer-optional-amd64", "tftp", "smb1protocol", "client-projfs", "microsoft-windows-subsystem-linux"]
+---
+id: SIGMA-603C663052
+name: "Enumerate Credentials from Windows Credential Manager With PowerShell"
+description: "Adversaries may search for common password storage locations to obtain user credentials. Passwords are stored in several places on a system, depending on the operating system or application holding the credentials."
+severity: 8
+mitre: [T1555]
+match:
+  source: "powershell"
+  message|contains: ["vaultcmd", "/listcreds:", "windows credentials", "web credentials"]
+---
+id: SIGMA-115FDBA9F0
+name: "Disable of ETW Trace - Powershell"
+description: "Detects usage of powershell cmdlets to disable or remove ETW trace sessions"
+severity: 11
+mitre: [T1070, T1685]
+match:
+  source: "powershell"
+  message|contains: ["remove-etwtraceprovider", "set-etwtraceprovider", "0x11"]
+---
+id: SIGMA-AA7A3FCEBE
+name: "Certificate Exported Via PowerShell - ScriptBlock"
+description: "Detects calls to cmdlets inside of PowerShell scripts that are used to export certificates from the local certificate store. Threat actors were seen abusing this to steal private keys from compromised machines."
+severity: 8
+mitre: [T1552.004]
+match:
+  source: "powershell"
+  message|contains: ["export-pfxcertificate", "export-certificate", "cmdletstoexport = @("]
+---
+id: SIGMA-DF69CB1DB8
+name: "Suspicious FromBase64String Usage On Gzip Archive - Ps Script"
+description: "Detects attempts of decoding a base64 Gzip archive in a PowerShell script. This technique is often used as a method to load malicious content into memory afterward."
+severity: 8
+mitre: [T1132.001]
+match:
+  source: "powershell"
+  message|contains: ["frombase64string", "memorystream", "h4si"]
+---
+id: SIGMA-95AFC12E3C
+name: "Service Registry Permissions Weakness Check"
+description: "Adversaries may execute their own malicious payloads by hijacking the Registry entries used by services. Adversaries may use flaws in the permissions for registry to redirect from the originally specified executable to o"
+severity: 8
+mitre: [T1574.011]
+match:
+  source: "powershell"
+  message|contains: ["get-acl", "registry::hklm\\system\\currentcontrolset\\services\\"]
+---
+id: SIGMA-36BED6B2E9
+name: "Active Directory Computers Enumeration With Get-AdComputer"
+description: "Detects usage of the \"Get-AdComputer\" to enumerate Computers or properties within Active Directory."
+severity: 5
+mitre: [T1018, T1087.002]
+match:
+  source: "powershell"
+  message|contains: ["get-adcomputer", "-filter", "-ldapfilter", "-properties"]
+---
+id: SIGMA-8C3A6607B7
+name: "Active Directory Group Enumeration With Get-AdGroup"
+description: "Detects usage of the \"Get-AdGroup\" cmdlet to enumerate Groups within Active Directory"
+severity: 5
+mitre: [T1069.002]
+match:
+  source: "powershell"
+  message|contains: ["get-adgroup", "-filter"]
+---
+id: SIGMA-060C3EF1FD
+name: "Suspicious Get-ADReplAccount"
+description: "The DSInternals PowerShell Module exposes several internal features of Active Directory and Azure Active Directory. These include FIDO2 and NGC key auditing, offline ntds.dit file manipulation, password auditing, DC reco"
+severity: 8
+mitre: [T1003.006]
+match:
+  source: "powershell"
+  message|contains: ["get-adreplaccount", "-all", "-server"]
+---
+id: SIGMA-E0565F5DD4
+name: "Automated Collection Bookmarks Using Get-ChildItem PowerShell"
+description: "Adversaries may enumerate browser bookmarks to learn more about compromised hosts. Browser bookmarks may reveal personal information about users (ex: banking sites, interests, social media, etc.) as well as details about"
+severity: 5
+mitre: [T1217]
+match:
+  source: "powershell"
+  message|contains: ["get-childitem", "-recurse", "-path", "-filter bookmarks", "-erroraction silentlycontinue", "-force"]
+---
+id: SIGMA-904E8E618E
+name: "Security Software Discovery Via Powershell Script"
+description: "Detects calls to \"get-process\" where the output is piped to a \"where-object\" filter to search for security solution processes. Adversaries may attempt to get a listing of security software, configurations, defensive tool"
+severity: 8
+mitre: [T1518.001]
+match:
+  source: "powershell"
+  message|contains: ["get-process | \\?", "get-process | where", "gps | \\?", "gps | where", "company -like", "description -like", "name -like", "path -like", "product -like", "\\*avira\\*", "\\*carbonblack\\*", "\\*cylance\\*"]
+---
+id: SIGMA-3245CD30E0
+name: "HackTool - Rubeus Execution - ScriptBlock"
+description: "Detects the execution of the hacktool Rubeus using specific command line flags"
+severity: 11
+mitre: [T1003, T1558.003, T1550.003]
+match:
+  source: "powershell"
+  message|contains: ["asreproast", "dump /service:krbtgt", "dump /luid:0x", "kerberoast", "createnetonly /program:", "ptt /ticket:", "/impersonateuser:", "renew /ticket:", "asktgt /user:", "harvest /interval:", "s4u /user:", "s4u /ticket:"]
+---
+id: SIGMA-851FD622B6
+name: "HackTool - WinPwn Execution - ScriptBlock"
+description: "Detects scriptblock text keywords indicative of potential usge of the tool WinPwn. A tool for Windows and Active Directory reconnaissance and exploitation."
+severity: 11
+mitre: [T1046, T1082, T1106, T1518, T1548.002, T1552.001]
+match:
+  source: "powershell"
+  message|contains: ["offline_winpwn", "winpwn", "winpwn.exe", "winpwn.ps1"]
+---
+id: SIGMA-F5D1DEF81D
+name: "PowerShell Hotfix Enumeration"
+description: "Detects call to \"Win32_QuickFixEngineering\" in order to enumerate installed hotfixes often used in \"enum\" scripts by attackers"
+severity: 8
+match:
+  source: "powershell"
+  message|contains: ["win32_quickfixengineering", "hotfixid"]
+---
+id: SIGMA-4C4AF3CD21
+name: "PowerShell ICMP Exfiltration"
+description: "Detects Exfiltration Over Alternative Protocol - ICMP. Adversaries may steal data by exfiltrating it over an un-encrypted network protocol other than that of the existing command and control channel."
+severity: 8
+mitre: [T1048.003]
+match:
+  source: "powershell"
+  message|contains: ["new-object", "system.net.networkinformation.ping", ".send("]
+---
+id: SIGMA-21F9162C5F
+name: "Import PowerShell Modules From Suspicious Directories"
+description: "Detects powershell scripts that import modules from suspicious directories"
+severity: 8
+mitre: [T1059.001]
+match:
+  source: "powershell"
+  message|contains: ["import-module \"$env:temp\\", "import-module '$env:temp\\", "import-module $env:temp\\", "import-module \"$env:appdata\\", "import-module '$env:appdata\\", "import-module $env:appdata\\", "import-module c:\\users\\public\\", "ipmo \"$env:temp\\", "ipmo '$env:temp\\", "ipmo $env:temp\\", "ipmo \"$env:appdata\\", "ipmo '$env:appdata\\"]
+---
+id: SIGMA-975B22629A
+name: "Unsigned AppX Installation Attempt Using Add-AppxPackage - PsScript"
+description: "Detects usage of the \"Add-AppxPackage\" or it's alias \"Add-AppPackage\" to install unsigned AppX packages"
+severity: 8
+match:
+  source: "powershell"
+  message|contains: ["add-apppackage", "add-appxpackage", "-allowunsigned"]
+---
+id: SIGMA-7B836D7F17
+name: "Execute Invoke-command on Remote Host"
+description: "Adversaries may use Valid Accounts to interact with remote systems using Windows Remote Management (WinRM). The adversary may then perform actions as the logged-on user."
+severity: 8
+mitre: [T1021.006]
+match:
+  source: "powershell"
+  message|contains: ["invoke-command", "-computername"]
+---
+id: SIGMA-73E673400D
+name: "Invoke-Obfuscation CLIP+ Launcher - PowerShell"
+description: "Detects Obfuscated use of Clip.exe to execute PowerShell"
+severity: 11
+mitre: [T1027, T1059.001]
+match:
+  source: "powershell"
+  message|contains: ["cmd.{0,5}(?:/c|/r).+clip(?:\\.exe)?.{0,4}&&.+clipboard]::\\(\\s\\\\\"\\{\\d\\}.+-f.+\""]
+---
+id: SIGMA-779C8C120E
+name: "Invoke-Obfuscation STDIN+ Launcher - Powershell"
+description: "Detects Obfuscated use of stdin to execute PowerShell"
+severity: 11
+mitre: [T1027, T1059.001]
+match:
+  source: "powershell"
+  message|contains: ["cmd.{0,5}(?:/c|/r).+powershell.+(?:\\$?\\{?input\\}?|noexit).+\""]
+---
+id: SIGMA-0ADFBC140E
+name: "Invoke-Obfuscation VAR+ Launcher - PowerShell"
+description: "Detects Obfuscated use of Environment Variables to execute PowerShell"
+severity: 11
+mitre: [T1027, T1059.001]
+match:
+  source: "powershell"
+  message|contains: ["cmd.{0,5}(?:/c|/r)(?:\\s|)\"set\\s[a-za-z]{3,6}.*(?:\\{\\d\\}){1,}\\\\\"\\s+?-f(?:.*\\)){1,}.*\""]
+---
+id: SIGMA-20E5497E33
+name: "Invoke-Obfuscation COMPRESS OBFUSCATION - PowerShell"
+description: "Detects Obfuscated Powershell via COMPRESS OBFUSCATION"
+severity: 8
+mitre: [T1027, T1059.001]
+match:
+  source: "powershell"
+  message|contains: ["new-object", "text.encoding]::ascii", "system.io.compression.deflatestream", "system.io.streamreader", "readtoend"]
+---
+id: SIGMA-E6CB92B4B4
+name: "Invoke-Obfuscation RUNDLL LAUNCHER - PowerShell"
+description: "Detects Obfuscated Powershell via RUNDLL LAUNCHER"
+severity: 8
+mitre: [T1027, T1059.001]
+match:
+  source: "powershell"
+  message|contains: ["rundll32.exe", "shell32.dll", "shellexec_rundll", "powershell"]
+---
+id: SIGMA-86B896BAFF
+name: "Invoke-Obfuscation Via Stdin - Powershell"
+description: "Detects Obfuscated Powershell via Stdin in Scripts"
+severity: 11
+mitre: [T1027, T1059.001]
+match:
+  source: "powershell"
+  message|contains: ["(?i)(set).*&&\\s?set.*(environment|invoke|\\$\\{?input).*&&.*\""]
+---
+id: SIGMA-DB92DD33A3
+name: "Invoke-Obfuscation Via Use Clip - Powershell"
+description: "Detects Obfuscated Powershell via use Clip.exe in Scripts"
+severity: 11
+mitre: [T1027, T1059.001]
+match:
+  source: "powershell"
+  message|contains: ["(?i)echo.*clip.*&&.*(clipboard|i`?n`?v`?o`?k`?e`?)"]
+---
+id: SIGMA-E55A519547
+name: "Invoke-Obfuscation Via Use MSHTA - PowerShell"
+description: "Detects Obfuscated Powershell via use MSHTA in Scripts"
+severity: 11
+mitre: [T1027, T1059.001]
+match:
+  source: "powershell"
+  message|contains: ["set", "&&", "mshta", "vbscript:createobject", ".run", "(window.close)"]
+---
+id: SIGMA-A5A30A6E75
+name: "Invoke-Obfuscation Via Use Rundll32 - PowerShell"
+description: "Detects Obfuscated Powershell via use Rundll32 in Scripts"
+severity: 11
+mitre: [T1027, T1059.001]
+match:
+  source: "powershell"
+  message|contains: ["&&", "rundll32", "shell32.dll", "shellexec_rundll", "value", "invoke", "comspec", "iex"]
+---
+id: SIGMA-E54F51496B
+name: "Invoke-Obfuscation VAR++ LAUNCHER OBFUSCATION - PowerShell"
+description: "Detects Obfuscated Powershell via VAR++ LAUNCHER"
+severity: 11
+mitre: [T1027, T1059.001]
+match:
+  source: "powershell"
+  message|contains: ["(?i)&&set.*(\\{\\d\\}){2,}\\\\\"\\s+?-f.*&&.*cmd.*/c"]
+---
+id: SIGMA-34F90D3CC2
+name: "Powershell Keylogging"
+description: "Adversaries may log user keystrokes to intercept credentials as the user types them."
+severity: 8
+mitre: [T1056.001]
+match:
+  source: "powershell"
+  message|contains: ["get-keystrokes", "get-procaddress user32.dll getasynckeystate", "get-procaddress user32.dll getforegroundwindow"]
+---
+id: SIGMA-4FDC44DFBF
+name: "Powershell LocalAccount Manipulation"
+description: "Adversaries may manipulate accounts to maintain access to victim systems. Account manipulation may consist of any action that preserves adversary access to a compromised account, such as modifying credentials or permissi"
+severity: 8
+mitre: [T1098]
+match:
+  source: "powershell"
+  message|contains: ["disable-localuser", "enable-localuser", "get-localuser", "set-localuser", "new-localuser", "rename-localuser", "remove-localuser"]
+---
+id: SIGMA-4A241DEA23
+name: "Suspicious PowerShell Mailbox Export to Share - PS"
+description: "Detects usage of the powerShell New-MailboxExportRequest Cmdlet to exports a mailbox to a remote or local share, as used in ProxyShell exploitations"
+severity: 14
+match:
+  source: "powershell"
+  message|contains: ["new-mailboxexportrequest", "-mailbox", "-filepath \\\\\\\\"]
+---
+id: SIGMA-89819AA4BB
+name: "Malicious PowerShell Commandlets - ScriptBlock"
+description: "Detects Commandlet names from well-known PowerShell exploitation frameworks"
+severity: 11
+mitre: [T1482, T1087, T1087.001, T1087.002, T1069.001, T1069.002]
+match:
+  source: "powershell"
+  message|contains: ["add-exfiltration", "add-persistence", "add-regbackdoor", "add-remoteregbackdoor", "add-scrnsavebackdoor", "convertto-rc4bytestream", "decrypt-hash", "disable-adidnsnode", "do-exfiltration", "enable-adidnsnode", "enabled-duplicatetoken", "exploit-jboss"]
+---
+id: SIGMA-F62176F381
+name: "Malicious PowerShell Keywords"
+description: "Detects keywords from well-known PowerShell exploitation frameworks"
+severity: 8
+mitre: [T1059.001]
+match:
+  source: "powershell"
+  message|contains: ["adjusttokenprivileges", "image_nt_optional_hdr64_magic", "metasploit", "microsoft.win32.unsafenativemethods", "mimikatz", "minidumpwritedump", "page_execute_read", "readprocessmemory.invoke", "se_privilege_enabled", "security_delegation", "token_adjust_privileges", "token_all_access"]
+---
+id: SIGMA-CD18556147
+name: "Live Memory Dump Using Powershell"
+description: "Detects usage of a PowerShell command to dump the live memory of a Windows machine"
+severity: 11
+mitre: [T1003]
+match:
+  source: "powershell"
+  message|contains: ["get-storagediagnosticinfo", "-includelivedump"]
+---
+id: SIGMA-9B111D8E92
+name: "DMSA Link Attributes Modified"
+description: "Detects modification of dMSA link attributes (msDS-ManagedAccountPrecededByLink) via PowerShell scripts. This command line pattern could be an indicator an attempt to exploit the BadSuccessor privilege escalation vulnera"
+severity: 5
+mitre: [T1078.002, T1098]
+match:
+  source: "powershell"
+  message|contains: [".put(\"msds-managedaccountprecededbylink", "cn="]
+---
+id: SIGMA-B7216A7D68
+name: "Modify Group Policy Settings - ScriptBlockLogging"
+description: "Detect malicious GPO modifications can be used to implement many other malicious behaviors."
+severity: 8
+mitre: [T1484.001]
+match:
+  source: "powershell"
+  message|contains: ["\\software\\policies\\microsoft\\windows\\system", "grouppolicyrefreshtimedc", "grouppolicyrefreshtimeoffsetdc", "grouppolicyrefreshtime", "grouppolicyrefreshtimeoffset", "enablesmartscreen", "shellsmartscreenlevel"]
+---
+id: SIGMA-78AA134715
+name: "Powershell MsXml COM Object"
+description: "Adversaries may abuse PowerShell commands and scripts for execution. PowerShell is a powerful interactive command-line interface and scripting environment included in the Windows operating system. (Citation: TechNet Powe"
+severity: 8
+mitre: [T1059.001]
+match:
+  source: "powershell"
+  message|contains: ["new-object", "-comobject", "msxml2.", "xmlhttp"]
+---
+id: SIGMA-F772CEE9B7
+name: "Malicious Nishang PowerShell Commandlets"
+description: "Detects Commandlet names and arguments from the Nishang exploitation framework"
+severity: 11
+mitre: [T1059.001]
+match:
+  source: "powershell"
+  message|contains: ["add-constraineddelegationbackdoor", "copy-vss", "create-multiplesessions", "datatoencode", "dns_txt_pwnage", "do-exfiltration-dns", "download_execute", "download-execute-ps", "downloadandextractfromremoteregistry", "dumpcerts", "dumpcreds", "dumphashes"]
+---
+id: SIGMA-8C52153051
+name: "NTFS Alternate Data Stream"
+description: "Detects writing data into NTFS alternate data streams from powershell. Needs Script Block Logging."
+severity: 11
+mitre: [T1564.004, T1059.001]
+match:
+  source: "powershell"
+  message|contains: ["set-content", "add-content", "-stream"]
+---
+id: SIGMA-36FBEC91FA
+name: "Code Executed Via Office Add-in XLL File"
+description: "Adversaries may abuse Microsoft Office add-ins to obtain persistence on a compromised system. Office add-ins can be used to add functionality to Office programs"
+severity: 11
+mitre: [T1137.006]
+match:
+  source: "powershell"
+  message|contains: ["new-object", "-comobject", ".application", ".registerxll"]
+---
+id: SIGMA-DA34E3231E
+name: "Potential Packet Capture Activity Via Start-NetEventSession - ScriptBlock"
+description: "Detects the execution of powershell scripts with calls to the \"Start-NetEventSession\" cmdlet. Which allows an attacker to start event and packet capture for a network event session. Adversaries may attempt to capture net"
+severity: 8
+mitre: [T1040]
+match:
+  source: "powershell"
+  message|contains: ["start-neteventsession"]
+---
+id: SIGMA-189E3B0282
+name: "Potential Invoke-Mimikatz PowerShell Script"
+description: "Detects Invoke-Mimikatz PowerShell script and alike. Mimikatz is a credential dumper capable of obtaining plaintext Windows account logins and passwords."
+severity: 11
+mitre: [T1003]
+match:
+  source: "powershell"
+  message|contains: ["dumpcreds", "dumpcerts", "sekurlsa::logonpasswords", "crypto::certificates", "cert_system_store_local_machine"]
+---
+id: SIGMA-CDFA73B63C
+name: "Potential Unconstrained Delegation Discovery Via Get-ADComputer - ScriptBlock"
+description: "Detects the use of the \"Get-ADComputer\" cmdlet in order to identify systems which are configured for unconstrained delegation."
+severity: 8
+mitre: [T1018, T1558, T1589.002]
+match:
+  source: "powershell"
+  message|contains: ["-properties*trustedfordelegation", "-properties*trustedtoauthfordelegation", "-properties*msds-allowedtodelegateto", "-properties*principalsallowedtodelegatetoaccount", "-ldapfilter*(useraccountcontrol:1.2.840.113556.1.4.803:=524288)"]
+---
+id: SIGMA-5F9C7F1A7C
+name: "PowerShell Web Access Installation - PsScript"
+description: "Detects the installation and configuration of PowerShell Web Access, which could be used for remote access and potential abuse"
+severity: 11
+mitre: [T1059.001]
+match:
+  source: "powershell"
+  message|contains: ["install-windowsfeature windowspowershellwebaccess", "install-pswawebapplication", "add-pswaauthorizationrule", "-username *", "-computername *"]
+---
+id: SIGMA-DCD74B953F
+name: "PowerView PowerShell Cmdlets - ScriptBlock"
+description: "Detects Cmdlet names from PowerView of the PowerSploit exploitation framework."
+severity: 11
+mitre: [T1059.001]
+match:
+  source: "powershell"
+  message|contains: ["export-powerviewcsv", "find-domainlocalgroupmember", "find-domainobjectpropertyoutlier", "find-domainprocess", "find-domainshare", "find-domainuserevent", "find-domainuserlocation", "find-foreigngroup", "find-foreignuser", "find-gpocomputeradmin", "find-gpolocation", "find-interestingdomain"]
+---
+id: SIGMA-CA8B77A9D4
+name: "PowerShell Credential Prompt"
+description: "Detects PowerShell calling a credential prompt"
+severity: 11
+mitre: [T1059.001]
+match:
+  source: "powershell"
+  message|contains: ["promptforcredential"]
+---
+id: SIGMA-AFD3DF0494
+name: "PSAsyncShell - Asynchronous TCP Reverse Shell"
+description: "Detects the use of PSAsyncShell an Asynchronous TCP Reverse Shell written in powershell"
+severity: 11
+mitre: [T1059.001]
+match:
+  source: "powershell"
+  message|contains: ["psasyncshell"]
+---
+id: SIGMA-B7EC41A404
+name: "PowerShell PSAttack"
+description: "Detects the use of PSAttack PowerShell hack tool"
+severity: 11
+mitre: [T1059.001]
+match:
+  source: "powershell"
+  message|contains: ["ps attack!!!"]
+---
+id: SIGMA-A0EDD39FA0
+name: "PowerShell Remote Session Creation"
+description: "Adversaries may abuse PowerShell commands and scripts for execution. PowerShell is a powerful interactive command-line interface and scripting environment included in the Windows operating system"
+severity: 8
+mitre: [T1059.001]
+match:
+  source: "powershell"
+  message|contains: ["new-pssession", "-computername"]
+---
+id: SIGMA-CACEF8FC9D
+name: "Potential RemoteFXvGPUDisablement.EXE Abuse - PowerShell ScriptBlock"
+description: "Detects PowerShell module creation where the module Contents are set to \"function Get-VMRemoteFXPhysicalVideoAdapter\". This could be a sign of potential abuse of the \"RemoteFXvGPUDisablement.exe\" binary which is known to"
+severity: 11
+mitre: [T1218]
+match:
+  source: "powershell"
+  message|contains: ["function get-vmremotefxphysicalvideoadapter {"]
+---
+id: SIGMA-A861D835AF
+name: "Suspicious Kerberos Ticket Request via PowerShell Script - ScriptBlock"
+description: "Detects PowerShell scripts that utilize native PowerShell Identity modules to request Kerberos tickets. This behavior is typically seen during a Kerberoasting or silver ticket attack. A TGS request is issued by the Kerbe"
+severity: 11
+mitre: [T1558.003]
+match:
+  source: "powershell"
+  message|contains: ["system.identitymodel.tokens.kerberosrequestorsecuritytoken"]
+---
+id: SIGMA-FBC5E92F30
+name: "PowerShell Script With File Hostname Resolving Capabilities"
+description: "Detects PowerShell scripts that have capabilities to read files, loop through them and resolve DNS host entries."
+severity: 8
+mitre: [T1020]
+match:
+  source: "powershell"
+  message|contains: ["get-content", "foreach", "[system.net.dns]::gethostentry", "out-file"]
+---
+id: SIGMA-4282161492
+name: "Root Certificate Installed - PowerShell"
+description: "Adversaries may install a root certificate on a compromised system to avoid warnings when connecting to adversary controlled web servers."
+severity: 8
+mitre: [T1553.004]
+match:
+  source: "powershell"
+  message|contains: ["move-item", "cert:\\localmachine\\root", "import-certificate"]
+---
+id: SIGMA-902CEDEE03
+name: "Suspicious Invoke-Item From Mount-DiskImage"
+description: "Adversaries may abuse container files such as disk image (.iso, .vhd) file formats to deliver malicious payloads that may not be tagged with MOTW."
+severity: 8
+mitre: [T1553.005]
+match:
+  source: "powershell"
+  message|contains: ["mount-diskimage", "-imagepath", "get-volume", ".driveletter", "invoke-item", "):\\"]
+---
+id: SIGMA-D2E3F2F67E
+name: "PowerShell Script With File Upload Capabilities"
+description: "Detects PowerShell scripts leveraging the \"Invoke-WebRequest\" cmdlet to send data via either \"PUT\" or \"POST\" method."
+severity: 5
+mitre: [T1020]
+match:
+  source: "powershell"
+  message|contains: ["invoke-restmethod", "invoke-webrequest", "irm", "iwr", "-method \"post\"", "-method \"put\"", "-method post", "-method put", "-method 'post'", "-method 'put'"]
+---
+id: SIGMA-7D41655665
+name: "Powershell Sensitive File Discovery"
+description: "Detect adversaries enumerate sensitive files"
+severity: 8
+mitre: [T1083]
+match:
+  source: "powershell"
+  message|contains: ["\\b(?:get-childitem|gci|ls|dir)\\b", "-recurse", ".pass", ".kdbx", ".kdb"]
+---
+id: SIGMA-CAE80281EF
+name: "PowerShell Script Change Permission Via Set-Acl - PsScript"
+description: "Detects PowerShell scripts set ACL to of a file or a folder"
+severity: 5
+mitre: [T1222]
+match:
+  source: "powershell"
+  message|contains: ["set-acl", "-aclobject", "-path"]
+---
+id: SIGMA-3BF1D8593A
+name: "PowerShell Set-Acl On Windows Folder - PsScript"
+description: "Detects PowerShell scripts to set the ACL to a file in the Windows folder"
+severity: 11
+mitre: [T1222]
+match:
+  source: "powershell"
+  message|contains: ["set-acl", "-aclobject", "-path \"c:\\windows", "-path \"c:/windows", "-path 'c:\\windows", "-path 'c:/windows", "-path c:\\\\windows", "-path c:/windows", "-path $env:windir", "-path \"$env:windir", "-path '$env:windir", "fullcontrol"]
+---
+id: SIGMA-61D0475C17
+name: "Change PowerShell Policies to an Insecure Level - PowerShell"
+description: "Detects changing the PowerShell script execution policy to a potentially insecure level using the \"Set-ExecutionPolicy\" cmdlet."
+severity: 8
+mitre: [T1059.001]
+match:
+  source: "powershell"
+  message|contains: ["set-executionpolicy", "unrestricted", "bypass", "(new-object system.net.webclient).downloadstring('https://community.chocolatey.org/install.ps1')", "(new-object system.net.webclient).downloadstring('https://chocolatey.org/install.ps1')"]
+---
+id: SIGMA-16B37B706F
+name: "PowerShell ShellCode"
+description: "Detects Base64 encoded Shellcode"
+severity: 11
+mitre: [T1055, T1059.001]
+match:
+  source: "powershell"
+  message|contains: ["oicaaaayinlm", "oijaaaayinlm"]
+---
+id: SIGMA-402E1E1DAD
+name: "Malicious ShellIntel PowerShell Commandlets"
+description: "Detects Commandlet names from ShellIntel exploitation scripts."
+severity: 11
+mitre: [T1059.001]
+match:
+  source: "powershell"
+  message|contains: ["invoke-smbautobrute", "invoke-gpolinks", "invoke-potato"]
+---
+id: SIGMA-2650DD1AEB
+name: "Detected Windows Software Discovery - PowerShell"
+description: "Adversaries may attempt to enumerate software for a variety of reasons, such as figuring out what security measures are present or if the compromised system has a version of software that is vulnerable."
+severity: 8
+mitre: [T1518]
+match:
+  source: "powershell"
+  message|contains: ["get-itemproperty", "\\software\\", "select-object", "format-table"]
+---
+id: SIGMA-A699B30ED0
+name: "Powershell Store File In Alternate Data Stream"
+description: "Storing files in Alternate Data Stream (ADS) similar to Astaroth malware."
+severity: 8
+mitre: [T1564.004]
+match:
+  source: "powershell"
+  message|contains: ["start-process", "-filepath \"$env:comspec\"", "-argumentlist", ">"]
+---
+id: SIGMA-2F77047CE6
+name: "Potential Persistence Via Security Descriptors - ScriptBlock"
+description: "Detects usage of certain functions and keywords that are used to manipulate security descriptors in order to potentially set a backdoor. As seen used in the DAMP project."
+severity: 11
+match:
+  source: "powershell"
+  message|contains: ["win32_trustee", "win32_ace", ".accessmask", ".acetype", ".setsecuritydescriptor", "\\lsa\\jd", "\\lsa\\skew1", "\\lsa\\data", "\\lsa\\gbg"]
+---
+id: SIGMA-88F0884B33
+name: "AD Groups Or Users Enumeration Using PowerShell - ScriptBlock"
+description: "Adversaries may attempt to find domain-level groups and permission settings. The knowledge of domain-level permission groups can help adversaries determine which groups exist and which users belong to a particular group."
+severity: 5
+mitre: [T1069.001]
+match:
+  source: "powershell"
+  message|contains: ["get-adprincipalgroupmembership", "get-aduser", "-f", "-pr", "doesnotrequirepreauth"]
+---
+id: SIGMA-E8314F7956
+name: "Potential PowerShell Obfuscation Using Character Join"
+description: "Detects specific techniques often seen used inside of PowerShell scripts to obfscuate Alias creation"
+severity: 5
+mitre: [T1027, T1059.001]
+match:
+  source: "powershell"
+  message|contains: ["-alias", "-value (-join("]
+---
+id: SIGMA-162E69A779
+name: "Powershell Directory Enumeration"
+description: "Detects technique used by MAZE ransomware to enumerate directories using Powershell"
+severity: 8
+mitre: [T1083]
+match:
+  source: "powershell"
+  message|contains: ["foreach", "get-childitem", "-path", "-erroraction", "silentlycontinue", "out-file", "-append"]
+---
+id: SIGMA-403C2CC07F
+name: "Suspicious PowerShell Download - Powershell Script"
+description: "Detects suspicious PowerShell download command"
+severity: 8
+mitre: [T1059.001]
+match:
+  source: "powershell"
+  message|contains: ["system.net.webclient", ".downloadfile(", ".downloadfileasync(", ".downloadstring(", ".downloadstringasync("]
+---
+id: SIGMA-B5522A2382
+name: "Powershell Execute Batch Script"
+description: "Adversaries may abuse the Windows command shell for execution. The Windows command shell ([cmd](https://attack.mitre.org/software/S0106)) is the primary command prompt on Windows systems. The Windows command prompt can b"
+severity: 8
+mitre: [T1059.003]
+match:
+  source: "powershell"
+  message|contains: ["start-process", ".cmd", ".bat"]
+---
+id: SIGMA-BD5971A762
+name: "Extracting Information with PowerShell"
+description: "Adversaries may search local file systems and remote file shares for files containing insecurely stored credentials. These can be files created by users to store their own credentials, shared credential stores for a grou"
+severity: 8
+mitre: [T1552.001]
+match:
+  source: "powershell"
+  message|contains: ["ls", "-r", "select-string", "-pattern"]
+---
+id: SIGMA-03409C93A7
+name: "Troubleshooting Pack Cmdlet Execution"
+description: "Detects execution of \"TroubleshootingPack\" cmdlets to leverage CVE-2022-30190 or action similar to \"msdt\" lolbin (as described in LOLBAS)"
+severity: 8
+mitre: [T1202]
+match:
+  source: "powershell"
+  message|contains: ["invoke-troubleshootingpack", "c:\\windows\\diagnostics\\system\\pcw", "-answerfile", "-unattended"]
+---
+id: SIGMA-BBB9495B58
+name: "Password Policy Discovery With Get-AdDefaultDomainPasswordPolicy"
+description: "Detetcts PowerShell activity in which Get-Addefaultdomainpasswordpolicy is used to get the default password policy for an Active Directory domain."
+severity: 5
+mitre: [T1201]
+match:
+  source: "powershell"
+  message|contains: ["get-addefaultdomainpasswordpolicy"]
+---
+id: SIGMA-4096A49C7D
+name: "Suspicious PowerShell Get Current User"
+description: "Detects the use of PowerShell to identify the current logged user."
+severity: 5
+mitre: [T1033]
+match:
+  source: "powershell"
+  message|contains: ["[system.environment]::username", "$env:username", "[system.security.principal.windowsidentity]::getcurrent()"]
+---
+id: SIGMA-EB2FD349EC
+name: "Suspicious GPO Discovery With Get-GPO"
+description: "Detect use of Get-GPO to get one GPO or all the GPOs in a domain."
+severity: 5
+mitre: [T1615]
+match:
+  source: "powershell"
+  message|contains: ["get-gpo"]
+---
+id: SIGMA-AF4C87CEBD
+name: "Suspicious Process Discovery With Get-Process"
+description: "Get the processes that are running on the local computer."
+severity: 5
+mitre: [T1057]
+match:
+  source: "powershell"
+  message|contains: ["get-process"]
+---
+id: SIGMA-84C174ABD3
+name: "PowerShell Get-Process LSASS in ScriptBlock"
+description: "Detects a Get-Process command on lsass process, which is in almost all cases a sign of malicious activity"
+severity: 11
+mitre: [T1003.001]
+match:
+  source: "powershell"
+  message|contains: ["get-process lsass"]
+---
+id: SIGMA-8BC063D53A
+name: "Suspicious GetTypeFromCLSID ShellExecute"
+description: "Detects suspicious Powershell code that execute COM Objects"
+severity: 8
+mitre: [T1546.015]
+match:
+  source: "powershell"
+  message|contains: ["::gettypefromclsid(", ".shellexecute("]
+---
+id: SIGMA-42D36AA132
+name: "Suspicious Hyper-V Cmdlets"
+description: "Adversaries may carry out malicious operations using a virtual instance to avoid detection"
+severity: 8
+mitre: [T1564.006]
+match:
+  source: "powershell"
+  message|contains: ["new-vm", "set-vmfirmware", "start-vm"]
+---
+id: SIGMA-ED96513351
+name: "Suspicious PowerShell Invocations - Generic"
+description: "Detects suspicious PowerShell invocation command parameters"
+severity: 11
+mitre: [T1059.001]
+match:
+  source: "powershell"
+  message|contains: ["-enc", "-encodedcommand", "-ec", "-w hidden", "-window hidden", "-windowstyle hidden", "-w 1", "-noni", "-noninteractive"]
+---
+id: SIGMA-AE7FBF8EF3
+name: "Suspicious PowerShell Invocations - Specific"
+description: "Detects suspicious PowerShell invocation command parameters"
+severity: 11
+mitre: [T1059.001]
+match:
+  source: "powershell"
+  message|contains: ["-nop", "-w", "hidden", "-c", "[convert]::frombase64string", "-noni", "iex", "new-object", "-ep", "bypass", "-enc", "powershell"]
+---
+id: SIGMA-D448882773
+name: "Change User Agents with WebRequest"
+description: "Adversaries may communicate using application layer protocols associated with web traffic to avoid detection/network filtering by blending in with existing traffic. Commands to the remote system, and often the results of"
+severity: 8
+mitre: [T1071.001]
+match:
+  source: "powershell"
+  message|contains: ["invoke-webrequest", "invoke-restmethod", "irm", "iwr", "-useragent"]
+---
+id: SIGMA-70AD982F67
+name: "Suspicious IO.FileStream"
+description: "Open a handle on the drive volume via the \\\\.\\ DOS device path specifier and perform direct access read of the first few bytes of the volume."
+severity: 8
+mitre: [T1070.003]
+match:
+  source: "powershell"
+  message|contains: ["new-object", "io.filestream", "\\\\\\\\.\\\\"]
+---
+id: SIGMA-965E2DB9ED
+name: "Potential Keylogger Activity"
+description: "Detects PowerShell scripts that contains reference to keystroke capturing functions"
+severity: 8
+mitre: [T1056.001]
+match:
+  source: "powershell"
+  message|contains: ["[windows.input.keyboard]::iskeydown([system.windows.input.key]::"]
+---
+id: SIGMA-1F49F2AB26
+name: "Potential Suspicious PowerShell Keywords"
+description: "Detects potentially suspicious keywords that could indicate the use of a PowerShell exploitation framework"
+severity: 8
+mitre: [T1059.001]
+match:
+  source: "powershell"
+  message|contains: ["system.reflection.assembly.load($", "[system.reflection.assembly]::load($", "[reflection.assembly]::load($", "system.reflection.assemblyname", "reflection.emit.assemblybuilderaccess", "reflection.emit.customattributebuilder", "runtime.interopservices.unmanagedtype", "runtime.interopservices.dllimportattribute", "suspendthread", "rundll32"]
+---
+id: SIGMA-FA6A5A453E
+name: "Suspicious Get Local Groups Information - PowerShell"
+description: "Detects the use of PowerShell modules and cmdlets to gather local group information. Adversaries may use local system permission groups to determine which groups exist and which users belong to a particular group such as"
+severity: 5
+mitre: [T1069.001]
+match:
+  source: "powershell"
+  message|contains: ["get-localgroup", "get-localgroupmember", "get-wmiobject", "gwmi", "get-ciminstance", "gcim", "win32_group"]
+---
+id: SIGMA-2837E15293
+name: "Powershell Local Email Collection"
+description: "Adversaries may target user email on local systems to collect sensitive information. Files containing email data can be acquired from a users local system, such as Outlook storage or cache files."
+severity: 8
+mitre: [T1114.001]
+match:
+  source: "powershell"
+  message|contains: ["get-inbox.ps1", "microsoft.office.interop.outlook", "microsoft.office.interop.outlook.oldefaultfolders", "-comobject outlook.application"]
+---
+id: SIGMA-29E1C21664
+name: "Suspicious Mount-DiskImage"
+description: "Adversaries may abuse container files such as disk image (.iso, .vhd) file formats to deliver malicious payloads that may not be tagged with MOTW."
+severity: 5
+mitre: [T1553.005]
+match:
+  source: "powershell"
+  message|contains: ["mount-diskimage", "-imagepath"]
+---
+id: SIGMA-66A4D40945
+name: "PowerShell Deleted Mounted Share"
+description: "Detects when when a mounted share is removed. Adversaries may remove share connections that are no longer useful in order to clean up traces of their operation"
+severity: 8
+mitre: [T1070.005]
+match:
+  source: "powershell"
+  message|contains: ["remove-smbshare", "remove-fileshare", "fileshare.cdxml", "microsoft.powershell.core\\export-modulemember", "root/microsoft/windows/storage/msft_fileshare", "objectmodelwrapper", "cmdletization.methodparameter"]
+---
+id: SIGMA-1883444F08
+name: "Suspicious Connection to Remote Account"
+description: "Adversaries with no prior knowledge of legitimate credentials within the system or environment may guess passwords to attempt access to accounts. Without knowledge of the password for an account, an adversary may opt to"
+severity: 5
+mitre: [T1110.001]
+match:
+  source: "powershell"
+  message|contains: ["system.directoryservices.protocols.ldapdirectoryidentifier", "system.net.networkcredential", "system.directoryservices.protocols.ldapconnection"]
+---
+id: SIGMA-1C56323303
+name: "Suspicious New-PSDrive to Admin Share"
+description: "Adversaries may use to interact with a remote network share using Server Message Block (SMB). The adversary may then perform actions as the logged-on user."
+severity: 8
+mitre: [T1021.002]
+match:
+  source: "powershell"
+  message|contains: ["new-psdrive", "-psprovider", "filesystem", "-root", "\\\\\\\\", "$"]
+---
+id: SIGMA-BD33D2AA49
+name: "Suspicious TCP Tunnel Via PowerShell Script"
+description: "Detects powershell scripts that creates sockets/listeners which could be indicative of tunneling activity"
+severity: 8
+mitre: [T1090]
+match:
+  source: "powershell"
+  message|contains: ["[system.net.httpwebrequest]", "system.net.sockets.tcplistener", "accepttcpclient"]
+---
+id: SIGMA-A9723FCC88
+name: "Recon Information for Export with PowerShell"
+description: "Once established within a system or network, an adversary may use automated techniques for collecting internal data"
+severity: 8
+mitre: [T1119]
+match:
+  source: "powershell"
+  message|contains: ["get-service", "get-childitem", "get-process", "> $env:temp\\"]
+---
+id: SIGMA-48A45D4581
+name: "Remove Account From Domain Admin Group"
+description: "Adversaries may interrupt availability of system and network resources by inhibiting access to accounts utilized by legitimate users. Accounts may be deleted, locked, or manipulated (ex: changed credentials) to remove ac"
+severity: 8
+mitre: [T1531]
+match:
+  source: "powershell"
+  message|contains: ["remove-adgroupmember", "-identity", "-members"]
+---
+id: SIGMA-22D807456F
+name: "Suspicious Service DACL Modification Via Set-Service Cmdlet - PS"
+description: "Detects usage of the \"Set-Service\" powershell cmdlet to configure a new SecurityDescriptor that allows a service to be hidden from other utilities such as \"sc.exe\", \"Get-Service\"...etc. (Works only in powershell 7)"
+severity: 11
+mitre: [T1574.011]
+match:
+  source: "powershell"
+  message|contains: ["-securitydescriptorsddl", "-sd", "set-service", "d;;", ";;;iu", ";;;su", ";;;ba", ";;;sy", ";;;wd"]
+---
+id: SIGMA-96CD126DF9
+name: "Potential PowerShell Obfuscation Using Alias Cmdlets"
+description: "Detects Set-Alias or New-Alias cmdlet usage. Which can be use as a mean to obfuscate PowerShell scripts"
+severity: 5
+mitre: [T1027, T1059.001]
+match:
+  source: "powershell"
+  message|contains: ["set-alias", "new-alias", "set-alias -name ncms -value new-cimsession -option readonly, allscope -erroraction silentlycontinue", "set-alias -name gcls -value get-cimclass -option readonly, allscope -erroraction silentlycontinue", "set-alias -name gcms -value get-cimsession -option readonly, allscope -erroraction silentlycontinue", "set-alias -name gcim -value get-ciminstance -option readonly, allscope -erroraction silentlycontinue", "set-alias -name scim -value set-ciminstance -option readonly, allscope -erroraction silentlycontinue", "set-alias -name ncim -value new-ciminstance -option readonly, allscope -erroraction silentlycontinue"]
+---
+id: SIGMA-95F0643AED
+name: "Suspicious Get Information for SMB Share"
+description: "Adversaries may look for folders and drives shared on remote systems as a means of identifying sources of information to gather as a precursor for Collection and to identify potential systems of interest for Lateral Move"
+severity: 5
+mitre: [T1069.001]
+match:
+  source: "powershell"
+  message|contains: ["get-smbshare"]
+---
+id: SIGMA-195626F35F
+name: "Suspicious SSL Connection"
+description: "Adversaries may employ a known encryption algorithm to conceal command and control traffic rather than relying on any inherent protections provided by a communication protocol."
+severity: 5
+mitre: [T1573]
+match:
+  source: "powershell"
+  message|contains: ["system.net.security.sslstream", "net.security.remotecertificatevalidationcallback", ".authenticateasclient"]
+---
+id: SIGMA-0718CD72F3
+name: "Suspicious Start-Process PassThru"
+description: "Powershell use PassThru option to start in background"
+severity: 8
+mitre: [T1036.003]
+match:
+  source: "powershell"
+  message|contains: ["start-process", "saps", "-passthru", "-filepath"]
+---
+id: SIGMA-5947497F1A
+name: "Suspicious Unblock-File"
+description: "Remove the Zone.Identifier alternate data stream which identifies the file as downloaded from the internet."
+severity: 8
+mitre: [T1553.005]
+match:
+  source: "powershell"
+  message|contains: ["unblock-file", "-path"]
+---
+id: SIGMA-C5AC6A1E94
+name: "Replace Desktop Wallpaper by Powershell"
+description: "An adversary may deface systems internal to an organization in an attempt to intimidate or mislead users. This may take the form of modifications to internal websites, or directly to user systems with the replacement of"
+severity: 5
+mitre: [T1491.001]
+match:
+  source: "powershell"
+  message|contains: ["get-itemproperty", "registry::", "hkey_current_user\\control panel\\desktop\\", "wallpaper", "systemparametersinfo(20,0,*,3)"]
+---
+id: SIGMA-B26647DE4F
+name: "Powershell Suspicious Win32_PnPEntity"
+description: "Adversaries may attempt to gather information about attached peripheral devices and components connected to a computer system."
+severity: 5
+mitre: [T1120]
+match:
+  source: "powershell"
+  message|contains: ["win32_pnpentity"]
+---
+id: SIGMA-C1337EB892
+name: "Deletion of Volume Shadow Copies via WMI with PowerShell - PS Script"
+description: "Detects deletion of Windows Volume Shadow Copies with PowerShell code and Get-WMIObject. This technique is used by numerous ransomware families such as Sodinokibi/REvil"
+severity: 11
+mitre: [T1490]
+match:
+  source: "powershell"
+  message|contains: ["get-wmiobject", "gwmi", "get-ciminstance", "gcim", "win32_shadowcopy", ".delete()", "remove-wmiobject", "rwmi", "remove-ciminstance", "rcim"]
+---
+id: SIGMA-313FBB0AA3
+name: "Suspicious PowerShell WindowStyle Option"
+description: "Adversaries may use hidden windows to conceal malicious activity from the plain sight of users. In some cases, windows that would typically be displayed when an application carries out an operation can be hidden"
+severity: 8
+mitre: [T1564.003]
+match:
+  source: "powershell"
+  message|contains: ["powershell", "windowstyle", "hidden", ":\\program files\\amazon\\workspacesconfig\\scripts\\", "$psscriptroot\\module\\workspacescriptmodule\\workspacescriptmodule"]
+---
+id: SIGMA-35F41CD7C9
+name: "PowerShell Write-EventLog Usage"
+description: "Detects usage of the \"Write-EventLog\" cmdlet with 'RawData' flag. The cmdlet can be levreage to write malicious payloads to the EventLog and then retrieve them later for later use"
+severity: 8
+match:
+  source: "powershell"
+  message|contains: ["write-eventlog", "-rawdata"]
+---
+id: SIGMA-B7A3C9A309
+name: "Zip A Folder With PowerShell For Staging In Temp - PowerShell Script"
+description: "Detects PowerShell scripts that make use of the \"Compress-Archive\" Cmdlet in order to compress folders and files where the output is stored in a potentially suspicious location that is used often by malware for exfiltrat"
+severity: 8
+mitre: [T1074.001]
+match:
+  source: "powershell"
+  message|contains: ["compress-archive -path*-destinationpath $env:temp", "compress-archive -path*-destinationpath*\\appdata\\local\\temp\\", "compress-archive -path*-destinationpath*:\\windows\\temp\\"]
+---
+id: SIGMA-DDDFEBAEC4
+name: "SyncAppvPublishingServer Execution to Bypass Powershell Restriction"
+description: "Detects SyncAppvPublishingServer process execution which usually utilized by adversaries to bypass PowerShell execution restrictions."
+severity: 8
+mitre: [T1218]
+match:
+  source: "powershell"
+  message|contains: ["syncappvpublishingserver.exe"]
+---
+id: SIGMA-AE2BDD5806
+name: "Tamper Windows Defender Remove-MpPreference - ScriptBlockLogging"
+description: "Detects attempts to remove Windows Defender configuration using the 'MpPreference' cmdlet"
+severity: 11
+mitre: [T1685]
+match:
+  source: "powershell"
+  message|contains: ["remove-mppreference", "-controlledfolderaccessprotectedfolders", "-attacksurfacereductionrules_ids", "-attacksurfacereductionrules_actions", "-checkforsignaturesbeforerunningscan"]
+---
+id: SIGMA-14C718656C
+name: "Tamper Windows Defender - ScriptBlockLogging"
+description: "Detects PowerShell scripts attempting to disable scheduled scanning and other parts of Windows Defender ATP or set default actions to allow."
+severity: 11
+mitre: [T1685]
+match:
+  source: "powershell"
+  message|contains: ["set-mppreference", "-dbaf $true", "-dbaf 1", "-dbm $true", "-dbm 1", "-dips $true", "-dips 1", "-disablearchivescanning $true", "-disablearchivescanning 1", "-disablebehaviormonitoring $true", "-disablebehaviormonitoring 1", "-disableblockatfirstseen $true"]
+---
+id: SIGMA-ADF876B3F1
+name: "Testing Usage of Uncommonly Used Port"
+description: "Adversaries may communicate using a protocol and port paring that are typically not associated. For example, HTTPS over port 8088(Citation: Symantec Elfin Mar 2019) or port 587(Citation: Fortinet Agent Tesla April 2018)"
+severity: 8
+mitre: [T1571]
+match:
+  source: "powershell"
+  message|contains: ["test-netconnection", "-computername", "-port", "443", "80"]
+---
+id: SIGMA-C6438007E0
+name: "Powershell Timestomp"
+description: "Adversaries may modify file time attributes to hide new or changes to existing files. Timestomping is a technique that modifies the timestamps of a file (the modify, access, create, and change times), often to mimic file"
+severity: 8
+mitre: [T1070.006]
+match:
+  source: "powershell"
+  message|contains: [".creationtime =", ".lastwritetime =", ".lastaccesstime =", "[io.file]::setcreationtime", "[io.file]::setlastaccesstime", "[io.file]::setlastwritetime"]
+---
+id: SIGMA-C29932236D
+name: "User Discovery And Export Via Get-ADUser Cmdlet - PowerShell"
+description: "Detects usage of the Get-ADUser cmdlet to collect user information and output it to a file"
+severity: 8
+mitre: [T1033]
+match:
+  source: "powershell"
+  message|contains: ["get-aduser", "-filter \\*", ">", "| select", "out-file", "set-content", "add-content"]
+---
+id: SIGMA-05B3E303FA
+name: "Potential Persistence Via PowerShell User Profile Using Add-Content"
+description: "Detects calls to \"Add-Content\" cmdlet in order to modify the content of the user profile and potentially adding suspicious commands for persistence"
+severity: 8
+mitre: [T1546.013]
+match:
+  source: "powershell"
+  message|contains: ["add-content $profile", "-value \"iex", "-value \"invoke-expression", "-value \"invoke-webrequest", "-value \"start-process", "-value 'iex", "-value 'invoke-expression", "-value 'invoke-webrequest", "-value 'start-process"]
+---
+id: SIGMA-953945C522
+name: "Abuse of Service Permissions to Hide Services Via Set-Service - PS"
+description: "Detects usage of the \"Set-Service\" powershell cmdlet to configure a new SecurityDescriptor that allows a service to be hidden from other utilities such as \"sc.exe\", \"Get-Service\"...etc. (Works only in powershell 7)"
+severity: 11
+mitre: [T1574.011]
+match:
+  source: "powershell"
+  message|contains: ["set-service", "dclcwpdtsd", "-securitydescriptorsddl", "-sd"]
+---
+id: SIGMA-2A0A169DCC
+name: "Registry Modification Attempt Via VBScript - PowerShell"
+description: "Detects attempts to modify the registry using VBScript's CreateObject(\"Wscript.shell\") and RegWrite methods embedded within PowerShell scripts or commands. Threat actors commonly embed VBScript code within PowerShell to"
+severity: 8
+mitre: [T1112, T1059.005]
+match:
+  source: "powershell"
+  message|contains: ["createobject", "wscript.shell", ".regwrite"]
+---
+id: SIGMA-976D6E6FA0
+name: "Veeam Backup Servers Credential Dumping Script Execution"
+description: "Detects execution of a PowerShell script that contains calls to the \"Veeam.Backup\" class, in order to dump stored credentials."
+severity: 11
+match:
+  source: "powershell"
+  message|contains: ["[credentials]", "[veeam.backup.common.protectedstorage]::getlocalstring", "invoke-sqlcmd", "veeam backup and replication"]
+---
+id: SIGMA-1139D2E284
+name: "Usage Of Web Request Commands And Cmdlets - ScriptBlock"
+description: "Detects the use of various web request commands with commandline tools and Windows PowerShell cmdlets (including aliases) via PowerShell scriptblock logs"
+severity: 8
+mitre: [T1059.001]
+match:
+  source: "powershell"
+  message|contains: ["[system.net.webrequest]::create", "curl", "invoke-restmethod", "invoke-webrequest", "irm", "iwr", "resume-bitstransfer", "start-bitstransfer", "wget", "winhttp.winhttprequest"]

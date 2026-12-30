@@ -1,0 +1,1299 @@
+id: SIGMA-02F7C9C11A
+name: "Potential Access Token Abuse"
+description: "Detects potential token impersonation and theft. Example, when using \"DuplicateToken(Ex)\" and \"ImpersonateLoggedOnUser\" with the \"LOGON32_LOGON_NEW_CREDENTIALS flag\"."
+severity: 8
+mitre: [T1134.001]
+match:
+  source: "winevent"
+  event_code: 4624
+---
+id: SIGMA-0F63E1EF1E
+name: "Admin User Remote Logon"
+description: "Detect remote login by Administrator user (depending on internal pattern)."
+severity: 5
+mitre: [T1078.001, T1078.002, T1078.003]
+match:
+  source: "winevent"
+  event_code: 4624
+---
+id: SIGMA-2111118F7E
+name: "DiagTrackEoP Default Login Username"
+description: "Detects the default \"UserName\" used by the DiagTrackEoP POC"
+severity: 14
+match:
+  source: "winevent"
+  event_code: 4624
+---
+id: SIGMA-C43C26BE2E
+name: "A Member Was Added to a Security-Enabled Global Group"
+description: "Detects activity when a member is added to a security-enabled global group"
+severity: 5
+mitre: [T1098]
+match:
+  source: "winevent"
+  event_code: [4728, 632]
+---
+id: SIGMA-02C39D3002
+name: "A Member Was Removed From a Security-Enabled Global Group"
+description: "Detects activity when a member is removed from a security-enabled global group"
+severity: 5
+mitre: [T1098]
+match:
+  source: "winevent"
+  event_code: [633, 4729]
+---
+id: SIGMA-192A0330C2
+name: "Successful Overpass the Hash Attempt"
+description: "Detects successful logon with logon type 9 (NewCredentials) which matches the Overpass the Hash behavior of e.g Mimikatz's sekurlsa::pth module."
+severity: 11
+mitre: [T1550.002]
+match:
+  source: "winevent"
+  event_code: 4624
+---
+id: SIGMA-8EEF149CBD
+name: "Pass the Hash Activity 2"
+description: "Detects the attack technique pass the hash which is used to move laterally inside the network"
+severity: 8
+mitre: [T1550.002]
+match:
+  source: "winevent"
+  event_code: 4624
+---
+id: SIGMA-51E334032A
+name: "RDP Login from Localhost"
+description: "RDP login with localhost source address may be a tunnelled login"
+severity: 11
+mitre: [T1021.001]
+match:
+  source: "winevent"
+  event_code: 4624
+---
+id: SIGMA-B237C54B0F
+name: "A Security-Enabled Global Group Was Deleted"
+description: "Detects activity when a security-enabled global group is deleted"
+severity: 5
+mitre: [T1098]
+match:
+  source: "winevent"
+  event_code: [4730, 634]
+---
+id: SIGMA-259A9CDFC4
+name: "External Remote RDP Logon from Public IP"
+description: "Detects successful logon from public IP address via RDP. This can indicate a publicly-exposed RDP port."
+severity: 8
+mitre: [T1133, T1078, T1110]
+match:
+  source: "winevent"
+  event_code: 4624
+---
+id: SIGMA-78D5CAB455
+name: "External Remote SMB Logon from Public IP"
+description: "Detects successful logon from public IP address via SMB. This can indicate a publicly-exposed SMB port."
+severity: 11
+mitre: [T1133, T1078, T1110]
+match:
+  source: "winevent"
+  event_code: 4624
+---
+id: SIGMA-F88E112A21
+name: "Failed Logon From Public IP"
+description: "Detects a failed logon attempt from a public IP. A login from a public IP can indicate a misconfigured firewall or network boundary."
+severity: 8
+mitre: [T1078, T1190, T1133]
+match:
+  source: "winevent"
+  event_code: 4625
+---
+id: SIGMA-DEF8B624E0
+name: "Outgoing Logon with New Credentials"
+description: "Detects logon events that specify new credentials"
+severity: 5
+mitre: [T1550]
+match:
+  source: "winevent"
+  event_code: 4624
+---
+id: SIGMA-749C9F5EB3
+name: "Potential Privilege Escalation via Local Kerberos Relay over LDAP"
+description: "Detects a suspicious local successful logon event where the Logon Package is Kerberos, the remote address is set to localhost, and the target user SID is the built-in local Administrator account. This may indicate an att"
+severity: 11
+mitre: [T1548]
+match:
+  source: "winevent"
+  event_code: 4624
+---
+id: SIGMA-16F5D8CA44
+name: "RottenPotato Like Attack Pattern"
+description: "Detects logon events that have characteristics of events generated during an attack with RottenPotato and the like"
+severity: 11
+mitre: [T1557.001]
+match:
+  source: "winevent"
+  event_code: 4624
+---
+id: SIGMA-5AF54681DF
+name: "Successful Account Login Via WMI"
+description: "Detects successful logon attempts performed with WMI"
+severity: 5
+mitre: [T1047]
+match:
+  source: "winevent"
+  event_code: 4624
+---
+id: SIGMA-BACF58C6E1
+name: "Windows Filtering Platform Blocked Connection From EDR Agent Binary"
+description: "Detects a Windows Filtering Platform (WFP) blocked connection event involving common Endpoint Detection and Response (EDR) agents. Adversaries may use WFP filters to prevent Endpoint Detection and Response (EDR) agents f"
+severity: 11
+mitre: [T1685]
+match:
+  source: "winevent"
+  event_code: 5157
+---
+id: SIGMA-FF151C3345
+name: "Azure AD Health Monitoring Agent Registry Keys Access"
+description: "This detection uses Windows security events to detect suspicious access attempts to the registry key of Azure AD Health monitoring agent. This detection requires an access control entry (ACE) on the system access control"
+severity: 8
+mitre: [T1012]
+match:
+  source: "winevent"
+  event_code: [4656, 4663]
+---
+id: SIGMA-1D2AB8AC1A
+name: "Azure AD Health Service Agents Registry Keys Access"
+description: "This detection uses Windows security events to detect suspicious access attempts to the registry key values and sub-keys of Azure AD Health service agents (e.g AD FS). Information from AD Health service agents can be use"
+severity: 8
+mitre: [T1012]
+match:
+  source: "winevent"
+  event_code: [4656, 4663]
+---
+id: SIGMA-2C99737C58
+name: "Powerview Add-DomainObjectAcl DCSync AD Extend Right"
+description: "Backdooring domain object to grant the rights associated with DCSync to a regular user or machine account using Powerview\\Add-DomainObjectAcl DCSync Extended Right cmdlet, will allow to re-obtain the pwd hashes of any us"
+severity: 11
+mitre: [T1098]
+match:
+  source: "winevent"
+  event_code: 5136
+---
+id: SIGMA-35BA1D8572
+name: "AD Privileged Users or Groups Reconnaissance"
+description: "Detect priv users or groups recon based on 4661 eventid and known privileged users or groups SIDs"
+severity: 11
+mitre: [T1087.002]
+match:
+  source: "winevent"
+  event_code: 4661
+---
+id: SIGMA-028C784242
+name: "AD Object WriteDAC Access"
+description: "Detects WRITE_DAC access to a domain object"
+severity: 14
+mitre: [T1222.001]
+match:
+  source: "winevent"
+  event_code: 4662
+---
+id: SIGMA-611EAB06A1
+name: "Suspicious Machine Account Replication - DcSync Indicator"
+description: "Detects suspicious Active Directory Replication Service (ADRS) requests originating from a machine account (SubjectUserName ending in '$') rather than a legitimate Domain Controller.  Under normal operation, only Domain"
+severity: 8
+mitre: [T1003.006]
+match:
+  source: "winevent"
+  event_code: 4662
+---
+id: SIGMA-17D619C1E0
+name: "Active Directory Replication from Non Machine Account - DcSync Indicator"
+description: "Detects potential abuse of Active Directory Replication Service (ADRS) from a non machine account to request credentials."
+severity: 8
+mitre: [T1003.006]
+match:
+  source: "winevent"
+  event_code: 4662
+---
+id: SIGMA-AB6BFFCABE
+name: "Potential AD User Enumeration From Non-Machine Account"
+description: "Detects read access to a domain user from a non-machine account"
+severity: 8
+mitre: [T1087.002]
+match:
+  source: "winevent"
+  event_code: 4662
+---
+id: SIGMA-5EE3A65437
+name: "ADCS Certificate Template Configuration Vulnerability"
+description: "Detects certificate creation with template allowing risk permission subject"
+severity: 5
+match:
+  source: "winevent"
+  event_code: [4898, 4899]
+---
+id: SIGMA-BFBD3291DE
+name: "ADCS Certificate Template Configuration Vulnerability with Risky EKU"
+description: "Detects certificate creation with template allowing risk permission subject and risky EKU"
+severity: 11
+match:
+  source: "winevent"
+  event_code: [4898, 4899]
+---
+id: SIGMA-20D96D955A
+name: "Add or Remove Computer from DC"
+description: "Detects the creation or removal of a computer. Can be used to detect attacks such as DCShadow via the creation of a new SPN."
+severity: 5
+mitre: [T1207]
+match:
+  source: "winevent"
+  event_code: [4741, 4743]
+---
+id: SIGMA-098D711855
+name: "Access To ADMIN$ Network Share"
+description: "Detects access to ADMIN$ network share"
+severity: 5
+mitre: [T1021.002]
+match:
+  source: "winevent"
+  event_code: 5140
+---
+id: SIGMA-311B6CE278
+name: "Enabled User Right in AD to Control User Objects"
+description: "Detects scenario where if a user is assigned the SeEnableDelegationPrivilege right in Active Directory it would allow control of other AD user objects."
+severity: 11
+mitre: [T1098]
+match:
+  source: "winevent"
+  event_code: 4704
+---
+id: SIGMA-300BAC00E0
+name: "Active Directory User Backdoors"
+description: "Detects scenarios where one can control another users or computers account without having to use their credentials."
+severity: 11
+mitre: [T1098]
+match:
+  source: "winevent"
+  event_code: [4738, 5136]
+---
+id: SIGMA-F6DE953604
+name: "Weak Encryption Enabled and Kerberoast"
+description: "Detects scenario where weak encryption is enabled for a user profile which could be used for hash/password cracking."
+severity: 11
+mitre: [T1685]
+match:
+  source: "winevent"
+  event_code: 4738
+---
+id: SIGMA-24549159AC
+name: "Hacktool Ruler"
+description: "This events that are generated when using the hacktool Ruler by Sensepost"
+severity: 11
+mitre: [T1087, T1114, T1059, T1550.002]
+match:
+  source: "winevent"
+  event_code: [4776, 4624, 4625]
+---
+id: SIGMA-F6DE652545
+name: "Remote Task Creation via ATSVC Named Pipe"
+description: "Detects remote task creation via at.exe or API interacting with ATSVC namedpipe"
+severity: 8
+mitre: [T1053.002]
+match:
+  source: "winevent"
+  event_code: 5145
+---
+id: SIGMA-D99B79D20A
+name: "Security Eventlog Cleared"
+description: "One of the Windows Eventlogs has been cleared. e.g. caused by \"wevtutil cl\" command execution"
+severity: 11
+mitre: [T1685.005]
+match:
+  source: "winevent"
+  event_code: [517, 1102]
+---
+id: SIGMA-8CD538A462
+name: "Processes Accessing the Microphone and Webcam"
+description: "Potential adversaries accessing the microphone and webcam in an endpoint."
+severity: 8
+mitre: [T1123]
+match:
+  source: "winevent"
+  event_code: [4657, 4656, 4663]
+---
+id: SIGMA-D7A9514714
+name: "CobaltStrike Service Installations - Security"
+description: "Detects known malicious service installs that appear in cases in which a Cobalt Strike beacon elevates privileges or lateral movement"
+severity: 11
+mitre: [T1021.002, T1543.003, T1569.002]
+match:
+  source: "winevent"
+  event_code: 4697
+---
+id: SIGMA-470EC5FA7B
+name: "Failed Code Integrity Checks"
+description: "Detects code integrity failures such as missing page hashes or corrupted drivers due unauthorized modification. This could be a sign of tampered binaries."
+severity: 4
+mitre: [T1027.001]
+match:
+  source: "winevent"
+  event_code: [5038, 6281]
+---
+id: SIGMA-214E8F9510
+name: "DCERPC SMB Spoolss Named Pipe"
+description: "Detects the use of the spoolss named pipe over SMB. This can be used to trigger the authentication via NTLM of any machine that has the spoolservice enabled."
+severity: 8
+mitre: [T1021.002]
+match:
+  source: "winevent"
+  event_code: 5145
+---
+id: SIGMA-C39F0C8173
+name: "DCOM InternetExplorer.Application Iertutil DLL Hijack - Security"
+description: "Detects a threat actor creating a file named `iertutil.dll` in the `C:\\Program Files\\Internet Explorer\\` directory over the network for a DCOM InternetExplorer DLL Hijack scenario."
+severity: 11
+mitre: [T1021.002, T1021.003]
+match:
+  source: "winevent"
+  event_code: 5145
+---
+id: SIGMA-E5AC86DD2D
+name: "Windows Default Domain GPO Modification"
+description: "Detects modifications to Default Domain or Default Domain Controllers Group Policy Objects (GPOs). Adversaries may modify these default GPOs to deploy malicious configurations across the domain."
+severity: 8
+mitre: [T1484.001]
+match:
+  source: "winevent"
+  event_code: 5136
+---
+id: SIGMA-C9EB55C3B4
+name: "Device Installation Blocked"
+description: "Detects an installation of a device that is forbidden by the system policy"
+severity: 8
+mitre: [T1200]
+match:
+  source: "winevent"
+  event_code: 6423
+---
+id: SIGMA-69AEB277F1
+name: "Windows Event Auditing Disabled"
+description: "Detects scenarios where system auditing (i.e.: Windows event log auditing) is disabled. This may be used in a scenario where an entity would want to bypass local logging to evade detection when Windows event logging is e"
+severity: 5
+mitre: [T1685.001]
+match:
+  source: "winevent"
+  event_code: 4719
+---
+id: SIGMA-AB4561B16C
+name: "Important Windows Event Auditing Disabled"
+description: "Detects scenarios where system auditing for important events such as \"Process Creation\" or \"Logon\" events is disabled."
+severity: 11
+mitre: [T1685.001]
+match:
+  source: "winevent"
+  event_code: 4719
+---
+id: SIGMA-A4C90EA126
+name: "ETW Logging Disabled In .NET Processes - Registry"
+description: "Potential adversaries stopping ETW providers recording loaded .NET assemblies."
+severity: 11
+mitre: [T1112, T1685]
+match:
+  source: "winevent"
+  event_code: 4657
+---
+id: SIGMA-4AC1F50B3B
+name: "DPAPI Domain Backup Key Extraction"
+description: "Detects tools extracting LSA secret DPAPI domain backup key from Domain Controllers"
+severity: 11
+mitre: [T1003.004]
+match:
+  source: "winevent"
+  event_code: 4662
+---
+id: SIGMA-39A94FD18C
+name: "DPAPI Domain Master Key Backup Attempt"
+description: "Detects anyone attempting a backup for the DPAPI Master Key. This events gets generated at the source and not the Domain Controller."
+severity: 8
+mitre: [T1003.004]
+match:
+  source: "winevent"
+  event_code: 4692
+---
+id: SIGMA-E3C6D2457B
+name: "Potentially Suspicious Explicit Credential Local Logon"
+description: "Detects potentially suspicious explicit credential logon events where the user is trying to logon with explicit credentials (username and password) that are different from the current user context. It might indicate an a"
+severity: 8
+mitre: [T1134, T1134.003]
+match:
+  source: "winevent"
+  event_code: 4648
+---
+id: SIGMA-F69A87EA95
+name: "External Disk Drive Or USB Storage Device Was Recognized By The System"
+description: "Detects external disk drives or plugged-in USB devices."
+severity: 5
+mitre: [T1091, T1200]
+match:
+  source: "winevent"
+  event_code: 6416
+---
+id: SIGMA-A8F29A7BB1
+name: "Persistence and Execution at Scale via GPO Scheduled Task"
+description: "Detect lateral movement using GPO scheduled task, usually used to deploy ransomware at scale"
+severity: 11
+mitre: [T1053.005]
+match:
+  source: "winevent"
+  event_code: [5136, 5145]
+---
+id: SIGMA-7B449A5E1D
+name: "Hidden Local User Creation"
+description: "Detects the creation of a local hidden user account which should not happen for event ID 4720."
+severity: 11
+mitre: [T1136.001]
+match:
+  source: "winevent"
+  event_code: 4720
+---
+id: SIGMA-015FF93241
+name: "HackTool - Defendnot Default Scheduled Task Activity"
+description: "Detects the default scheduled task activity of the hacktool Defendnot, which is used to disable Windows Defender Security. It abuses Microsoft's undocumented WSC API to register itself as a fake antivirus product, allowi"
+severity: 11
+mitre: [T1053.005, T1685]
+match:
+  source: "winevent"
+  event_code: [4698, 4702]
+---
+id: SIGMA-980548785E
+name: "HackTool - EDRSilencer Execution - Filter Added"
+description: "Detects execution of EDRSilencer, a tool that abuses the Windows Filtering Platform (WFP) to block the outbound traffic of running EDR agents based on specific hardcoded filter names."
+severity: 11
+mitre: [T1685]
+match:
+  source: "winevent"
+  event_code: [5441, 5447]
+---
+id: SIGMA-7B14C76AC6
+name: "HackTool - NoFilter Execution"
+description: "Detects execution of NoFilter, a tool for abusing the Windows Filtering Platform for privilege escalation via hardcoded policy name indicators"
+severity: 11
+mitre: [T1134, T1134.001]
+match:
+  source: "winevent"
+  event_code: [5447, 5449]
+---
+id: SIGMA-0EE4D8A54E
+name: "HybridConnectionManager Service Installation"
+description: "Rule to detect the Hybrid Connection Manager service installation."
+severity: 11
+mitre: [T1554]
+match:
+  source: "winevent"
+  event_code: 4697
+---
+id: SIGMA-32D56EA141
+name: "Impacket PsExec Execution"
+description: "Detects execution of Impacket's psexec.py."
+severity: 11
+mitre: [T1021.002]
+match:
+  source: "winevent"
+  event_code: 5145
+---
+id: SIGMA-252902E358
+name: "Possible Impacket SecretDump Remote Activity"
+description: "Detect AD credential dumping using impacket secretdump HKTL"
+severity: 11
+mitre: [T1003.002, T1003.004, T1003.003]
+match:
+  source: "winevent"
+  event_code: 5145
+---
+id: SIGMA-4EDF51E1CB
+name: "Invoke-Obfuscation CLIP+ Launcher - Security"
+description: "Detects Obfuscated use of Clip.exe to execute PowerShell"
+severity: 11
+mitre: [T1027, T1059.001]
+match:
+  source: "winevent"
+  event_code: 4697
+---
+id: SIGMA-FD0F5778D3
+name: "Invoke-Obfuscation Obfuscated IEX Invocation - Security"
+description: "Detects all variations of obfuscated powershell IEX invocation code generated by Invoke-Obfuscation framework from the code block linked in the references"
+severity: 11
+mitre: [T1027]
+match:
+  source: "winevent"
+  event_code: 4697
+---
+id: SIGMA-0C718A5E42
+name: "Invoke-Obfuscation STDIN+ Launcher - Security"
+description: "Detects Obfuscated use of stdin to execute PowerShell"
+severity: 11
+mitre: [T1027, T1059.001]
+match:
+  source: "winevent"
+  event_code: 4697
+---
+id: SIGMA-DCF2DB1FF0
+name: "Invoke-Obfuscation VAR+ Launcher - Security"
+description: "Detects Obfuscated use of Environment Variables to execute PowerShell"
+severity: 11
+mitre: [T1027, T1059.001]
+match:
+  source: "winevent"
+  event_code: 4697
+---
+id: SIGMA-7A922F1B26
+name: "Invoke-Obfuscation COMPRESS OBFUSCATION - Security"
+description: "Detects Obfuscated Powershell via COMPRESS OBFUSCATION"
+severity: 8
+mitre: [T1027, T1059.001]
+match:
+  source: "winevent"
+  event_code: 4697
+---
+id: SIGMA-F241CF1B3A
+name: "Invoke-Obfuscation RUNDLL LAUNCHER - Security"
+description: "Detects Obfuscated Powershell via RUNDLL LAUNCHER"
+severity: 8
+mitre: [T1027, T1059.001]
+match:
+  source: "winevent"
+  event_code: 4697
+---
+id: SIGMA-80B708F3D0
+name: "Invoke-Obfuscation Via Stdin - Security"
+description: "Detects Obfuscated Powershell via Stdin in Scripts"
+severity: 11
+mitre: [T1027, T1059.001]
+match:
+  source: "winevent"
+  event_code: 4697
+---
+id: SIGMA-1A0A2FF161
+name: "Invoke-Obfuscation Via Use Clip - Security"
+description: "Detects Obfuscated Powershell via use Clip.exe in Scripts"
+severity: 11
+mitre: [T1027, T1059.001]
+match:
+  source: "winevent"
+  event_code: 4697
+---
+id: SIGMA-9B8D92034E
+name: "Invoke-Obfuscation Via Use MSHTA - Security"
+description: "Detects Obfuscated Powershell via use MSHTA in Scripts"
+severity: 11
+mitre: [T1027, T1059.001]
+match:
+  source: "winevent"
+  event_code: 4697
+---
+id: SIGMA-CD0F7229D1
+name: "Invoke-Obfuscation Via Use Rundll32 - Security"
+description: "Detects Obfuscated Powershell via use Rundll32 in Scripts"
+severity: 11
+mitre: [T1027, T1059.001]
+match:
+  source: "winevent"
+  event_code: 4697
+---
+id: SIGMA-4C54BA8F73
+name: "Invoke-Obfuscation VAR++ LAUNCHER OBFUSCATION - Security"
+description: "Detects Obfuscated Powershell via VAR++ LAUNCHER"
+severity: 11
+mitre: [T1027, T1059.001]
+match:
+  source: "winevent"
+  event_code: 4697
+---
+id: SIGMA-0248A7BC8A
+name: "ISO Image Mounted"
+description: "Detects the mount of an ISO image on an endpoint"
+severity: 8
+mitre: [T1566.001]
+match:
+  source: "winevent"
+  event_code: 4663
+---
+id: SIGMA-D04AE2B8AD
+name: "Kerberoasting Activity - Initial Query"
+description: "This rule will collect the data needed to start looking into possible kerberoasting activity. Further analysis or computation within the query is needed focusing on requests from one specific host/IP towards multiple ser"
+severity: 8
+mitre: [T1558.003]
+match:
+  source: "winevent"
+  event_code: 4769
+---
+id: SIGMA-3E2F1B2C4D
+name: "Potential AS-REP Roasting via Kerberos TGT Requests"
+description: "Detects suspicious Kerberos TGT requests with pre-authentication disabled (Pre-Authentication Type = 0) and Ticket Encryption Type (0x17) i.e, RC4-HMAC. This may indicate an AS-REP Roasting attack, where attackers reques"
+severity: 8
+match:
+  source: "winevent"
+  event_code: 4768
+---
+id: SIGMA-B07E58CFCA
+name: "Potential Kerberos Coercion by Spoofing SPNs via DNS Manipulation"
+description: "Detects modifications to DNS records in Active Directory where the Distinguished Name (DN) contains a base64-encoded blob matching the pattern \"1UWhRCAAAAA...BAAAA\". This pattern corresponds to a marshaled CREDENTIAL_TAR"
+severity: 11
+mitre: [T1557.003]
+match:
+  source: "winevent"
+  event_code: [5136, 5137, 4662]
+---
+id: SIGMA-52D8B0C653
+name: "First Time Seen Remote Named Pipe"
+description: "This detection excludes known namped pipes accessible remotely and notify on newly observed ones, may help to detect lateral movement and remote exec using named pipes"
+severity: 11
+mitre: [T1021.002]
+match:
+  source: "winevent"
+  event_code: 5145
+---
+id: SIGMA-962FE167E4
+name: "LSASS Access From Non System Account"
+description: "Detects potential mimikatz-like tools accessing LSASS from non system account"
+severity: 8
+mitre: [T1003.001]
+match:
+  source: "winevent"
+  event_code: [4663, 4656]
+---
+id: SIGMA-F0D1FEBA43
+name: "Credential Dumping Tools Service Execution - Security"
+description: "Detects well-known credential dumping tools execution via service execution events"
+severity: 11
+mitre: [T1003.001, T1003.002, T1003.004, T1003.005, T1003.006, T1569.002]
+match:
+  source: "winevent"
+  event_code: 4697
+---
+id: SIGMA-1DE68C67AF
+name: "WCE wceaux.dll Access"
+description: "Detects wceaux.dll access while WCE pass-the-hash remote command execution on source host"
+severity: 14
+mitre: [T1003]
+match:
+  source: "winevent"
+  event_code: [4656, 4663]
+---
+id: SIGMA-72124974A6
+name: "Metasploit SMB Authentication"
+description: "Alerts on Metasploit host's authentications on the domain."
+severity: 11
+mitre: [T1021.002]
+match:
+  source: "winevent"
+  event_code: [4625, 4624, 4776]
+---
+id: SIGMA-6FB63B40E0
+name: "Metasploit Or Impacket Service Installation Via SMB PsExec"
+description: "Detects usage of Metasploit SMB PsExec (exploit/windows/smb/psexec) and Impacket psexec.py by triggering on specific service installation"
+severity: 11
+mitre: [T1021.002, T1570, T1569.002]
+match:
+  source: "winevent"
+  event_code: 4697
+---
+id: SIGMA-ECBC5E1658
+name: "Meterpreter or Cobalt Strike Getsystem Service Installation - Security"
+description: "Detects the use of getsystem Meterpreter/Cobalt Strike command by detecting a specific service installation"
+severity: 11
+mitre: [T1134.001, T1134.002]
+match:
+  source: "winevent"
+  event_code: 4697
+---
+id: SIGMA-D3ABAC66F1
+name: "NetNTLM Downgrade Attack"
+description: "Detects NetNTLM downgrade attack"
+severity: 11
+mitre: [T1685, T1112]
+match:
+  source: "winevent"
+  event_code: 4657
+---
+id: SIGMA-35BC7E28EE
+name: "Windows Network Access Suspicious desktop.ini Action"
+description: "Detects unusual processes accessing desktop.ini remotely over network share, which can be leveraged to alter how Explorer displays a folder's content (i.e. renaming files) without changing them on disk."
+severity: 8
+mitre: [T1547.009]
+match:
+  source: "winevent"
+  event_code: 5145
+---
+id: SIGMA-CFEED6076A
+name: "New or Renamed User Account with '$' Character"
+description: "Detects the creation of a user with the \"$\" character. This can be used by attackers to hide a user or trick detection systems that lack the parsing mechanisms."
+severity: 8
+mitre: [T1036]
+match:
+  source: "winevent"
+  event_code: [4720, 4781]
+---
+id: SIGMA-8E5C03FAB7
+name: "Denied Access To Remote Desktop"
+description: "This event is generated when an authenticated user who is not allowed to log on remotely attempts to connect to this computer through Remote Desktop. Often, this event can be generated by attackers when searching for ava"
+severity: 8
+mitre: [T1021.001]
+match:
+  source: "winevent"
+  event_code: 4825
+---
+id: SIGMA-12BA6A38AD
+name: "Password Policy Enumerated"
+description: "Detects when the password policy is enumerated."
+severity: 8
+mitre: [T1201]
+match:
+  source: "winevent"
+  event_code: 4661
+---
+id: SIGMA-7B687634AB
+name: "Windows Pcap Drivers"
+description: "Detects Windows Pcap driver installation based on a list of associated .sys files."
+severity: 8
+mitre: [T1040]
+match:
+  source: "winevent"
+  event_code: 4697
+---
+id: SIGMA-1CE8C8A327
+name: "Possible PetitPotam Coerce Authentication Attempt"
+description: "Detect PetitPotam coerced authentication activity."
+severity: 11
+mitre: [T1187]
+match:
+  source: "winevent"
+  event_code: 5145
+---
+id: SIGMA-6A53D87168
+name: "PetitPotam Suspicious Kerberos TGT Request"
+description: "Detect suspicious Kerberos TGT requests. Once an attacker obtains a computer certificate by abusing Active Directory Certificate Services in combination with PetitPotam, the next step would be to leverage the certificate"
+severity: 11
+mitre: [T1187]
+match:
+  source: "winevent"
+  event_code: 4768
+---
+id: SIGMA-32E19D254A
+name: "Possible DC Shadow Attack"
+description: "Detects DCShadow via create new SPN"
+severity: 8
+mitre: [T1207]
+match:
+  source: "winevent"
+  event_code: [4742, 5136]
+---
+id: SIGMA-2A926E6A4B
+name: "PowerShell Scripts Installed as Services - Security"
+description: "Detects powershell script installed as a Service"
+severity: 11
+mitre: [T1569.002]
+match:
+  source: "winevent"
+  event_code: 4697
+---
+id: SIGMA-4554595440
+name: "Protected Storage Service Access"
+description: "Detects access to a protected_storage service over the network. Potential abuse of DPAPI to extract domain backup keys from Domain Controllers"
+severity: 11
+mitre: [T1021.002]
+match:
+  source: "winevent"
+  event_code: 5145
+---
+id: SIGMA-5BED80B6B3
+name: "RDP over Reverse SSH Tunnel WFP"
+description: "Detects svchost hosting RDP termsvcs communicating with the loopback address"
+severity: 11
+mitre: [T1090.001, T1090.002, T1021.001]
+match:
+  source: "winevent"
+  event_code: 5156
+---
+id: SIGMA-12E6D62119
+name: "Register new Logon Process by Rubeus"
+description: "Detects potential use of Rubeus via registered new trusted logon process"
+severity: 11
+mitre: [T1558.003]
+match:
+  source: "winevent"
+  event_code: 4611
+---
+id: SIGMA-11D00FFF5D
+name: "Service Registry Key Read Access Request"
+description: "Detects \"read access\" requests on the services registry key. Adversaries may execute their own malicious payloads by hijacking the Registry entries used by services. Adversaries may use flaws in the permissions for Regis"
+severity: 5
+mitre: [T1574.011]
+match:
+  source: "winevent"
+  event_code: 4663
+---
+id: SIGMA-13ACF386B8
+name: "Remote PowerShell Sessions Network Connections (WinRM)"
+description: "Detects basic PowerShell Remoting (WinRM) by monitoring for network inbound connections to ports 5985 OR 5986"
+severity: 11
+mitre: [T1059.001]
+match:
+  source: "winevent"
+  event_code: 5156
+---
+id: SIGMA-5A44727C3B
+name: "Replay Attack Detected"
+description: "Detects possible Kerberos Replay Attack on the domain controllers when \"KRB_AP_ERR_REPEAT\" Kerberos response is sent to the client"
+severity: 11
+mitre: [T1558]
+match:
+  source: "winevent"
+  event_code: 4649
+---
+id: SIGMA-F8748F2C89
+name: "SAM Registry Hive Handle Request"
+description: "Detects handles requested to SAM registry hive"
+severity: 11
+mitre: [T1012, T1552.002]
+match:
+  source: "winevent"
+  event_code: 4656
+---
+id: SIGMA-13ADDCE747
+name: "SCM Database Handle Failure"
+description: "Detects non-system users failing to get a handle of the SCM database."
+severity: 8
+mitre: [T1010]
+match:
+  source: "winevent"
+  event_code: 4656
+---
+id: SIGMA-DAE8171C5E
+name: "SCM Database Privileged Operation"
+description: "Detects non-system users performing privileged operation os the SCM database"
+severity: 8
+mitre: [T1548]
+match:
+  source: "winevent"
+  event_code: 4674
+---
+id: SIGMA-39A80702D7
+name: "Potential Secure Deletion with SDelete"
+description: "Detects files that have extensions commonly seen while SDelete is used to wipe files."
+severity: 8
+mitre: [T1070.004, T1027.005, T1485, T1553.002]
+match:
+  source: "winevent"
+  event_code: [4656, 4663, 4658]
+---
+id: SIGMA-C8B0092592
+name: "Remote Access Tool Services Have Been Installed - Security"
+description: "Detects service installation of different remote access tools software. These software are often abused by threat actors to perform"
+severity: 8
+mitre: [T1543.003, T1569.002]
+match:
+  source: "winevent"
+  event_code: 4697
+---
+id: SIGMA-C4E92A97A9
+name: "Service Installed By Unusual Client - Security"
+description: "Detects a service installed by a client which has PID 0 or whose parent has PID 0"
+severity: 11
+mitre: [T1543]
+match:
+  source: "winevent"
+  event_code: 4697
+---
+id: SIGMA-5D6C375A18
+name: "File Access Of Signal Desktop Sensitive Data"
+description: "Detects access to Signal Desktop's sensitive data files: db.sqlite and config.json. The db.sqlite file in Signal Desktop stores all locally saved messages in an encrypted SQLite database, while the config.json contains t"
+severity: 8
+mitre: [T1003]
+match:
+  source: "winevent"
+  event_code: 4663
+---
+id: SIGMA-B210394CBA
+name: "SMB Create Remote File Admin Share"
+description: "Look for non-system accounts SMB accessing a file with write (0x2) access mask via administrative share (i.e C$)."
+severity: 11
+mitre: [T1021.002]
+match:
+  source: "winevent"
+  event_code: 5145
+---
+id: SIGMA-0255A820E5
+name: "A New Trust Was Created To A Domain"
+description: "Addition of domains is seldom and should be verified for legitimacy."
+severity: 8
+mitre: [T1098]
+match:
+  source: "winevent"
+  event_code: 4706
+---
+id: SIGMA-2632954EDB
+name: "Addition of SID History to Active Directory Object"
+description: "An attacker can use the SID history attribute to gain additional privileges."
+severity: 8
+mitre: [T1134.005]
+match:
+  source: "winevent"
+  event_code: [4765, 4766, 4738]
+---
+id: SIGMA-53AD8E36F5
+name: "Password Change on Directory Service Restore Mode (DSRM) Account"
+description: "Detects potential attempts made to set the Directory Services Restore Mode administrator password. The Directory Service Restore Mode (DSRM) account is a local administrator account on Domain Controllers. Attackers may c"
+severity: 11
+mitre: [T1098]
+match:
+  source: "winevent"
+  event_code: 4794
+---
+id: SIGMA-9EB99343D3
+name: "Account Tampering - Suspicious Failed Logon Reasons"
+description: "This method uses uncommon error codes on failed logons to determine suspicious activity and tampering with accounts that have been disabled or somehow restricted."
+severity: 8
+mitre: [T1078]
+match:
+  source: "winevent"
+  event_code: [4625, 4776]
+---
+id: SIGMA-1C480E107E
+name: "Group Policy Abuse for Privilege Addition"
+description: "Detects the first occurrence of a modification to Group Policy Object Attributes to add privileges to user accounts or use them to add users as local admins."
+severity: 8
+mitre: [T1484.001]
+match:
+  source: "winevent"
+  event_code: 5136
+---
+id: SIGMA-123E4E6DB1
+name: "Startup/Logon Script Added to Group Policy Object"
+description: "Detects the modification of Group Policy Objects (GPO) to add a startup/logon script to users or computer objects."
+severity: 8
+mitre: [T1484.001, T1547]
+match:
+  source: "winevent"
+  event_code: [5136, 5145]
+---
+id: SIGMA-F76442140E
+name: "Kerberos Manipulation"
+description: "Detects failed Kerberos TGT issue operation. This can be a sign of manipulations of TGT messages by an attacker."
+severity: 11
+mitre: [T1212]
+match:
+  source: "winevent"
+  event_code: [675, 4768, 4769, 4771]
+---
+id: SIGMA-D00A9A722C
+name: "Suspicious LDAP-Attributes Used"
+description: "Detects the usage of particular AttributeLDAPDisplayNames, which are known for data exchange via LDAP by the tool LDAPFragger and are additionally not commonly used in companies."
+severity: 11
+mitre: [T1001.003]
+match:
+  source: "winevent"
+  event_code: 5136
+---
+id: SIGMA-1BBF25B980
+name: "Suspicious Windows ANONYMOUS LOGON Local Account Created"
+description: "Detects the creation of suspicious accounts similar to ANONYMOUS LOGON, such as using additional spaces. Created as an covering detection for exclusion of Logon Type 3 from ANONYMOUS LOGON accounts."
+severity: 11
+mitre: [T1136.001, T1136.002]
+match:
+  source: "winevent"
+  event_code: 4720
+---
+id: SIGMA-941E5C45CD
+name: "Suspicious Remote Logon with Explicit Credentials"
+description: "Detects suspicious processes logging on with explicit credentials"
+severity: 8
+mitre: [T1078]
+match:
+  source: "winevent"
+  event_code: 4648
+---
+id: SIGMA-AA1697B7D6
+name: "Password Dumper Activity on LSASS"
+description: "Detects process handle on LSASS process with certain access mask and object type SAM_DOMAIN"
+severity: 11
+mitre: [T1003.001]
+match:
+  source: "winevent"
+  event_code: 4656
+---
+id: SIGMA-4A1B6DA0D9
+name: "Potentially Suspicious AccessMask Requested From LSASS"
+description: "Detects process handle on LSASS process with certain access mask"
+severity: 8
+mitre: [T1003.001]
+match:
+  source: "winevent"
+  event_code: [4656, 4663]
+---
+id: SIGMA-968EEF529C
+name: "Reconnaissance Activity"
+description: "Detects activity as \"net user administrator /domain\" and \"net group domain admins /domain\""
+severity: 11
+mitre: [T1087.002, T1069.002]
+match:
+  source: "winevent"
+  event_code: 4661
+---
+id: SIGMA-00BA9DA1B5
+name: "Password Protected ZIP File Opened"
+description: "Detects the extraction of password protected ZIP archives. See the filename variable for more details on which file has been opened."
+severity: 8
+mitre: [T1027]
+match:
+  source: "winevent"
+  event_code: 5379
+---
+id: SIGMA-54F0434B72
+name: "Password Protected ZIP File Opened (Suspicious Filenames)"
+description: "Detects the extraction of password protected ZIP archives with suspicious file names. See the filename variable for more details on which file has been opened."
+severity: 11
+mitre: [T1027, T1105, T1036]
+match:
+  source: "winevent"
+  event_code: 5379
+---
+id: SIGMA-571498C890
+name: "Password Protected ZIP File Opened (Email Attachment)"
+description: "Detects the extraction of password protected ZIP archives. See the filename variable for more details on which file has been opened."
+severity: 11
+mitre: [T1027, T1566.001]
+match:
+  source: "winevent"
+  event_code: 5379
+---
+id: SIGMA-ECA91C7C92
+name: "Uncommon Outbound Kerberos Connection - Security"
+description: "Detects uncommon outbound network activity via Kerberos default port indicating possible lateral movement or first stage PrivEsc via delegation."
+severity: 8
+mitre: [T1558.003]
+match:
+  source: "winevent"
+  event_code: 5156
+---
+id: SIGMA-F598EA0CC2
+name: "Possible Shadow Credentials Added"
+description: "Detects possible addition of shadow credentials to an active directory object."
+severity: 11
+mitre: [T1556]
+match:
+  source: "winevent"
+  event_code: 5136
+---
+id: SIGMA-C462F537A1
+name: "Suspicious PsExec Execution"
+description: "detects execution of psexec or paexec with renamed service name, this rule helps to filter out the noise if psexec is used for legit purposes or if attacker uses a different psexec client other than sysinternal one"
+severity: 11
+mitre: [T1021.002]
+match:
+  source: "winevent"
+  event_code: 5145
+---
+id: SIGMA-91C945BC2A
+name: "Suspicious Access to Sensitive File Extensions"
+description: "Detects known sensitive file extensions accessed on a network share"
+severity: 8
+mitre: [T1039]
+match:
+  source: "winevent"
+  event_code: 5145
+---
+id: SIGMA-496A0E470A
+name: "Suspicious Kerberos RC4 Ticket Encryption"
+description: "Detects service ticket requests using RC4 encryption type"
+severity: 8
+mitre: [T1558.003]
+match:
+  source: "winevent"
+  event_code: 4769
+---
+id: SIGMA-3A734D25DF
+name: "Suspicious Scheduled Task Creation"
+description: "Detects suspicious scheduled task creation events. Based on attributes such as paths, commands line flags, etc."
+severity: 11
+mitre: [T1053.005]
+match:
+  source: "winevent"
+  event_code: 4698
+---
+id: SIGMA-7595BA94CF
+name: "Important Scheduled Task Deleted/Disabled"
+description: "Detects when adversaries stop services or processes by deleting or disabling their respective scheduled tasks in order to conduct data destructive activities"
+severity: 11
+mitre: [T1053.005]
+match:
+  source: "winevent"
+  event_code: [4699, 4701]
+---
+id: SIGMA-614CF37666
+name: "Suspicious Scheduled Task Update"
+description: "Detects update to a scheduled task event that contain suspicious keywords."
+severity: 11
+mitre: [T1053.005]
+match:
+  source: "winevent"
+  event_code: 4702
+---
+id: SIGMA-FAA031B521
+name: "Unauthorized System Time Modification"
+description: "Detect scenarios where a potentially unauthorized application or user is modifying the system time."
+severity: 5
+mitre: [T1070.006]
+match:
+  source: "winevent"
+  event_code: 4616
+---
+id: SIGMA-586A8D6B6B
+name: "Remote Service Activity via SVCCTL Named Pipe"
+description: "Detects remote service activity via remote access to the svcctl named pipe"
+severity: 8
+mitre: [T1021.002]
+match:
+  source: "winevent"
+  event_code: 5145
+---
+id: SIGMA-9A4FF3B861
+name: "SysKey Registry Keys Access"
+description: "Detects handle requests and access operations to specific registry keys to calculate the SysKey"
+severity: 11
+mitre: [T1012]
+match:
+  source: "winevent"
+  event_code: [4656, 4663]
+---
+id: SIGMA-18BECA67AB
+name: "Sysmon Channel Reference Deletion"
+description: "Potential threat actor tampering with Sysmon manifest and eventually disabling it"
+severity: 11
+mitre: [T1112]
+match:
+  source: "winevent"
+  event_code: [4657, 4663]
+---
+id: SIGMA-9C8AFA4D00
+name: "Tap Driver Installation - Security"
+description: "Detects the installation of a well-known TAP driver service. This could be a sign of potential preparation for data exfiltration using tunnelling techniques."
+severity: 5
+mitre: [T1048]
+match:
+  source: "winevent"
+  event_code: 4697
+---
+id: SIGMA-25CDE13E8E
+name: "Suspicious Teams Application Related ObjectAcess Event"
+description: "Detects an access to authentication tokens and accounts of Microsoft Teams desktop application."
+severity: 11
+mitre: [T1528]
+match:
+  source: "winevent"
+  event_code: 4663
+---
+id: SIGMA-910AB93866
+name: "Transferring Files with Credential Data via Network Shares"
+description: "Transferring files with well-known filenames (sensitive files with credential data) using network shares"
+severity: 8
+mitre: [T1003.002, T1003.001, T1003.003]
+match:
+  source: "winevent"
+  event_code: 5145
+---
+id: SIGMA-C265CF083F
+name: "User Added to Local Administrator Group"
+description: "Detects the addition of a new member to the local administrator group, which could be legitimate activity or a sign of privilege escalation activity"
+severity: 8
+mitre: [T1078, T1098]
+match:
+  source: "winevent"
+  event_code: 4732
+---
+id: SIGMA-6DAAC7FC77
+name: "User Couldn't Call a Privileged Service 'LsaRegisterLogonProcess'"
+description: "The 'LsaRegisterLogonProcess' function verifies that the application making the function call is a logon process by checking that it has the SeTcbPrivilege privilege set. Possible Rubeus tries to get a handle to LSA."
+severity: 11
+mitre: [T1558.003]
+match:
+  source: "winevent"
+  event_code: 4673
+---
+id: SIGMA-66B6BE3D55
+name: "Local User Creation"
+description: "Detects local user creation on Windows servers, which shouldn't happen in an Active Directory environment. Apply this Sigma Use Case on your Windows server logs and not on your DC logs."
+severity: 5
+mitre: [T1136.001]
+match:
+  source: "winevent"
+  event_code: 4720
+---
+id: SIGMA-F63508A0C8
+name: "Potential Privileged System Service Operation - SeLoadDriverPrivilege"
+description: "Detects the usage of the 'SeLoadDriverPrivilege' privilege. This privilege is required to load or unload a device driver. With this privilege, the user can dynamically load and unload device drivers or other code in to k"
+severity: 8
+mitre: [T1685]
+match:
+  source: "winevent"
+  event_code: 4673
+---
+id: SIGMA-0BADD08FC6
+name: "User Logoff Event"
+description: "Detects a user log-off activity. Could be used for example to correlate information during forensic investigations"
+severity: 4
+mitre: [T1531]
+match:
+  source: "winevent"
+  event_code: [4634, 4647]
+---
+id: SIGMA-E9FABA7249
+name: "VSSAudit Security Event Source Registration"
+description: "Detects the registration of the security event source VSSAudit. It would usually trigger when volume shadow copy operations happen."
+severity: 4
+mitre: [T1003.002]
+match:
+  source: "winevent"
+  event_code: [4904, 4905]
+---
+id: SIGMA-46A68649F2
+name: "Windows Defender Exclusion List Modified"
+description: "Detects modifications to the Windows Defender exclusion registry key. This could indicate a potentially suspicious or even malicious activity by an attacker trying to add a new exclusion in order to bypass security."
+severity: 8
+mitre: [T1685]
+match:
+  source: "winevent"
+  event_code: 4657
+---
+id: SIGMA-E9C8808F4C
+name: "Windows Defender Exclusion Registry Key - Write Access Requested"
+description: "Detects write access requests to the Windows Defender exclusions registry keys. This could be an indication of an attacker trying to request a handle or access the object to write new exclusions in order to bypass securi"
+severity: 8
+mitre: [T1685]
+match:
+  source: "winevent"
+  event_code: [4656, 4663]
+---
+id: SIGMA-F033F3F3FD
+name: "WMI Persistence - Security"
+description: "Detects suspicious WMI event filter and command line event consumer based on WMI and Security Logs."
+severity: 8
+mitre: [T1546.003]
+match:
+  source: "winevent"
+  event_code: 4662
+---
+id: SIGMA-F6C68D5FE1
+name: "T1047 Wmiprvse Wbemcomn DLL Hijack"
+description: "Detects a threat actor creating a file named `wbemcomn.dll` in the `C:\\Windows\\System32\\wbem\\` directory over the network for a WMI DLL Hijack scenario."
+severity: 11
+mitre: [T1047, T1021.002]
+match:
+  source: "winevent"
+  event_code: 5145
+---
+id: SIGMA-411742AD89
+name: "Locked Workstation"
+description: "Detects locked workstation session events that occur automatically after a standard period of inactivity."
+severity: 4
+match:
+  source: "winevent"
+  event_code: 4800

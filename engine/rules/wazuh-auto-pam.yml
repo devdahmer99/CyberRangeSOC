@@ -1,0 +1,25 @@
+id: WAZUH-5503
+name: "PAM: User login failed."
+description: "Convertida de regra oficial Wazuh ID 5503 (nivel original 5)."
+severity: 5
+mitre: [T1110.001]
+match:
+  source: "syslog"
+  message|contains: ["authentication failure; logname="]
+---
+id: WAZUH-5504
+name: "PAM: Attempt to login with an invalid user."
+description: "Convertida de regra oficial Wazuh ID 5504 (nivel original 5)."
+severity: 5
+match:
+  source: "syslog"
+  message|contains: ["check pass; user unknown"]
+---
+id: WAZUH-5557
+name: "unix_chkpwd: Password check failed."
+description: "Convertida de regra oficial Wazuh ID 5557 (nivel original 5)."
+severity: 5
+mitre: [T1110.001]
+match:
+  source: "syslog"
+  message|contains: ["password check failed"]

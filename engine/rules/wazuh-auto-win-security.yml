@@ -1,3 +1,20 @@
+id: WAZUH-60102
+name: "Windows Security error event"
+description: "Convertida de regra oficial Wazuh ID 60102 (nivel original 5)."
+severity: 5
+mitre: [T1005]
+match:
+  source: "winevent"
+  message|contains: ["error"]
+---
+id: WAZUH-60104
+name: "Windows audit failure event"
+description: "Convertida de regra oficial Wazuh ID 60104 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  message|contains: ["audit_failure", "failure"]
+---
 id: WAZUH-60114
 name: "General account database changed"
 description: "Convertida de regra oficial Wazuh ID 60114 (nivel original 8)."
@@ -78,6 +95,384 @@ mitre: [T1531]
 match:
   source: "winevent"
   event_code: 539
+---
+id: WAZUH-60154
+name: "Administrators Group Changed"
+description: "Convertida de regra oficial Wazuh ID 60154 (nivel original 12)."
+severity: 12
+mitre: [T1484]
+match:
+  source: "winevent"
+  message|contains: ["s-1-5-32-544"]
+---
+id: WAZUH-60155
+name: "Everyone Group Changed"
+description: "Convertida de regra oficial Wazuh ID 60155 (nivel original 5)."
+severity: 5
+mitre: [T1484]
+match:
+  source: "winevent"
+  message|contains: ["s-1-1-0"]
+---
+id: WAZUH-60156
+name: "Enterprise Domain Controllers Group Changed"
+description: "Convertida de regra oficial Wazuh ID 60156 (nivel original 12)."
+severity: 12
+mitre: [T1484]
+match:
+  source: "winevent"
+  message|contains: ["s-1-5-9"]
+---
+id: WAZUH-60157
+name: "Authenticated Users Group Changed"
+description: "Convertida de regra oficial Wazuh ID 60157 (nivel original 5)."
+severity: 5
+mitre: [T1484]
+match:
+  source: "winevent"
+  message|contains: ["s-1-5-11"]
+---
+id: WAZUH-60158
+name: "Terminal Server Users Group Changed"
+description: "Convertida de regra oficial Wazuh ID 60158 (nivel original 5)."
+severity: 5
+mitre: [T1484]
+match:
+  source: "winevent"
+  message|contains: ["s-1-5-13"]
+---
+id: WAZUH-60159
+name: "Domain Admins Group Changed"
+description: "Convertida de regra oficial Wazuh ID 60159 (nivel original 12)."
+severity: 12
+mitre: [T1484]
+match:
+  source: "winevent"
+  message|contains: ["s-1-5--512"]
+---
+id: WAZUH-60160
+name: "Domain Users Group Changed"
+description: "Convertida de regra oficial Wazuh ID 60160 (nivel original 5)."
+severity: 5
+mitre: [T1484]
+match:
+  source: "winevent"
+  message|contains: ["s-1-5--513"]
+---
+id: WAZUH-60162
+name: "Domain Guests Group Changed"
+description: "Convertida de regra oficial Wazuh ID 60162 (nivel original 12)."
+severity: 12
+mitre: [T1484]
+match:
+  source: "winevent"
+  message|contains: ["s-1-5--514"]
+---
+id: WAZUH-60163
+name: "Domain Computers Group Changed"
+description: "Convertida de regra oficial Wazuh ID 60163 (nivel original 5)."
+severity: 5
+mitre: [T1484]
+match:
+  source: "winevent"
+  message|contains: ["s-1-5--515"]
+---
+id: WAZUH-60164
+name: "Domain Controllers Group Changed"
+description: "Convertida de regra oficial Wazuh ID 60164 (nivel original 12)."
+severity: 12
+mitre: [T1484]
+match:
+  source: "winevent"
+  message|contains: ["s-1-5--516"]
+---
+id: WAZUH-60165
+name: "Cert Publishers Group Changed"
+description: "Convertida de regra oficial Wazuh ID 60165 (nivel original 10)."
+severity: 10
+mitre: [T1484]
+match:
+  source: "winevent"
+  message|contains: ["s-1-5--517"]
+---
+id: WAZUH-60166
+name: "Schema Admins Group Changed"
+description: "Convertida de regra oficial Wazuh ID 60166 (nivel original 12)."
+severity: 12
+mitre: [T1484]
+match:
+  source: "winevent"
+  message|contains: ["s-1-5--518"]
+---
+id: WAZUH-60167
+name: "Enterprise Admins Group Changed"
+description: "Convertida de regra oficial Wazuh ID 60167 (nivel original 12)."
+severity: 12
+mitre: [T1484]
+match:
+  source: "winevent"
+  message|contains: ["s-1-5--519"]
+---
+id: WAZUH-60168
+name: "Group Policy Creator Owners Group Changed"
+description: "Convertida de regra oficial Wazuh ID 60168 (nivel original 10)."
+severity: 10
+mitre: [T1484]
+match:
+  source: "winevent"
+  message|contains: ["s-1-5--520"]
+---
+id: WAZUH-60169
+name: "RAS and IAS Servers Group Changed"
+description: "Convertida de regra oficial Wazuh ID 60169 (nivel original 10)."
+severity: 10
+mitre: [T1484]
+match:
+  source: "winevent"
+  message|contains: ["s-1-5--553"]
+---
+id: WAZUH-60170
+name: "Users Group Changed"
+description: "Convertida de regra oficial Wazuh ID 60170 (nivel original 5)."
+severity: 5
+mitre: [T1484]
+match:
+  source: "winevent"
+  message|contains: ["s-1-5--545"]
+---
+id: WAZUH-60171
+name: "Guests Group Changed"
+description: "Convertida de regra oficial Wazuh ID 60171 (nivel original 12)."
+severity: 12
+mitre: [T1484]
+match:
+  source: "winevent"
+  message|contains: ["s-1-5--546"]
+---
+id: WAZUH-60172
+name: "Power Users Group Changed"
+description: "Convertida de regra oficial Wazuh ID 60172 (nivel original 10)."
+severity: 10
+mitre: [T1484]
+match:
+  source: "winevent"
+  message|contains: ["s-1-5--547"]
+---
+id: WAZUH-60173
+name: "Account Operators Group Changed"
+description: "Convertida de regra oficial Wazuh ID 60173 (nivel original 10)."
+severity: 10
+mitre: [T1484]
+match:
+  source: "winevent"
+  message|contains: ["s-1-5-32-548"]
+---
+id: WAZUH-60174
+name: "Server Operators Group Changed"
+description: "Convertida de regra oficial Wazuh ID 60174 (nivel original 10)."
+severity: 10
+mitre: [T1484]
+match:
+  source: "winevent"
+  message|contains: ["s-1-5-32-549"]
+---
+id: WAZUH-60175
+name: "Print Operators Group Changed"
+description: "Convertida de regra oficial Wazuh ID 60175 (nivel original 8)."
+severity: 8
+mitre: [T1484.001]
+match:
+  source: "winevent"
+  message|contains: ["s-1-5-32-550"]
+---
+id: WAZUH-60176
+name: "Backup Operators Group Changed"
+description: "Convertida de regra oficial Wazuh ID 60176 (nivel original 12)."
+severity: 12
+mitre: [T1484]
+match:
+  source: "winevent"
+  message|contains: ["s-1-5--551"]
+---
+id: WAZUH-60177
+name: "Replicators Group Changed"
+description: "Convertida de regra oficial Wazuh ID 60177 (nivel original 10)."
+severity: 10
+mitre: [T1484]
+match:
+  source: "winevent"
+  message|contains: ["s-1-5--552"]
+---
+id: WAZUH-60178
+name: "Pre-Windows 2000 Compatible Access Group Changed"
+description: "Convertida de regra oficial Wazuh ID 60178 (nivel original 8)."
+severity: 8
+mitre: [T1484.001]
+match:
+  source: "winevent"
+  message|contains: ["s-1-5-32-554"]
+---
+id: WAZUH-60179
+name: "Remote Desktop Users Group Changed"
+description: "Convertida de regra oficial Wazuh ID 60179 (nivel original 10)."
+severity: 10
+mitre: [T1484]
+match:
+  source: "winevent"
+  message|contains: ["s-1-5-32-555"]
+---
+id: WAZUH-60180
+name: "Network Configuration Operators Group Changed"
+description: "Convertida de regra oficial Wazuh ID 60180 (nivel original 10)."
+severity: 10
+mitre: [T1484]
+match:
+  source: "winevent"
+  message|contains: ["s-1-5-32-556"]
+---
+id: WAZUH-60181
+name: "Incoming Forest Trust Builders Group Changed"
+description: "Convertida de regra oficial Wazuh ID 60181 (nivel original 10)."
+severity: 10
+mitre: [T1484]
+match:
+  source: "winevent"
+  message|contains: ["s-1-5-32-557"]
+---
+id: WAZUH-60182
+name: "Performance Monitor Users Group Changed"
+description: "Convertida de regra oficial Wazuh ID 60182 (nivel original 8)."
+severity: 8
+mitre: [T1484.001]
+match:
+  source: "winevent"
+  message|contains: ["s-1-5-32-558"]
+---
+id: WAZUH-60183
+name: "Performance Log Users Group Changed"
+description: "Convertida de regra oficial Wazuh ID 60183 (nivel original 8)."
+severity: 8
+mitre: [T1484.001]
+match:
+  source: "winevent"
+  message|contains: ["s-1-5-32-559"]
+---
+id: WAZUH-60184
+name: "Windows Authorization Access Group Changed"
+description: "Convertida de regra oficial Wazuh ID 60184 (nivel original 8)."
+severity: 8
+mitre: [T1484.001]
+match:
+  source: "winevent"
+  message|contains: ["s-1-5-32-560"]
+---
+id: WAZUH-60185
+name: "Terminal Server License Servers Group Changed"
+description: "Convertida de regra oficial Wazuh ID 60185 (nivel original 8)."
+severity: 8
+mitre: [T1484.001]
+match:
+  source: "winevent"
+  message|contains: ["s-1-5-32-561"]
+---
+id: WAZUH-60186
+name: "Distributed COM Users Group Changed"
+description: "Convertida de regra oficial Wazuh ID 60186 (nivel original 8)."
+severity: 8
+mitre: [T1484.001]
+match:
+  source: "winevent"
+  message|contains: ["s-1-5-32-562"]
+---
+id: WAZUH-60187
+name: "Enterprise Read-only Domain Controllers Group Changed"
+description: "Convertida de regra oficial Wazuh ID 60187 (nivel original 12)."
+severity: 12
+mitre: [T1484]
+match:
+  source: "winevent"
+  message|contains: ["s-1-5-21-498"]
+---
+id: WAZUH-60188
+name: "Read-only Domain Controllers Group Changed"
+description: "Convertida de regra oficial Wazuh ID 60188 (nivel original 12)."
+severity: 12
+mitre: [T1484]
+match:
+  source: "winevent"
+  message|contains: ["s-1-5-21-521"]
+---
+id: WAZUH-60189
+name: "Cryptographic Operators Group Changed"
+description: "Convertida de regra oficial Wazuh ID 60189 (nivel original 12)."
+severity: 12
+mitre: [T1484]
+match:
+  source: "winevent"
+  message|contains: ["s-1-5-32-569"]
+---
+id: WAZUH-60190
+name: "Allowed Read Only Domain Ccontroller Password Replication Group Changed"
+description: "Convertida de regra oficial Wazuh ID 60190 (nivel original 10)."
+severity: 10
+mitre: [T1484]
+match:
+  source: "winevent"
+  message|contains: ["s-1-5-21-571"]
+---
+id: WAZUH-60191
+name: "Denied RODC Password Replication Group Changed"
+description: "Convertida de regra oficial Wazuh ID 60191 (nivel original 10)."
+severity: 10
+mitre: [T1484]
+match:
+  source: "winevent"
+  message|contains: ["s-1-5-21-572"]
+---
+id: WAZUH-60192
+name: "Event Log Readers Group Changed"
+description: "Convertida de regra oficial Wazuh ID 60192 (nivel original 10)."
+severity: 10
+mitre: [T1484]
+match:
+  source: "winevent"
+  message|contains: ["s-1-5-32-573"]
+---
+id: WAZUH-60193
+name: "Certificate Service DCOM Access Group Changed"
+description: "Convertida de regra oficial Wazuh ID 60193 (nivel original 10)."
+severity: 10
+mitre: [T1484]
+match:
+  source: "winevent"
+  message|contains: ["s-1-5--574"]
+---
+id: WAZUH-60195
+name: "Windows DC integrity check on decrypted"
+description: "Convertida de regra oficial Wazuh ID 60195 (nivel original 10)."
+severity: 10
+mitre: [T1207]
+match:
+  source: "winevent"
+  message|contains: ["0x1f"]
+---
+id: WAZUH-60196
+name: "Windows DC - Possible replay attack"
+description: "Convertida de regra oficial Wazuh ID 60196 (nivel original 10)."
+severity: 10
+mitre: [T1207, T1550.002]
+match:
+  source: "winevent"
+  message|contains: ["0x22"]
+---
+id: WAZUH-60197
+name: "Windows DC - Clock skew too great"
+description: "Convertida de regra oficial Wazuh ID 60197 (nivel original 7)."
+severity: 7
+mitre: [T1207]
+match:
+  source: "winevent"
+  message|contains: ["0x25"]
 ---
 id: WAZUH-60208
 name: "IKE DoS-prevention mode started"

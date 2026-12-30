@@ -1,3 +1,19 @@
+id: WAZUH-60602
+name: "Windows application error event."
+description: "Convertida de regra oficial Wazuh ID 60602 (nivel original 9)."
+severity: 9
+match:
+  source: "winevent"
+  message|contains: ["error"]
+---
+id: WAZUH-60603
+name: "Chrome remote desktop attempt - access denied $(win.eventdata.data)."
+description: "Convertida de regra oficial Wazuh ID 60603 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  message|contains: ["chromoting"]
+---
 id: WAZUH-60604
 name: "Chrome remote desktop attempt - Client connected $(win.eventdata.data)."
 description: "Convertida de regra oficial Wazuh ID 60604 (nivel original 5)."
@@ -5,6 +21,7 @@ severity: 5
 match:
   source: "winevent"
   event_code: 1
+  message|contains: ["chromoting"]
 ---
 id: WAZUH-60605
 name: "Chrome remote desktop attempt - disconnected ($(win.eventdata.data))."
@@ -13,6 +30,7 @@ severity: 5
 match:
   source: "winevent"
   event_code: 2
+  message|contains: ["chromoting"]
 ---
 id: WAZUH-60606
 name: "Chrome remote desktop attempt - started connection from $(win.eventdata.data)."
@@ -21,6 +39,7 @@ severity: 5
 match:
   source: "winevent"
   event_code: 5
+  message|contains: ["chromoting"]
 ---
 id: WAZUH-60613
 name: "Request for product component failed."
@@ -134,6 +153,7 @@ severity: 5
 match:
   source: "winevent"
   event_code: 8198
+  message|contains: ["microsoft-windows-security-spp"]
 ---
 id: WAZUH-60649
 name: "Performance monitoring cannot be initialized."
@@ -287,6 +307,7 @@ severity: 5
 match:
   source: "winevent"
   event_code: 1008
+  message|contains: ["microsoft-windows-search"]
 ---
 id: WAZUH-60678
 name: "Unexpected error returned by DeleteVolumeMountPoint."
@@ -319,3 +340,2106 @@ severity: 5
 match:
   source: "winevent"
   event_code: 4001
+---
+id: WAZUH-60689
+name: "Bad return code detected during internal processing of the EventSystem service."
+description: "Convertida de regra oficial Wazuh ID 60689 (nivel original 5)."
+severity: 5
+mitre: [T1543.003]
+match:
+  source: "winevent"
+  event_code: 4609
+---
+id: WAZUH-60691
+name: "Routine BackupEventLogW called by EventLogs failed."
+description: "Convertida de regra oficial Wazuh ID 60691 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 5013
+---
+id: WAZUH-60692
+name: "Sqllib error: Database not simple."
+description: "Convertida de regra oficial Wazuh ID 60692 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 6004
+---
+id: WAZUH-60693
+name: "SQL Shadow Copy configuration error."
+description: "Convertida de regra oficial Wazuh ID 60693 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 6005
+---
+id: WAZUH-60694
+name: "Sqllib error: Failed to create VDS object."
+description: "Convertida de regra oficial Wazuh ID 60694 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 6008
+---
+id: WAZUH-60695
+name: "Sqllib error: OLEDB Error encountered calling IDBInitialize."
+description: "Convertida de regra oficial Wazuh ID 60695 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 6013
+---
+id: WAZUH-60696
+name: "VssAdmin: Unable to create a shadow copy."
+description: "Convertida de regra oficial Wazuh ID 60696 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 7001
+---
+id: WAZUH-60697
+name: "Unexpected error calling routine."
+description: "Convertida de regra oficial Wazuh ID 60697 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 8193
+---
+id: WAZUH-60698
+name: "Unexpected error querying for the IVssWriterCallback interface."
+description: "Convertida de regra oficial Wazuh ID 60698 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 8194
+---
+id: WAZUH-60700
+name: "Volume Shadow Copy Service: Writers do not have enough privileges to create shadow copy."
+description: "Convertida de regra oficial Wazuh ID 60700 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 8213
+---
+id: WAZUH-60701
+name: "Cluster service does not run under a user with sufficient access rights."
+description: "Convertida de regra oficial Wazuh ID 60701 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 8213
+---
+id: WAZUH-60702
+name: "The VSS service is shutting down due to idle timeout."
+description: "Convertida de regra oficial Wazuh ID 60702 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 8224
+---
+id: WAZUH-60704
+name: "OFO: Directory can't be removed."
+description: "Convertida de regra oficial Wazuh ID 60704 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 12289
+---
+id: WAZUH-60705
+name: "Volume Shadow Copy Service Warning: ESENT ERROR."
+description: "Convertida de regra oficial Wazuh ID 60705 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 12290
+  message|contains: ["vss"]
+---
+id: WAZUH-60706
+name: "Error creating or using the COM+ Writers publisher interface."
+description: "Convertida de regra oficial Wazuh ID 60706 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 12291
+  message|contains: ["vss"]
+---
+id: WAZUH-60707
+name: "Error creating the shadow copy provider COM class with CLSID."
+description: "Convertida de regra oficial Wazuh ID 60707 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 12292
+  message|contains: ["vss"]
+---
+id: WAZUH-60708
+name: "Error calling a routine on a shadow copy provider."
+description: "Convertida de regra oficial Wazuh ID 60708 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 12293
+  message|contains: ["vss"]
+---
+id: WAZUH-60710
+name: "Writer did not respond to a GatherWriterStatus call."
+description: "Convertida de regra oficial Wazuh ID 60710 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 12301
+---
+id: WAZUH-60711
+name: "Internal inconsistency detected in trying to contact shadow copy service writers."
+description: "Convertida de regra oficial Wazuh ID 60711 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 12302
+---
+id: WAZUH-60712
+name: "Volume/disk not connected or not found."
+description: "Convertida de regra oficial Wazuh ID 60712 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 12305
+---
+id: WAZUH-60713
+name: "Could not commit shadow copy."
+description: "Convertida de regra oficial Wazuh ID 60713 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 12310
+---
+id: WAZUH-60714
+name: "VSS was denied access to the root."
+description: "Convertida de regra oficial Wazuh ID 60714 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 12348
+---
+id: WAZUH-60717
+name: "Failed to create restore point."
+description: "Convertida de regra oficial Wazuh ID 60717 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 8193
+---
+id: WAZUH-60725
+name: "Fault bucket report."
+description: "Convertida de regra oficial Wazuh ID 60725 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 1010
+---
+id: WAZUH-60727
+name: "Event filter could not be activated."
+description: "Convertida de regra oficial Wazuh ID 60727 (nivel original 5)."
+severity: 5
+mitre: [T1047]
+match:
+  source: "winevent"
+  event_code: 10
+---
+id: WAZUH-60728
+name: "WMI service could not be initialized."
+description: "Convertida de regra oficial Wazuh ID 60728 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 29
+  message|contains: ["microsoft-windows-wmi"]
+---
+id: WAZUH-60729
+name: "WMI ADAP failed to connect to namespace."
+description: "Convertida de regra oficial Wazuh ID 60729 (nivel original 5)."
+severity: 5
+mitre: [T1047]
+match:
+  source: "winevent"
+  event_code: 43
+---
+id: WAZUH-60730
+name: "Inconsistent system shutdown detected."
+description: "Convertida de regra oficial Wazuh ID 60730 (nivel original 5)."
+severity: 5
+mitre: [T1529, T1047]
+match:
+  source: "winevent"
+  event_code: 5611
+---
+id: WAZUH-60731
+name: "The WMI service failed to load the repository files."
+description: "Convertida de regra oficial Wazuh ID 60731 (nivel original 5)."
+severity: 5
+mitre: [T1047]
+match:
+  source: "winevent"
+  event_code: 5601
+---
+id: WAZUH-60732
+name: "A quota reached a warning value, WMI stopped WMIPRVSE.EXE."
+description: "Convertida de regra oficial Wazuh ID 60732 (nivel original 5)."
+severity: 5
+mitre: [T1047]
+match:
+  source: "winevent"
+  event_code: 5612
+---
+id: WAZUH-60733
+name: "Error encountered trying to load MOF."
+description: "Convertida de regra oficial Wazuh ID 60733 (nivel original 5)."
+severity: 5
+mitre: [T1047]
+match:
+  source: "winevent"
+  event_code: 4
+---
+id: WAZUH-60734
+name: "Event provider attempted to register a syntactically invalid query."
+description: "Convertida de regra oficial Wazuh ID 60734 (nivel original 5)."
+severity: 5
+mitre: [T1047]
+match:
+  source: "winevent"
+  event_code: 21
+---
+id: WAZUH-60735
+name: "Event provider attempted to register an intrinsic event query."
+description: "Convertida de regra oficial Wazuh ID 60735 (nivel original 5)."
+severity: 5
+mitre: [T1047]
+match:
+  source: "winevent"
+  event_code: 22
+---
+id: WAZUH-60737
+name: "WMI ADAP failed to connect to namespace."
+description: "Convertida de regra oficial Wazuh ID 60737 (nivel original 5)."
+severity: 5
+mitre: [T1047]
+match:
+  source: "winevent"
+  event_code: 43
+---
+id: WAZUH-60738
+name: "WMI ADAP was unable to save object."
+description: "Convertida de regra oficial Wazuh ID 60738 (nivel original 5)."
+severity: 5
+mitre: [T1047]
+match:
+  source: "winevent"
+  event_code: 48
+---
+id: WAZUH-60741
+name: "The WMI service detected an inconsistency with the WMI repository."
+description: "Convertida de regra oficial Wazuh ID 60741 (nivel original 5)."
+severity: 5
+mitre: [T1047]
+match:
+  source: "winevent"
+  event_code: 5600
+---
+id: WAZUH-60742
+name: "The WMI service failed to load the repository files."
+description: "Convertida de regra oficial Wazuh ID 60742 (nivel original 5)."
+severity: 5
+mitre: [T1047]
+match:
+  source: "winevent"
+  event_code: 5601
+---
+id: WAZUH-60743
+name: "Access to namespace denied."
+description: "Convertida de regra oficial Wazuh ID 60743 (nivel original 5)."
+severity: 5
+mitre: [T1047]
+match:
+  source: "winevent"
+  event_code: 5605
+---
+id: WAZUH-60744
+name: "WMI service could not deliver results asynchronously for the namespace."
+description: "Convertida de regra oficial Wazuh ID 60744 (nivel original 5)."
+severity: 5
+mitre: [T1047]
+match:
+  source: "winevent"
+  event_code: 5606
+---
+id: WAZUH-60745
+name: "WMI stopped WMIPRVSE.EXE because a quota reached a warning value."
+description: "Convertida de regra oficial Wazuh ID 60745 (nivel original 5)."
+severity: 5
+mitre: [T1047]
+match:
+  source: "winevent"
+  event_code: 5612
+---
+id: WAZUH-60746
+name: "WMI service was unable to locate the repository files during the service startup."
+description: "Convertida de regra oficial Wazuh ID 60746 (nivel original 5)."
+severity: 5
+mitre: [T1047]
+match:
+  source: "winevent"
+  event_code: 5614
+---
+id: WAZUH-60752
+name: "EventObjectChange event could not be fired, query criteria contains an error."
+description: "Convertida de regra oficial Wazuh ID 60752 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4357
+---
+id: WAZUH-60753
+name: "The COM+ event system could not fire an EventObjectChange event."
+description: "Convertida de regra oficial Wazuh ID 60753 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4358
+---
+id: WAZUH-60754
+name: "The type library specified in EventClass could not be loaded."
+description: "Convertida de regra oficial Wazuh ID 60754 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4359
+---
+id: WAZUH-60755
+name: "The COM+ event system detected a corrupt IEventClass object."
+description: "Convertida de regra oficial Wazuh ID 60755 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4361
+---
+id: WAZUH-60756
+name: "The COM+ event system detected a corrupt IEventSubscription object."
+description: "Convertida de regra oficial Wazuh ID 60756 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4362
+---
+id: WAZUH-60758
+name: "The COM+ event system detected an unexpected null pointer during its internal processing."
+description: "Convertida de regra oficial Wazuh ID 60758 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4611
+---
+id: WAZUH-60759
+name: "The COM+ event system ran out of memory during its internal processing."
+description: "Convertida de regra oficial Wazuh ID 60759 (nivel original 9)."
+severity: 9
+match:
+  source: "winevent"
+  event_code: 4612
+---
+id: WAZUH-60760
+name: "The COM+ event system detected an unexpected error from a Win32 API call."
+description: "Convertida de regra oficial Wazuh ID 60760 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4613
+---
+id: WAZUH-60761
+name: "The COM+ event system detected an inconsistency in its internal state."
+description: "Convertida de regra oficial Wazuh ID 60761 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4614
+---
+id: WAZUH-60762
+name: "The COM+ event system caught an exception."
+description: "Convertida de regra oficial Wazuh ID 60762 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4615
+---
+id: WAZUH-60763
+name: "The COM+ event system caught an access violation."
+description: "Convertida de regra oficial Wazuh ID 60763 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4616
+---
+id: WAZUH-60764
+name: "The COM+ event system could not store the per-user subscription."
+description: "Convertida de regra oficial Wazuh ID 60764 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4619
+---
+id: WAZUH-60765
+name: "The COM+ event system detected an error trying to query object because the criteria string contained an error."
+description: "Convertida de regra oficial Wazuh ID 60765 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4620
+---
+id: WAZUH-60766
+name: "The COM+ event system could not remove the object."
+description: "Convertida de regra oficial Wazuh ID 60766 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4621
+---
+id: WAZUH-60767
+name: "The COM+ event system could not marshal the subscriber for subscription."
+description: "Convertida de regra oficial Wazuh ID 60767 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4622
+---
+id: WAZUH-60768
+name: "The COM+ event system failed to create an instance of the MultiInterfacePublisherFilter."
+description: "Convertida de regra oficial Wazuh ID 60768 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4623
+---
+id: WAZUH-60769
+name: "The COM+ event system could not apply the filter criteria to subscription because the criteria string contained an error."
+description: "Convertida de regra oficial Wazuh ID 60769 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4624
+---
+id: WAZUH-60771
+name: "Unable to start desktop window manager."
+description: "Convertida de regra oficial Wazuh ID 60771 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 9002
+---
+id: WAZUH-60772
+name: "Unable to start desktop window manager due to composited theme not used."
+description: "Convertida de regra oficial Wazuh ID 60772 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 9003
+---
+id: WAZUH-60773
+name: "Desktop window manager exited with code $(win.eventdata.data)."
+description: "Convertida de regra oficial Wazuh ID 60773 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 9009
+---
+id: WAZUH-60775
+name: "$(win.eventdata.data) was unavailable to handle a notification event."
+description: "Convertida de regra oficial Wazuh ID 60775 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 6000
+---
+id: WAZUH-60776
+name: "$(win.eventdata.data) was unavailable to handle a critical notification event."
+description: "Convertida de regra oficial Wazuh ID 60776 (nivel original 7)."
+severity: 7
+match:
+  source: "winevent"
+  event_code: 6003
+---
+id: WAZUH-60778
+name: "The shell stopped unexpectedly."
+description: "Convertida de regra oficial Wazuh ID 60778 (nivel original 5)."
+severity: 5
+mitre: [T1489]
+match:
+  source: "winevent"
+  event_code: 1002
+---
+id: WAZUH-60779
+name: "Logon hours restriction policy applied to the logged on user."
+description: "Convertida de regra oficial Wazuh ID 60779 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4002
+---
+id: WAZUH-60780
+name: "Desktop switch failed."
+description: "Convertida de regra oficial Wazuh ID 60780 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4003
+---
+id: WAZUH-60782
+name: "Windows logon process failed to disconnect the user session."
+description: "Convertida de regra oficial Wazuh ID 60782 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4007
+---
+id: WAZUH-60784
+name: "Invalid Windows license."
+description: "Convertida de regra oficial Wazuh ID 60784 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4102
+---
+id: WAZUH-60785
+name: "License activation failed."
+description: "Convertida de regra oficial Wazuh ID 60785 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4103
+---
+id: WAZUH-60786
+name: "The winlogon notification subscriber failed a notification event."
+description: "Convertida de regra oficial Wazuh ID 60786 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 6001
+---
+id: WAZUH-60787
+name: "Winlogon notification subscriber registration cannot be loaded."
+description: "Convertida de regra oficial Wazuh ID 60787 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 6002
+---
+id: WAZUH-60788
+name: "The winlogon notification subscriber failed a critical notification event."
+description: "Convertida de regra oficial Wazuh ID 60788 (nivel original 9)."
+severity: 9
+match:
+  source: "winevent"
+  event_code: 6004
+---
+id: WAZUH-60789
+name: "The Windows logon process has failed to terminate currently logged on user's processes."
+description: "Convertida de regra oficial Wazuh ID 60789 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4004
+---
+id: WAZUH-60792
+name: "Unable to load registry."
+description: "Convertida de regra oficial Wazuh ID 60792 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 1508
+---
+id: WAZUH-60793
+name: "Cannot find local profile, logging with temporary profile."
+description: "Convertida de regra oficial Wazuh ID 60793 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 1511
+---
+id: WAZUH-60796
+name: "The database engine stopped an instance."
+description: "Convertida de regra oficial Wazuh ID 60796 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 103
+---
+id: WAZUH-60799
+name: "Unexpected Win32 error."
+description: "Convertida de regra oficial Wazuh ID 60799 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 0
+---
+id: WAZUH-60800
+name: "The backup was interrupted by the client or the connection failed."
+description: "Convertida de regra oficial Wazuh ID 60800 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 215
+---
+id: WAZUH-60802
+name: "Unable to read log header."
+description: "Convertida de regra oficial Wazuh ID 60802 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 412
+---
+id: WAZUH-60804
+name: "Database engine stopped."
+description: "Convertida de regra oficial Wazuh ID 60804 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 101
+---
+id: WAZUH-60810
+name: "Log version stamp does not match database engine version stamp."
+description: "Convertida de regra oficial Wazuh ID 60810 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 411
+---
+id: WAZUH-60811
+name: "The database engine could not access a file."
+description: "Convertida de regra oficial Wazuh ID 60811 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 427
+---
+id: WAZUH-60812
+name: "Unable to write a shadowed header file."
+description: "Convertida de regra oficial Wazuh ID 60812 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 439
+---
+id: WAZUH-60813
+name: "Unable to read the log header."
+description: "Convertida de regra oficial Wazuh ID 60813 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 454
+---
+id: WAZUH-60814
+name: "The database page read failed verification due to a page checksum mismatch."
+description: "Convertida de regra oficial Wazuh ID 60814 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 474
+---
+id: WAZUH-60815
+name: "Failed verification for database page read."
+description: "Convertida de regra oficial Wazuh ID 60815 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 476
+---
+id: WAZUH-60816
+name: "An attempt to open the file for read only access failed with system error."
+description: "Convertida de regra oficial Wazuh ID 60816 (nivel original 5)."
+severity: 5
+mitre: [T1203]
+match:
+  source: "winevent"
+  event_code: 489
+---
+id: WAZUH-60818
+name: "The secondary index WReplicaSetNameIndex of table ConfigTable may be corrupt."
+description: "Convertida de regra oficial Wazuh ID 60818 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 614
+---
+id: WAZUH-60819
+name: "The version store for this instance has reached its maximum size."
+description: "Convertida de regra oficial Wazuh ID 60819 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 623
+---
+id: WAZUH-60822
+name: "Volume Shadow Copy Service Warning: Could not perform a backup."
+description: "Convertida de regra oficial Wazuh ID 60822 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 12290
+---
+id: WAZUH-60827
+name: "Cryptographic services failed while processing the Onidentify call."
+description: "Convertida de regra oficial Wazuh ID 60827 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 513
+---
+id: WAZUH-60835
+name: "The cryptographic services failed to initialize the Catalog Database."
+description: "Convertida de regra oficial Wazuh ID 60835 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 256
+---
+id: WAZUH-60836
+name: "The cryptographic services failed to initialize the Catalog Database. ESENT error."
+description: "Convertida de regra oficial Wazuh ID 60836 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 257
+---
+id: WAZUH-60837
+name: "The cryptographic services failed to initialize the VSS backup \"System Writer\" object."
+description: "Convertida de regra oficial Wazuh ID 60837 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 512
+---
+id: WAZUH-60839
+name: "Unable to translate the MS DTC error code to the appropiate MS DTC error message."
+description: "Convertida de regra oficial Wazuh ID 60839 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4098
+---
+id: WAZUH-60840
+name: "Permission denied to manage the MS DTC on this system."
+description: "Convertida de regra oficial Wazuh ID 60840 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4099
+---
+id: WAZUH-60841
+name: "Exception occurred while processing control requests from the service control manager."
+description: "Convertida de regra oficial Wazuh ID 60841 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4100
+---
+id: WAZUH-60842
+name: "The MS DTC has the same unique identity as the local one."
+description: "Convertida de regra oficial Wazuh ID 60842 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4101
+---
+id: WAZUH-60843
+name: "MS DTC transaction manager could not be initialized."
+description: "Convertida de regra oficial Wazuh ID 60843 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4102
+---
+id: WAZUH-60844
+name: "MS DTC run out of memory."
+description: "Convertida de regra oficial Wazuh ID 60844 (nivel original 9)."
+severity: 9
+match:
+  source: "winevent"
+  event_code: 4103
+---
+id: WAZUH-60845
+name: "MS DTC transaction manager could not be initialized."
+description: "Convertida de regra oficial Wazuh ID 60845 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4102
+---
+id: WAZUH-60847
+name: "Could not install the MS DTC service."
+description: "Convertida de regra oficial Wazuh ID 60847 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4106
+---
+id: WAZUH-60848
+name: "MS DTC service could not be removed."
+description: "Convertida de regra oficial Wazuh ID 60848 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4107
+---
+id: WAZUH-60849
+name: "MS DTC log path not found."
+description: "Convertida de regra oficial Wazuh ID 60849 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4113
+---
+id: WAZUH-60850
+name: "MS DTC transaction manager could not be loaded."
+description: "Convertida de regra oficial Wazuh ID 60850 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4114
+---
+id: WAZUH-60851
+name: "MS DTC name object could not be created."
+description: "Convertida de regra oficial Wazuh ID 60851 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4116
+---
+id: WAZUH-60852
+name: "MS DTC user interface server object could not be initialized."
+description: "Convertida de regra oficial Wazuh ID 60852 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4117
+---
+id: WAZUH-60853
+name: "MS DTC user interface server object could not be loaded."
+description: "Convertida de regra oficial Wazuh ID 60853 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4118
+---
+id: WAZUH-60854
+name: "MS DTC user interface server object does not support the requested interface."
+description: "Convertida de regra oficial Wazuh ID 60854 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4119
+---
+id: WAZUH-60855
+name: "MS DTC user interface name object could not be loaded."
+description: "Convertida de regra oficial Wazuh ID 60855 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4120
+---
+id: WAZUH-60856
+name: "MS DTC log manager DLL could not be loaded."
+description: "Convertida de regra oficial Wazuh ID 60856 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4121
+---
+id: WAZUH-60857
+name: "MS DTC log file could not be decompressed."
+description: "Convertida de regra oficial Wazuh ID 60857 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4124
+---
+id: WAZUH-60858
+name: "MS DTC log file is full and cannot accept new log records."
+description: "Convertida de regra oficial Wazuh ID 60858 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4125
+---
+id: WAZUH-60859
+name: "MS DTC log file attributes are invalid."
+description: "Convertida de regra oficial Wazuh ID 60859 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4126
+---
+id: WAZUH-60862
+name: "Could not force transaction outcome."
+description: "Convertida de regra oficial Wazuh ID 60862 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4137
+---
+id: WAZUH-60863
+name: "The specified transaction bridge CLSID is not a valid GUID."
+description: "Convertida de regra oficial Wazuh ID 60863 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4138
+---
+id: WAZUH-60864
+name: "Could not force transaction outcome."
+description: "Convertida de regra oficial Wazuh ID 60864 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4137
+---
+id: WAZUH-60865
+name: "An error occurred creating the transaction bridge."
+description: "Convertida de regra oficial Wazuh ID 60865 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4139
+---
+id: WAZUH-60866
+name: "An error occurred initializing the transaction bridge."
+description: "Convertida de regra oficial Wazuh ID 60866 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4140
+---
+id: WAZUH-60867
+name: "An error occurred starting the transaction bridge."
+description: "Convertida de regra oficial Wazuh ID 60867 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4141
+---
+id: WAZUH-60870
+name: "Transaction not found."
+description: "Convertida de regra oficial Wazuh ID 60870 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4149
+---
+id: WAZUH-60871
+name: "The transaction is not a child transaction."
+description: "Convertida de regra oficial Wazuh ID 60871 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4150
+---
+id: WAZUH-60873
+name: "Either the transaction is not committed or there are resource managers or subordinate MS DTC transaction managers still connected."
+description: "Convertida de regra oficial Wazuh ID 60873 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4152
+---
+id: WAZUH-60874
+name: "Could not resolve the transaction due to an unknown error."
+description: "Convertida de regra oficial Wazuh ID 60874 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4153
+---
+id: WAZUH-60875
+name: "The MS DTC log file is unreadable."
+description: "Convertida de regra oficial Wazuh ID 60875 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4154
+---
+id: WAZUH-60876
+name: "MS DTC encountered an internal error and is terminating."
+description: "Convertida de regra oficial Wazuh ID 60876 (nivel original 7)."
+severity: 7
+match:
+  source: "winevent"
+  event_code: 4155
+---
+id: WAZUH-60877
+name: "Could not stop the MS DTC service or one of its dependent services."
+description: "Convertida de regra oficial Wazuh ID 60877 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4157
+---
+id: WAZUH-60878
+name: "Invalid command line arguments."
+description: "Convertida de regra oficial Wazuh ID 60878 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4160
+---
+id: WAZUH-60879
+name: "The MS DTC log file is an incompatible version."
+description: "Convertida de regra oficial Wazuh ID 60879 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4162
+---
+id: WAZUH-60880
+name: "No transaction selected."
+description: "Convertida de regra oficial Wazuh ID 60880 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4165
+---
+id: WAZUH-60881
+name: "Exceeded maximum number of active transactions that the MS DTC log file can accomodate."
+description: "Convertida de regra oficial Wazuh ID 60881 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4166
+---
+id: WAZUH-60883
+name: "MS DTC transaction manager log write failed."
+description: "Convertida de regra oficial Wazuh ID 60883 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4171
+---
+id: WAZUH-60886
+name: "MS DTC XA transaction Manager object could not be created."
+description: "Convertida de regra oficial Wazuh ID 60886 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4194
+---
+id: WAZUH-60887
+name: "MS DTC XA transaction manager could not start."
+description: "Convertida de regra oficial Wazuh ID 60887 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4196
+---
+id: WAZUH-60888
+name: "Could not locate the MS DTC TIP gateway contact object."
+description: "Convertida de regra oficial Wazuh ID 60888 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4198
+---
+id: WAZUH-60889
+name: "MS DTC TIP gateway initialization object could not be created."
+description: "Convertida de regra oficial Wazuh ID 60889 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4199
+---
+id: WAZUH-60890
+name: "MS DTC TIP gateway failed to initialize."
+description: "Convertida de regra oficial Wazuh ID 60890 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4200
+---
+id: WAZUH-60891
+name: "MS DTC TIP gateway failed to start."
+description: "Convertida de regra oficial Wazuh ID 60891 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4201
+---
+id: WAZUH-60892
+name: "Failed to initialize COM while trying to start MS DTC."
+description: "Convertida de regra oficial Wazuh ID 60892 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4208
+---
+id: WAZUH-60893
+name: "A critical error occurred in an MS DTC component, process terminating."
+description: "Convertida de regra oficial Wazuh ID 60893 (nivel original 9)."
+severity: 9
+mitre: [T1489]
+match:
+  source: "winevent"
+  event_code: 4209
+---
+id: WAZUH-60894
+name: "Failed to convert the caller provided TIP transaction URL into a valid MS DTC transaction ID."
+description: "Convertida de regra oficial Wazuh ID 60894 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4211
+---
+id: WAZUH-60896
+name: "The DllGetTransactionManagerCore function is missing from the OLE transactions proxy DLL."
+description: "Convertida de regra oficial Wazuh ID 60896 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4214
+---
+id: WAZUH-60897
+name: "Failed to connect to the registry on the remote MS DTC transaction manager's system."
+description: "Convertida de regra oficial Wazuh ID 60897 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4215
+---
+id: WAZUH-60898
+name: "Failed to open the registry key containing the list of transaction managers."
+description: "Convertida de regra oficial Wazuh ID 60898 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4216
+---
+id: WAZUH-60899
+name: "Failed to read the name of the default transaction manager from the registry."
+description: "Convertida de regra oficial Wazuh ID 60899 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4217
+---
+id: WAZUH-60900
+name: "Failed to open the registry key containing the name of the OLE transactions proxy DLL."
+description: "Convertida de regra oficial Wazuh ID 60900 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4224
+---
+id: WAZUH-60901
+name: "Failed to read the name of the OLE transactions proxy DLL from the registry."
+description: "Convertida de regra oficial Wazuh ID 60901 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4225
+---
+id: WAZUH-60902
+name: "Failed to start MS DTC via the MS DTC proxy DLL."
+description: "Convertida de regra oficial Wazuh ID 60902 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4226
+---
+id: WAZUH-60903
+name: "Unable to start MS DTC because initialization of cluster support failed."
+description: "Convertida de regra oficial Wazuh ID 60903 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4227
+---
+id: WAZUH-60904
+name: "MS DTC TIP gateway illegal transition."
+description: "Convertida de regra oficial Wazuh ID 60904 (nivel original 8)."
+severity: 8
+match:
+  source: "winevent"
+  event_code: 4229
+---
+id: WAZUH-60905
+name: "MS DTC TIP gateway invalid value."
+description: "Convertida de regra oficial Wazuh ID 60905 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4230
+---
+id: WAZUH-60907
+name: "An MS DTC component was unable to allocate memory for a critical operation."
+description: "Convertida de regra oficial Wazuh ID 60907 (nivel original 9)."
+severity: 9
+match:
+  source: "winevent"
+  event_code: 4233
+---
+id: WAZUH-60912
+name: "The MS DTC transaction manager received a TIP \"ERROR COMMAND\"."
+description: "Convertida de regra oficial Wazuh ID 60912 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4248
+---
+id: WAZUH-60913
+name: "The MS DTC transaction manager received an unknown or unexpected TIP command for an active transaction."
+description: "Convertida de regra oficial Wazuh ID 60913 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4249
+---
+id: WAZUH-60914
+name: "The MS DTC transaction manager received a TIP \"ERROR COMMAND\" for a \"Prepared\" transaction."
+description: "Convertida de regra oficial Wazuh ID 60914 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4352
+---
+id: WAZUH-60915
+name: "The MS DTC transaction manager received an unexpected or unknown TIP command for a \"Prepared\" transaction."
+description: "Convertida de regra oficial Wazuh ID 60915 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4353
+---
+id: WAZUH-60916
+name: "Failed to initialize the MS DTC Communication Manager."
+description: "Convertida de regra oficial Wazuh ID 60916 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4356
+---
+id: WAZUH-60917
+name: "MS DTC is unable to communicate with MS DTC on a remote system."
+description: "Convertida de regra oficial Wazuh ID 60917 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4357
+---
+id: WAZUH-60918
+name: "The MS DTC connection manager is unable to register with RPC to use TCP/IP or UDP/IP."
+description: "Convertida de regra oficial Wazuh ID 60918 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4358
+---
+id: WAZUH-60919
+name: "MS DTC is unable to communicate with MS DTC on a remote system."
+description: "Convertida de regra oficial Wazuh ID 60919 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4359
+---
+id: WAZUH-60920
+name: "MS DTC was not able to allocate a console."
+description: "Convertida de regra oficial Wazuh ID 60920 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4360
+---
+id: WAZUH-60921
+name: "An incompletely initialized MS DTC log file was detected."
+description: "Convertida de regra oficial Wazuh ID 60921 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4361
+---
+id: WAZUH-60922
+name: "Illegal transition caused fatal error."
+description: "Convertida de regra oficial Wazuh ID 60922 (nivel original 9)."
+severity: 9
+match:
+  source: "winevent"
+  event_code: 4362
+---
+id: WAZUH-60923
+name: "Out of memory caused fatal error."
+description: "Convertida de regra oficial Wazuh ID 60923 (nivel original 9)."
+severity: 9
+match:
+  source: "winevent"
+  event_code: 4363
+---
+id: WAZUH-60924
+name: "Unexpected event occurred on synchronization object."
+description: "Convertida de regra oficial Wazuh ID 60924 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4367
+---
+id: WAZUH-60925
+name: "Unexpected error occurred in the MS DTC XA transaction manager."
+description: "Convertida de regra oficial Wazuh ID 60925 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4368
+---
+id: WAZUH-60926
+name: "MS DTC was unable to bind to the TIP socket."
+description: "Convertida de regra oficial Wazuh ID 60926 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4370
+---
+id: WAZUH-60928
+name: "The MS DTC transaction manager received a TIP \"ERROR COMMAND\" for an active transaction."
+description: "Convertida de regra oficial Wazuh ID 60928 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4374
+---
+id: WAZUH-60929
+name: "The MS DTC transaction manager received an unknown or unexpected TIP command for an active transaction."
+description: "Convertida de regra oficial Wazuh ID 60929 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4375
+---
+id: WAZUH-60932
+name: "The installation of MS DTC on this node used to be a part of cluster that had a newer version of MS DTC installed."
+description: "Convertida de regra oficial Wazuh ID 60932 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4380
+---
+id: WAZUH-60933
+name: "MS DTC was unable to determine the version of the data associated with cluster support in the local registry."
+description: "Convertida de regra oficial Wazuh ID 60933 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4381
+---
+id: WAZUH-60934
+name: "MS DTC cannot start because it failed to initialize the log file for its first usage after a cluster install."
+description: "Convertida de regra oficial Wazuh ID 60934 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4386
+---
+id: WAZUH-60935
+name: "Could not establish connection to trace transaction."
+description: "Convertida de regra oficial Wazuh ID 60935 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4399
+---
+id: WAZUH-60938
+name: "The version of the transaction manager is not compatible for this feature."
+description: "Convertida de regra oficial Wazuh ID 60938 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4402
+---
+id: WAZUH-60939
+name: "The attempt to dump the transaction to a trace file failed."
+description: "Convertida de regra oficial Wazuh ID 60939 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4403
+---
+id: WAZUH-60940
+name: "The initialization of the tracing infrastructure failed."
+description: "Convertida de regra oficial Wazuh ID 60940 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4404
+---
+id: WAZUH-60941
+name: "The attempt to create a new trace session failed."
+description: "Convertida de regra oficial Wazuh ID 60941 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4405
+---
+id: WAZUH-60942
+name: "The attempt to stop the existing trace session failed."
+description: "Convertida de regra oficial Wazuh ID 60942 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4406
+---
+id: WAZUH-60943
+name: "The attempt to flush the existing trace data failed."
+description: "Convertida de regra oficial Wazuh ID 60943 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4407
+---
+id: WAZUH-60944
+name: "The attempt to update the maximum buffer count of the existing trace session failed."
+description: "Convertida de regra oficial Wazuh ID 60944 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4408
+---
+id: WAZUH-60946
+name: "The thread launched to update the trace settings has failed."
+description: "Convertida de regra oficial Wazuh ID 60946 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4410
+---
+id: WAZUH-60947
+name: "The attempt to set the trace specific registry settings failed."
+description: "Convertida de regra oficial Wazuh ID 60947 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4411
+---
+id: WAZUH-60948
+name: "Failed to create a new trace session."
+description: "Convertida de regra oficial Wazuh ID 60948 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4412
+---
+id: WAZUH-60949
+name: "Failed to stop the existing trace session."
+description: "Convertida de regra oficial Wazuh ID 60949 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4413
+---
+id: WAZUH-60950
+name: "Failed to flush the existing trace data."
+description: "Convertida de regra oficial Wazuh ID 60950 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4414
+---
+id: WAZUH-60951
+name: "Failed to update the maximum buffer count of the existing trace session."
+description: "Convertida de regra oficial Wazuh ID 60951 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4415
+---
+id: WAZUH-60952
+name: "Failed to update all the trace settings in the registry."
+description: "Convertida de regra oficial Wazuh ID 60952 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4416
+---
+id: WAZUH-60953
+name: "Failed to load all the trace settings from the registry."
+description: "Convertida de regra oficial Wazuh ID 60953 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4417
+---
+id: WAZUH-60954
+name: "MS DTC transaction manager start failed."
+description: "Convertida de regra oficial Wazuh ID 60954 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4418
+---
+id: WAZUH-60955
+name: "MS DTC failed to load the system restore information."
+description: "Convertida de regra oficial Wazuh ID 60955 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4419
+---
+id: WAZUH-60956
+name: "MS DTC failed to process a system restore event."
+description: "Convertida de regra oficial Wazuh ID 60956 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4420
+---
+id: WAZUH-60957
+name: "MS DTC failed to save the system restore information."
+description: "Convertida de regra oficial Wazuh ID 60957 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4421
+---
+id: WAZUH-60959
+name: "The infrastructure has reported that an attempt to trace an event has failed cause of lack of enough buffer space."
+description: "Convertida de regra oficial Wazuh ID 60959 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4425
+---
+id: WAZUH-60960
+name: "Failed to read the needed name objects from the registry."
+description: "Convertida de regra oficial Wazuh ID 60960 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4426
+---
+id: WAZUH-60961
+name: "Failed to initialize the needed name objects."
+description: "Convertida de regra oficial Wazuh ID 60961 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4427
+---
+id: WAZUH-60962
+name: "Failed to stop MSDTC service or one of its dependent services."
+description: "Convertida de regra oficial Wazuh ID 60962 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4428
+---
+id: WAZUH-60963
+name: "Failed to set the security attributes on the MS DTC service."
+description: "Convertida de regra oficial Wazuh ID 60963 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4429
+---
+id: WAZUH-60964
+name: "Failed to stop the MS DTC service."
+description: "Convertida de regra oficial Wazuh ID 60964 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4431
+---
+id: WAZUH-60965
+name: "Failed to restart the MS DTC service."
+description: "Convertida de regra oficial Wazuh ID 60965 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4432
+---
+id: WAZUH-60967
+name: "The account that the MS DTC is running under is invalid."
+description: "Convertida de regra oficial Wazuh ID 60967 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4437
+---
+id: WAZUH-60968
+name: "Failed to set the MS DTC service account information in the registry."
+description: "Convertida de regra oficial Wazuh ID 60968 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4438
+---
+id: WAZUH-60969
+name: "The MS DTC Service is terminating because it didn't startup in a timely manner."
+description: "Convertida de regra oficial Wazuh ID 60969 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4440
+---
+id: WAZUH-60970
+name: "A MS DTC component has encountered an internal error."
+description: "Convertida de regra oficial Wazuh ID 60970 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4441
+---
+id: WAZUH-60971
+name: "MS DTC was unable to start because this version of dtc is less than the least valid version allowable."
+description: "Convertida de regra oficial Wazuh ID 60971 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4442
+---
+id: WAZUH-60972
+name: "MS DTC was unable to start because this version of dtc is not compatible with the version of MS DTC installed on another node of the cluster"
+description: "Convertida de regra oficial Wazuh ID 60972 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4443
+---
+id: WAZUH-60973
+name: "The XA transaction manager is in an inconsistent state and cannot proceed."
+description: "Convertida de regra oficial Wazuh ID 60973 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4444
+---
+id: WAZUH-60976
+name: "KTMRM service failed to load the system restore information."
+description: "Convertida de regra oficial Wazuh ID 60976 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4448
+---
+id: WAZUH-60977
+name: "Attempt to freeze the transaction manager failed."
+description: "Convertida de regra oficial Wazuh ID 60977 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4452
+---
+id: WAZUH-60978
+name: "Attempt to thaw the transaction manager failed."
+description: "Convertida de regra oficial Wazuh ID 60978 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4453
+---
+id: WAZUH-60979
+name: "Failed to prepare MSDTC for imaging."
+description: "Convertida de regra oficial Wazuh ID 60979 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4454
+---
+id: WAZUH-60980
+name: "Unexpected error when connecting to the kernel transaction manager."
+description: "Convertida de regra oficial Wazuh ID 60980 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4455
+---
+id: WAZUH-60981
+name: "Unable to create a communication channel to the kernel transaction manager."
+description: "Convertida de regra oficial Wazuh ID 60981 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4456
+---
+id: WAZUH-60982
+name: "MSDTC was unable to migrate its log during Windows upgrade."
+description: "Convertida de regra oficial Wazuh ID 60982 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4457
+---
+id: WAZUH-60983
+name: "MSDTC encountered an error during migration of contact identifiers."
+description: "Convertida de regra oficial Wazuh ID 60983 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4458
+---
+id: WAZUH-60984
+name: "MSDTC encountered an error during Windows upgrade."
+description: "Convertida de regra oficial Wazuh ID 60984 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 4459
+---
+id: WAZUH-60985
+name: "The maximum number of asynchronous checkpoints has been exceeded."
+description: "Convertida de regra oficial Wazuh ID 60985 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 53252
+---
+id: WAZUH-60986
+name: "The maximum number of log buffers in use has been reached."
+description: "Convertida de regra oficial Wazuh ID 60986 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 53253
+---
+id: WAZUH-60988
+name: "Received unknown connection manager message type."
+description: "Convertida de regra oficial Wazuh ID 60988 (nivel original 9)."
+severity: 9
+match:
+  source: "winevent"
+  event_code: 53267
+---
+id: WAZUH-60994
+name: "MS DTC transaction outcome is unexpected."
+description: "Convertida de regra oficial Wazuh ID 60994 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 53287
+---
+id: WAZUH-60995
+name: "The MS DTC XA transaction manager was unable to perform recovery."
+description: "Convertida de regra oficial Wazuh ID 60995 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 53288
+---
+id: WAZUH-60997
+name: "The XA transaction manager attempted to perform recovery with the XA resource manager."
+description: "Convertida de regra oficial Wazuh ID 60997 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 53297
+---
+id: WAZUH-61005
+name: "The MS DTC XA transaction manager could not enroll with the MS DTC transaction manager on behalf of the XA resource manager."
+description: "Convertida de regra oficial Wazuh ID 61005 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 53305
+---
+id: WAZUH-61011
+name: "During MS DTC installation, the attempt to preserve the old log file failed."
+description: "Convertida de regra oficial Wazuh ID 61011 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 53320
+---
+id: WAZUH-61012
+name: "MS DTC has received an invalid message."
+description: "Convertida de regra oficial Wazuh ID 61012 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 53321
+---
+id: WAZUH-61013
+name: "The connection manager in a MS DTC component has received an invalid message."
+description: "Convertida de regra oficial Wazuh ID 61013 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 53322
+---
+id: WAZUH-61014
+name: "The MS DTC XA transaction manager failed attempting to decrypt information in a log record."
+description: "Convertida de regra oficial Wazuh ID 61014 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 53323
+---
+id: WAZUH-61015
+name: "KtmRm has received an invalid message."
+description: "Convertida de regra oficial Wazuh ID 61015 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 53325
+---
+id: WAZUH-61017
+name: "The process was terminated due to an unhandled exception."
+description: "Convertida de regra oficial Wazuh ID 61017 (nivel original 9)."
+severity: 9
+mitre: [T1489]
+match:
+  source: "winevent"
+  event_code: 1026
+---
+id: WAZUH-61018
+name: "The description for event ID 0 in source .NET runtime cannot be found."
+description: "Convertida de regra oficial Wazuh ID 61018 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 0
+---
+id: WAZUH-61019
+name: ".NET Runtime failed to load."
+description: "Convertida de regra oficial Wazuh ID 61019 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 1000
+---
+id: WAZUH-61020
+name: ".NET Runtime - CLR 2.0 does not support profilers written for CLR 1.x."
+description: "Convertida de regra oficial Wazuh ID 61020 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 1022
+---
+id: WAZUH-61021
+name: ".NET Runtime - Fatal execution engine error."
+description: "Convertida de regra oficial Wazuh ID 61021 (nivel original 9)."
+severity: 9
+match:
+  source: "winevent"
+  event_code: 1023
+---
+id: WAZUH-61022
+name: "There was an error with the Windows location provider database."
+description: "Convertida de regra oficial Wazuh ID 61022 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 2006
+  message|contains: ["microsoft-windows-locationprovider"]
+---
+id: WAZUH-61028
+name: "The removal of the assignment of application from policy failed."
+description: "Convertida de regra oficial Wazuh ID 61028 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 103
+---
+id: WAZUH-61030
+name: "The execution of the setup program for an application failed."
+description: "Convertida de regra oficial Wazuh ID 61030 (nivel original 5)."
+severity: 5
+mitre: [T1203]
+match:
+  source: "winevent"
+  event_code: 107
+---
+id: WAZUH-61031
+name: "Failed to apply changes to software installation settings."
+description: "Convertida de regra oficial Wazuh ID 61031 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 108
+---
+id: WAZUH-61035
+name: "The DNS client service could not contact any DNS servers for a repeated number of attempts."
+description: "Convertida de regra oficial Wazuh ID 61035 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 11050
+  message|contains: ["dnscache"]
+---
+id: WAZUH-61037
+name: "A device has a bad block."
+description: "Convertida de regra oficial Wazuh ID 61037 (nivel original 7)."
+severity: 7
+match:
+  source: "winevent"
+  event_code: 7
+---
+id: WAZUH-61038
+name: "A device did not respond within the timeout period."
+description: "Convertida de regra oficial Wazuh ID 61038 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 9
+---
+id: WAZUH-61042
+name: "The FT set containing \\Device\\MissingMirror1Member0 cannot be used."
+description: "Convertida de regra oficial Wazuh ID 61042 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 14
+---
+id: WAZUH-61044
+name: "VDS fails to launch provider."
+description: "Convertida de regra oficial Wazuh ID 61044 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 17
+---
+id: WAZUH-61045
+name: "Initialization of mirror failed."
+description: "Convertida de regra oficial Wazuh ID 61045 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 23
+---
+id: WAZUH-61046
+name: "DCOM error."
+description: "Convertida de regra oficial Wazuh ID 61046 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 25
+---
+id: WAZUH-61047
+name: "The diskeeper defragmentation has stopped for drive c:."
+description: "Convertida de regra oficial Wazuh ID 61047 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 26
+---
+id: WAZUH-61048
+name: "The fault tolerant driver detected the system was shutdown dirty."
+description: "Convertida de regra oficial Wazuh ID 61048 (nivel original 5)."
+severity: 5
+mitre: [T1529]
+match:
+  source: "winevent"
+  event_code: 27
+---
+id: WAZUH-61049
+name: "The driver detected that the device \\Device\\Harddisk2\\DR2 has its write cache enabled."
+description: "Convertida de regra oficial Wazuh ID 61049 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 32
+---
+id: WAZUH-61051
+name: "The driver disabled the write cache on a device."
+description: "Convertida de regra oficial Wazuh ID 61051 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 34
+---
+id: WAZUH-61052
+name: "The file system structure on the disk is corrupt and unusable."
+description: "Convertida de regra oficial Wazuh ID 61052 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 41
+---
+id: WAZUH-61056
+name: "The subscription has expired and will no longer be serviced."
+description: "Convertida de regra oficial Wazuh ID 61056 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 3
+---
+id: WAZUH-61057
+name: "The subscription could not publish events from target machine to the log file of this subscription."
+description: "Convertida de regra oficial Wazuh ID 61057 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 6
+---
+id: WAZUH-61058
+name: "An event from target machine is lost and could not be delivered."
+description: "Convertida de regra oficial Wazuh ID 61058 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 501
+---
+id: WAZUH-61059
+name: "The subscription detects dropped events."
+description: "Convertida de regra oficial Wazuh ID 61059 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 502
+---
+id: WAZUH-61060
+name: "The open procedure for service remote access failed."
+description: "Convertida de regra oficial Wazuh ID 61060 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 1008
+  message|contains: ["microsoft-windows-perflib"]
+---
+id: WAZUH-61064
+name: "Access restricted by your administrator by the default software restriction policy level."
+description: "Convertida de regra oficial Wazuh ID 61064 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 865
+---
+id: WAZUH-61065
+name: "Access restricted by your administrator by location with policy rule ."
+description: "Convertida de regra oficial Wazuh ID 61065 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 866
+---
+id: WAZUH-61066
+name: "Access restricted by your administrator by software publisher policy."
+description: "Convertida de regra oficial Wazuh ID 61066 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 867
+---
+id: WAZUH-61067
+name: "Access restricted by your administrator by policy rule."
+description: "Convertida de regra oficial Wazuh ID 61067 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 868
+---
+id: WAZUH-61068
+name: "Access restricted by your administrator by policy rule."
+description: "Convertida de regra oficial Wazuh ID 61068 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 882
+---
+id: WAZUH-61071
+name: "MS SQL server logon failure."
+description: "Convertida de regra oficial Wazuh ID 61071 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 18456

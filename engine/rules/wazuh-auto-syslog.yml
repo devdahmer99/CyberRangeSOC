@@ -1,0 +1,377 @@
+id: WAZUH-1004
+name: "Syslogd exiting (logging stopped)."
+description: "Convertida de regra oficial Wazuh ID 1004 (nivel original 5)."
+severity: 5
+match:
+  source: "syslog"
+  message|contains: ["^exiting on signal"]
+---
+id: WAZUH-1005
+name: "Syslogd restarted."
+description: "Convertida de regra oficial Wazuh ID 1005 (nivel original 5)."
+severity: 5
+match:
+  source: "syslog"
+  message|contains: ["^restart"]
+---
+id: WAZUH-1006
+name: "Syslogd restarted."
+description: "Convertida de regra oficial Wazuh ID 1006 (nivel original 5)."
+severity: 5
+match:
+  source: "syslog"
+  message|contains: ["syslogd", "restart"]
+---
+id: WAZUH-1007
+name: "File system full."
+description: "Convertida de regra oficial Wazuh ID 1007 (nivel original 7)."
+severity: 7
+match:
+  source: "syslog"
+  message|contains: ["file system full|no space left on device"]
+---
+id: WAZUH-1008
+name: "Process exiting (killed)."
+description: "Convertida de regra oficial Wazuh ID 1008 (nivel original 5)."
+severity: 5
+match:
+  source: "syslog"
+  message|contains: ["killed by sigterm"]
+---
+id: WAZUH-1010
+name: "Process segfaulted."
+description: "Convertida de regra oficial Wazuh ID 1010 (nivel original 5)."
+severity: 5
+match:
+  source: "syslog"
+  message|contains: ["segfault at"]
+---
+id: WAZUH-2301
+name: "xinetd: Excessive number connections to a service."
+description: "Convertida de regra oficial Wazuh ID 2301 (nivel original 10)."
+severity: 10
+mitre: [T1499]
+match:
+  source: "syslog"
+  message|contains: ["^deactivating service"]
+---
+id: WAZUH-2501
+name: "syslog: User authentication failure."
+description: "Convertida de regra oficial Wazuh ID 2501 (nivel original 5)."
+severity: 5
+match:
+  source: "syslog"
+  message|contains: ["failed login |authentication failure|", "authentication failed for|invalid password for|", "login failure|auth failure: |authentication error|", "authinternal failed|failed to authorize|", "wrong password given for|login failed|auth: login incorrect|", "failed to authenticate user"]
+---
+id: WAZUH-2502
+name: "syslog: User missed the password more than one time"
+description: "Convertida de regra oficial Wazuh ID 2502 (nivel original 10)."
+severity: 10
+mitre: [T1110]
+match:
+  source: "syslog"
+  message|contains: ["more authentication failures;|repeated login failures"]
+---
+id: WAZUH-2503
+name: "syslog: Connection blocked by Tcp Wrappers."
+description: "Convertida de regra oficial Wazuh ID 2503 (nivel original 5)."
+severity: 5
+mitre: [T1095]
+match:
+  source: "syslog"
+  message|contains: ["refused", "connect", "libwrap", "connection", "denied"]
+---
+id: WAZUH-2504
+name: "syslog: Illegal root login."
+description: "Convertida de regra oficial Wazuh ID 2504 (nivel original 9)."
+severity: 9
+mitre: [T1548.003]
+match:
+  source: "syslog"
+  message|contains: ["illegal root login|root login refused"]
+---
+id: WAZUH-2509
+name: "OpenLDAP authentication failed."
+description: "Convertida de regra oficial Wazuh ID 2509 (nivel original 5)."
+severity: 5
+match:
+  source: "syslog"
+  message|contains: ["result tag=97 err=49"]
+---
+id: WAZUH-2551
+name: "Connection to rshd from unprivileged port. Possible network scan."
+description: "Convertida de regra oficial Wazuh ID 2551 (nivel original 10)."
+severity: 10
+mitre: [T1046]
+match:
+  source: "syslog"
+  message|contains: ["connection", "illegal"]
+---
+id: WAZUH-5103
+name: "Error message from the kernel."
+description: "Convertida de regra oficial Wazuh ID 5103 (nivel original 9)."
+severity: 9
+mitre: [T1499]
+match:
+  source: "syslog"
+  message|contains: ["oversized packet received from"]
+---
+id: WAZUH-5104
+name: "Interface entered in promiscuous(sniffing) mode."
+description: "Convertida de regra oficial Wazuh ID 5104 (nivel original 8)."
+severity: 8
+mitre: [T1040]
+match:
+  source: "syslog"
+  message|contains: ["promiscuous", "enabled", "device", "entered"]
+---
+id: WAZUH-5108
+name: "System running out of memory."
+description: "Convertida de regra oficial Wazuh ID 5108 (nivel original 12)."
+severity: 12
+mitre: [T1499]
+match:
+  source: "syslog"
+  message|contains: ["out of memory:"]
+---
+id: WAZUH-5113
+name: "System is shutting down."
+description: "Convertida de regra oficial Wazuh ID 5113 (nivel original 7)."
+severity: 7
+mitre: [T1529]
+match:
+  source: "syslog"
+  message|contains: ["kernel log daemon terminating"]
+---
+id: WAZUH-5130
+name: "Monitor ADSL line is down."
+description: "Convertida de regra oficial Wazuh ID 5130 (nivel original 7)."
+severity: 7
+match:
+  source: "syslog"
+  message|contains: ["adsl line is down"]
+---
+id: WAZUH-5132
+name: "Unsigned kernel module was loaded"
+description: "Convertida de regra oficial Wazuh ID 5132 (nivel original 11)."
+severity: 11
+mitre: [T1547.006]
+match:
+  source: "syslog"
+  message|contains: ["module verification failed"]
+---
+id: WAZUH-5133
+name: "Signed but untrusted kernel module was loaded"
+description: "Convertida de regra oficial Wazuh ID 5133 (nivel original 11)."
+severity: 11
+mitre: [T1547.006]
+match:
+  source: "syslog"
+  message|contains: ["pkcs#7 signature not signed with a trusted key"]
+---
+id: WAZUH-5134
+name: "RNGD failure"
+description: "Convertida de regra oficial Wazuh ID 5134 (nivel original 7)."
+severity: 7
+match:
+  source: "syslog"
+  message|contains: ["failure"]
+---
+id: WAZUH-5135
+name: "RAID disk failure"
+description: "Convertida de regra oficial Wazuh ID 5135 (nivel original 7)."
+severity: 7
+match:
+  source: "syslog"
+  message|contains: ["disk failure"]
+---
+id: WAZUH-5137
+name: "RAID mdadm disk failure"
+description: "Convertida de regra oficial Wazuh ID 5137 (nivel original 7)."
+severity: 7
+match:
+  source: "syslog"
+  message|contains: ["fail"]
+---
+id: WAZUH-5138
+name: "General SATA disk failure"
+description: "Convertida de regra oficial Wazuh ID 5138 (nivel original 7)."
+severity: 7
+match:
+  source: "syslog"
+  message|contains: ["failed", "command"]
+---
+id: WAZUH-5139
+name: "General device failure"
+description: "Convertida de regra oficial Wazuh ID 5139 (nivel original 7)."
+severity: 7
+match:
+  source: "syslog"
+  message|contains: ["device not ready"]
+---
+id: WAZUH-5141
+name: "Cannot import a ZFS pool due to an error"
+description: "Convertida de regra oficial Wazuh ID 5141 (nivel original 7)."
+severity: 7
+match:
+  source: "syslog"
+  message|contains: ["cannot import"]
+---
+id: WAZUH-2834
+name: "Crontab opened for editing."
+description: "Convertida de regra oficial Wazuh ID 2834 (nivel original 5)."
+severity: 5
+match:
+  source: "syslog"
+  message|contains: ["begin edit"]
+---
+id: WAZUH-2832
+name: "Crontab entry changed."
+description: "Convertida de regra oficial Wazuh ID 2832 (nivel original 5)."
+severity: 5
+match:
+  source: "syslog"
+  message|contains: ["replace"]
+---
+id: WAZUH-2833
+name: "Root's crontab entry changed."
+description: "Convertida de regra oficial Wazuh ID 2833 (nivel original 8)."
+severity: 8
+mitre: [T1053.003]
+match:
+  source: "syslog"
+  message|contains: ["replace (root)"]
+---
+id: WAZUH-5301
+name: "User missed the password to change UID (user id)."
+description: "Convertida de regra oficial Wazuh ID 5301 (nivel original 5)."
+severity: 5
+match:
+  source: "syslog"
+  message|contains: ["authentication failure; |failed|bad su|^-"]
+---
+id: WAZUH-7101
+name: "Problems with the tripwire checking."
+description: "Convertida de regra oficial Wazuh ID 7101 (nivel original 8)."
+severity: 8
+match:
+  source: "syslog"
+  message|contains: ["integrity check failed: file could not"]
+---
+id: WAZUH-5901
+name: "New group added to the system."
+description: "Convertida de regra oficial Wazuh ID 5901 (nivel original 8)."
+severity: 8
+match:
+  source: "syslog"
+  message|contains: ["^new group"]
+---
+id: WAZUH-5902
+name: "New user added to the system."
+description: "Convertida de regra oficial Wazuh ID 5902 (nivel original 8)."
+severity: 8
+mitre: [T1136]
+match:
+  source: "syslog"
+  message|contains: ["^new user|^new account added"]
+---
+id: WAZUH-5904
+name: "Information from the user was changed."
+description: "Convertida de regra oficial Wazuh ID 5904 (nivel original 8)."
+severity: 8
+mitre: [T1098]
+match:
+  source: "syslog"
+  message|contains: ["^changed user"]
+---
+id: WAZUH-5401
+name: "Failed attempt to run sudo."
+description: "Convertida de regra oficial Wazuh ID 5401 (nivel original 5)."
+severity: 5
+mitre: [T1548.003]
+match:
+  source: "syslog"
+  message|contains: ["incorrect password attempt"]
+---
+id: WAZUH-5404
+name: "Three failed attempts to run sudo"
+description: "Convertida de regra oficial Wazuh ID 5404 (nivel original 10)."
+severity: 10
+mitre: [T1548.003]
+match:
+  source: "syslog"
+  message|contains: ["3 incorrect password attempts"]
+---
+id: WAZUH-5405
+name: "Unauthorized user attempted to use sudo."
+description: "Convertida de regra oficial Wazuh ID 5405 (nivel original 5)."
+severity: 5
+mitre: [T1548.003]
+match:
+  source: "syslog"
+  message|contains: ["user not in sudoers"]
+---
+id: WAZUH-5406
+name: "Command not allowed."
+description: "Convertida de regra oficial Wazuh ID 5406 (nivel original 5)."
+severity: 5
+match:
+  source: "syslog"
+  message|contains: ["command not allowed"]
+---
+id: WAZUH-2902
+name: "New dpkg (Debian Package) installed."
+description: "Convertida de regra oficial Wazuh ID 2902 (nivel original 7)."
+severity: 7
+match:
+  source: "syslog"
+  message|contains: ["status installed"]
+---
+id: WAZUH-2903
+name: "Dpkg (Debian Package) removed."
+description: "Convertida de regra oficial Wazuh ID 2903 (nivel original 7)."
+severity: 7
+match:
+  source: "syslog"
+  message|contains: ["remove", "purge"]
+---
+id: WAZUH-2904
+name: "Dpkg (Debian Package) half configured."
+description: "Convertida de regra oficial Wazuh ID 2904 (nivel original 7)."
+severity: 7
+match:
+  source: "syslog"
+  message|contains: ["status half-configured"]
+---
+id: WAZUH-2932
+name: "New Yum package installed."
+description: "Convertida de regra oficial Wazuh ID 2932 (nivel original 7)."
+severity: 7
+match:
+  source: "syslog"
+  message|contains: ["^installed"]
+---
+id: WAZUH-2933
+name: "Yum package updated."
+description: "Convertida de regra oficial Wazuh ID 2933 (nivel original 7)."
+severity: 7
+match:
+  source: "syslog"
+  message|contains: ["^updated"]
+---
+id: WAZUH-2934
+name: "Yum package deleted."
+description: "Convertida de regra oficial Wazuh ID 2934 (nivel original 7)."
+severity: 7
+match:
+  source: "syslog"
+  message|contains: ["^erased"]
+---
+id: WAZUH-2961
+name: "User added to group sudo."
+description: "Convertida de regra oficial Wazuh ID 2961 (nivel original 5)."
+severity: 5
+mitre: [T1136]
+match:
+  source: "syslog"
+  message|contains: ["sudo"]

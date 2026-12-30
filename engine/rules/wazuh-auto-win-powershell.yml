@@ -1,0 +1,17 @@
+id: WAZUH-91803
+name: "Screen capture method invoked from PowerShell script."
+description: "Convertida de regra oficial Wazuh ID 91803 (nivel original 14)."
+severity: 14
+mitre: [T1113]
+match:
+  source: "powershell"
+  message|contains: ["copyfromscreen"]
+---
+id: WAZUH-91834
+name: "Powershell executed a command that modifies file timestamp, possible timestomp attempt"
+description: "Convertida de regra oficial Wazuh ID 91834 (nivel original 6)."
+severity: 6
+mitre: [T1070.006]
+match:
+  source: "powershell"
+  message|contains: ["setlastaccesstime", "setlastwritetime"]

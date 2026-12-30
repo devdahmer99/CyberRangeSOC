@@ -1,0 +1,62 @@
+id: WAZUH-40102
+name: "Buffer overflow attack on rpc.statd"
+description: "Convertida de regra oficial Wazuh ID 40102 (nivel original 14)."
+severity: 14
+mitre: [T1210]
+match:
+  source: "syslog"
+  message|contains: ["rpc.statd", "gethostbyname"]
+---
+id: WAZUH-40103
+name: "Buffer overflow on WU-FTPD versions prior to 2.6"
+description: "Convertida de regra oficial Wazuh ID 40103 (nivel original 14)."
+severity: 14
+mitre: [T1210]
+match:
+  source: "syslog"
+  message|contains: ["login", "0bin0sh"]
+---
+id: WAZUH-40104
+name: "Possible buffer overflow attempt."
+description: "Convertida de regra oficial Wazuh ID 40104 (nivel original 13)."
+severity: 13
+mitre: [T1499]
+match:
+  source: "syslog"
+  message|contains: ["?????????????????????"]
+---
+id: WAZUH-40105
+name: "\"Null\" user changed some information."
+description: "Convertida de regra oficial Wazuh ID 40105 (nivel original 12)."
+severity: 12
+mitre: [T1098]
+match:
+  source: "syslog"
+  message|contains: ["changed by \\(\\(null\\)"]
+---
+id: WAZUH-40106
+name: "Buffer overflow attempt (probably on yppasswd)."
+description: "Convertida de regra oficial Wazuh ID 40106 (nivel original 12)."
+severity: 12
+mitre: [T1499]
+match:
+  source: "syslog"
+  message|contains: ["@@@@@@@@@@@@@@@@@@@@@@@@@"]
+---
+id: WAZUH-40107
+name: "Heap overflow in the Solaris cachefsd service."
+description: "Convertida de regra oficial Wazuh ID 40107 (nivel original 14)."
+severity: 14
+mitre: [T1210]
+match:
+  source: "syslog"
+  message|contains: ["cachefsd", "segmentation"]
+---
+id: WAZUH-40109
+name: "Stack overflow attempt or program exiting"
+description: "Convertida de regra oficial Wazuh ID 40109 (nivel original 12)."
+severity: 12
+mitre: [T1499]
+match:
+  source: "syslog"
+  message|contains: ["attempt to execute code on stack by"]

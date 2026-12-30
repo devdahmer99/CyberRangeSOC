@@ -1,0 +1,228 @@
+id: WAZUH-61102
+name: "Windows System error event"
+description: "Convertida de regra oficial Wazuh ID 61102 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  message|contains: ["error"]
+---
+id: WAZUH-61103
+name: "Windows System critical event"
+description: "Convertida de regra oficial Wazuh ID 61103 (nivel original 9)."
+severity: 9
+match:
+  source: "winevent"
+  message|contains: ["critical"]
+---
+id: WAZUH-61105
+name: "The system stopped responding, crashed or lost power unexpectedly"
+description: "Convertida de regra oficial Wazuh ID 61105 (nivel original 9)."
+severity: 9
+mitre: [T1489]
+match:
+  source: "winevent"
+  event_code: 41
+  message|contains: ["microsoft-windows-kernel-power"]
+---
+id: WAZUH-61106
+name: "The driver $(win.eventdata.failureName) failed to load for the device $(win.eventdata.driverName)"
+description: "Convertida de regra oficial Wazuh ID 61106 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 219
+  message|contains: ["microsoft-windows-kernel-pnp"]
+---
+id: WAZUH-61107
+name: "$(win.eventdata.param1) terminated unexpectedly"
+description: "Convertida de regra oficial Wazuh ID 61107 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 7031
+  message|contains: ["service control manager"]
+---
+id: WAZUH-61108
+name: "The Windows Search service hung on starting"
+description: "Convertida de regra oficial Wazuh ID 61108 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 7022
+  message|contains: ["service control manager"]
+---
+id: WAZUH-61109
+name: "Name resolution for the name $(win.eventdata.queryName) timed out"
+description: "Convertida de regra oficial Wazuh ID 61109 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 1014
+  message|contains: ["microsoft-windows-dns-client"]
+---
+id: WAZUH-61117
+name: "A request has been submitted to promote the computer to backup when it is already a master browser"
+description: "Convertida de regra oficial Wazuh ID 61117 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 8004
+---
+id: WAZUH-61118
+name: "The browser has received a server announcement indicating that the computer is a master browser, but this computer is not a master browser"
+description: "Convertida de regra oficial Wazuh ID 61118 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 8005
+---
+id: WAZUH-61119
+name: "The browser has received an illegal datagram from a remote computer"
+description: "Convertida de regra oficial Wazuh ID 61119 (nivel original 8)."
+severity: 8
+mitre: [T1203, T1499]
+match:
+  source: "winevent"
+  event_code: 8006
+---
+id: WAZUH-61120
+name: "The browser was unable to update the service status bits"
+description: "Convertida de regra oficial Wazuh ID 61120 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 8007
+---
+id: WAZUH-61121
+name: "The browser was unable to update its role"
+description: "Convertida de regra oficial Wazuh ID 61121 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 8008
+---
+id: WAZUH-61122
+name: "The browser was unable to promote itself to master browser"
+description: "Convertida de regra oficial Wazuh ID 61122 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 8009
+---
+id: WAZUH-61123
+name: "The browser driver was unable to convert a character string to a unicode string"
+description: "Convertida de regra oficial Wazuh ID 61123 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 8010
+---
+id: WAZUH-61124
+name: "The browser was unable to add a configuration parameter"
+description: "Convertida de regra oficial Wazuh ID 61124 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 8011
+---
+id: WAZUH-61126
+name: "The browser driver has received too many illegal datagrams from the remote computer"
+description: "Convertida de regra oficial Wazuh ID 61126 (nivel original 10)."
+severity: 10
+mitre: [T1203, T1499]
+match:
+  source: "winevent"
+  event_code: 8016
+---
+id: WAZUH-61128
+name: "The browser was unable to retrieve a list of servers from the browser master on the network"
+description: "Convertida de regra oficial Wazuh ID 61128 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 8021
+---
+id: WAZUH-61129
+name: "The browser was unable to retrieve a list of domains from the browser master on the network"
+description: "Convertida de regra oficial Wazuh ID 61129 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 8022
+---
+id: WAZUH-61130
+name: "The value for the parameter to the browser service was illegal"
+description: "Convertida de regra oficial Wazuh ID 61130 (nivel original 8)."
+severity: 8
+mitre: [T1203, T1555.003]
+match:
+  source: "winevent"
+  event_code: 8023
+---
+id: WAZUH-61131
+name: "The browser driver was unable to initialize variables from the Registry"
+description: "Convertida de regra oficial Wazuh ID 61131 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 8029
+---
+id: WAZUH-61132
+name: "The browser driver has discarded too many mailslot messages"
+description: "Convertida de regra oficial Wazuh ID 61132 (nivel original 10)."
+severity: 10
+mitre: [T1203, T1499]
+match:
+  source: "winevent"
+  event_code: 8030
+---
+id: WAZUH-61133
+name: "The browser driver has discarded too many GetBrowserServerList requests"
+description: "Convertida de regra oficial Wazuh ID 61133 (nivel original 5)."
+severity: 5
+mitre: [T1203]
+match:
+  source: "winevent"
+  event_code: 8031
+---
+id: WAZUH-61134
+name: "The browser service has failed to retrieve the backup list too many times on transport"
+description: "Convertida de regra oficial Wazuh ID 61134 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 8032
+---
+id: WAZUH-61135
+name: "The browser has forced an election on network because a master browser was stopped"
+description: "Convertida de regra oficial Wazuh ID 61135 (nivel original 5)."
+severity: 5
+mitre: [T1489]
+match:
+  source: "winevent"
+  event_code: 8033
+---
+id: WAZUH-61136
+name: "The browser has forced an election on network because the Domain Controller (or Server) has changed its role"
+description: "Convertida de regra oficial Wazuh ID 61136 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  event_code: 8035
+---
+id: WAZUH-61137
+name: "Some errors occur aproximately every three seconds"
+description: "Convertida de regra oficial Wazuh ID 61137 (nivel original 10)."
+severity: 10
+match:
+  source: "winevent"
+  event_code: 10051
+---
+id: WAZUH-61138
+name: "New Windows Service Created"
+description: "Convertida de regra oficial Wazuh ID 61138 (nivel original 5)."
+severity: 5
+mitre: [T1543.003]
+match:
+  source: "winevent"
+  event_code: 7045

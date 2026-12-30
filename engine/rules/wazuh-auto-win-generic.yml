@@ -1,0 +1,7 @@
+id: WAZUH-64103
+name: "Windows file system full"
+description: "Convertida de regra oficial Wazuh ID 64103 (nivel original 8)."
+severity: 8
+match:
+  source: "winevent"
+  event_code: 13570

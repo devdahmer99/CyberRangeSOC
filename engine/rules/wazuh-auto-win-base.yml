@@ -1,0 +1,15 @@
+id: WAZUH-60011
+name: "Windows error event."
+description: "Convertida de regra oficial Wazuh ID 60011 (nivel original 5)."
+severity: 5
+match:
+  source: "winevent"
+  message|contains: ["error"]
+---
+id: WAZUH-60012
+name: "Windows critical event."
+description: "Convertida de regra oficial Wazuh ID 60012 (nivel original 10)."
+severity: 10
+match:
+  source: "winevent"
+  message|contains: ["critical"]

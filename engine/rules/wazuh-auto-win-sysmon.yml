@@ -1,0 +1,124 @@
+id: WAZUH-61602
+name: "Windows Sysmon error event"
+description: "Convertida de regra oficial Wazuh ID 61602 (nivel original 5)."
+severity: 5
+match:
+  source: "sysmon"
+  message|contains: ["error"]
+---
+id: WAZUH-61618
+name: "Sysmon - Suspicious Process - svchost.exe"
+description: "Convertida de regra oficial Wazuh ID 61618 (nivel original 12)."
+severity: 12
+mitre: [T1055]
+match:
+  source: "sysmon"
+  message|contains: ["svchost.exe"]
+---
+id: WAZUH-61620
+name: "Sysmon - Suspicious Process - lsm.exe"
+description: "Convertida de regra oficial Wazuh ID 61620 (nivel original 12)."
+severity: 12
+mitre: [T1055]
+match:
+  source: "sysmon"
+  message|contains: ["lsm.exe"]
+---
+id: WAZUH-61622
+name: "Sysmon - Suspicious Process - lsm.exe is a Parent Image"
+description: "Convertida de regra oficial Wazuh ID 61622 (nivel original 12)."
+severity: 12
+mitre: [T1055]
+match:
+  source: "sysmon"
+  message|contains: ["lsm.exe"]
+---
+id: WAZUH-61623
+name: "Sysmon - Suspicious Process - csrss.exe"
+description: "Convertida de regra oficial Wazuh ID 61623 (nivel original 12)."
+severity: 12
+mitre: [T1055]
+match:
+  source: "sysmon"
+  message|contains: ["csrss.exe"]
+---
+id: WAZUH-61625
+name: "Sysmon - Suspicious Process - lsass"
+description: "Convertida de regra oficial Wazuh ID 61625 (nivel original 12)."
+severity: 12
+mitre: [T1055]
+match:
+  source: "sysmon"
+  message|contains: ["lsass.exe"]
+---
+id: WAZUH-61627
+name: "Sysmon - Suspicious Process - lsass.exe is a Parent Image"
+description: "Convertida de regra oficial Wazuh ID 61627 (nivel original 12)."
+severity: 12
+mitre: [T1055]
+match:
+  source: "sysmon"
+  message|contains: ["lsass.exe"]
+---
+id: WAZUH-61628
+name: "Sysmon - Suspicious Process - winlogon.exe"
+description: "Convertida de regra oficial Wazuh ID 61628 (nivel original 12)."
+severity: 12
+mitre: [T1055]
+match:
+  source: "sysmon"
+  message|contains: ["winlogon.exe"]
+---
+id: WAZUH-61630
+name: "Sysmon - Suspicious Process - wininit"
+description: "Convertida de regra oficial Wazuh ID 61630 (nivel original 12)."
+severity: 12
+mitre: [T1055]
+match:
+  source: "sysmon"
+  message|contains: ["wininit.exe"]
+---
+id: WAZUH-61632
+name: "Sysmon - Suspicious Process - smss.exe"
+description: "Convertida de regra oficial Wazuh ID 61632 (nivel original 12)."
+severity: 12
+mitre: [T1055]
+match:
+  source: "sysmon"
+  message|contains: ["smss.exe"]
+---
+id: WAZUH-61634
+name: "Sysmon - Suspicious Process - taskhost.exe"
+description: "Convertida de regra oficial Wazuh ID 61634 (nivel original 12)."
+severity: 12
+mitre: [T1055]
+match:
+  source: "sysmon"
+  message|contains: ["taskhost.exe"]
+---
+id: WAZUH-61636
+name: "Sysmon - Suspicious Process - services.exe"
+description: "Convertida de regra oficial Wazuh ID 61636 (nivel original 12)."
+severity: 12
+mitre: [T1055]
+match:
+  source: "sysmon"
+  message|contains: ["/services.exe"]
+---
+id: WAZUH-61638
+name: "Sysmon - Suspicious Process - dllhost.exe"
+description: "Convertida de regra oficial Wazuh ID 61638 (nivel original 12)."
+severity: 12
+mitre: [T1055]
+match:
+  source: "sysmon"
+  message|contains: ["dllhost.exe"]
+---
+id: WAZUH-61640
+name: "Sysmon - Suspicious Process - explorer.exe"
+description: "Convertida de regra oficial Wazuh ID 61640 (nivel original 12)."
+severity: 12
+mitre: [T1055]
+match:
+  source: "sysmon"
+  message|contains: ["explorer.exe"]

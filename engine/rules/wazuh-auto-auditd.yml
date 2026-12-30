@@ -1,0 +1,188 @@
+id: WAZUH-80702
+name: "Auditd: Daemon Start / Resume FAILED."
+description: "Convertida de regra oficial Wazuh ID 80702 (nivel original 10)."
+severity: 10
+match:
+  source: "syslog"
+  message|contains: ["daemon_resume", "daemon_start", "failed"]
+---
+id: WAZUH-80703
+name: "Auditd: Daemon End."
+description: "Convertida de regra oficial Wazuh ID 80703 (nivel original 10)."
+severity: 10
+match:
+  source: "syslog"
+  message|contains: ["daemon_end", "success"]
+---
+id: WAZUH-80704
+name: "Auditd: Daemon Abort."
+description: "Convertida de regra oficial Wazuh ID 80704 (nivel original 10)."
+severity: 10
+match:
+  source: "syslog"
+  message|contains: ["daemon_abort"]
+---
+id: WAZUH-80710
+name: "Auditd: Device enables promiscuous mode."
+description: "Convertida de regra oficial Wazuh ID 80710 (nivel original 10)."
+severity: 10
+match:
+  source: "syslog"
+  message|contains: ["prom=256", "anom_promiscuous"]
+---
+id: WAZUH-80711
+name: "Auditd: Process ended abnormally."
+description: "Convertida de regra oficial Wazuh ID 80711 (nivel original 10)."
+severity: 10
+match:
+  source: "syslog"
+  message|contains: ["anom_abend"]
+---
+id: WAZUH-80712
+name: "Auditd: Execution of a file ended abnormally."
+description: "Convertida de regra oficial Wazuh ID 80712 (nivel original 10)."
+severity: 10
+mitre: [T1204]
+match:
+  source: "syslog"
+  message|contains: ["anom_exec"]
+---
+id: WAZUH-80713
+name: "Auditd: File is made executable."
+description: "Convertida de regra oficial Wazuh ID 80713 (nivel original 7)."
+severity: 7
+match:
+  source: "syslog"
+  message|contains: ["anom_mk_exec"]
+---
+id: WAZUH-80714
+name: "Auditd: File or a directory access ended abnormally."
+description: "Convertida de regra oficial Wazuh ID 80714 (nivel original 8)."
+severity: 8
+mitre: [T1203, T1565.001]
+match:
+  source: "syslog"
+  message|contains: ["anom_access_fs"]
+---
+id: WAZUH-80715
+name: "Auditd: Failure of the Abstract Machine Test Utility (AMTU) detected."
+description: "Convertida de regra oficial Wazuh ID 80715 (nivel original 8)."
+severity: 8
+match:
+  source: "syslog"
+  message|contains: ["anom_amtu_fail"]
+---
+id: WAZUH-80716
+name: "Auditd: Maximum amount of Discretionary Access Control (DAC) or Mandatory Access Control (MAC) failures reached."
+description: "Convertida de regra oficial Wazuh ID 80716 (nivel original 8)."
+severity: 8
+match:
+  source: "syslog"
+  message|contains: ["anom_max_dac", "anom_max_mac"]
+---
+id: WAZUH-80717
+name: "Auditd: Role-Based Access Control (RBAC) failure detected."
+description: "Convertida de regra oficial Wazuh ID 80717 (nivel original 8)."
+severity: 8
+match:
+  source: "syslog"
+  message|contains: ["anom_rbac_fail", "anom_rbac_integrity_fail"]
+---
+id: WAZUH-80721
+name: "Auditd: User becomes root."
+description: "Convertida de regra oficial Wazuh ID 80721 (nivel original 10)."
+severity: 10
+mitre: [T1548.003]
+match:
+  source: "syslog"
+  message|contains: ["anom_root_trans"]
+---
+id: WAZUH-80722
+name: "Auditd: Account login attempt ended abnormally."
+description: "Convertida de regra oficial Wazuh ID 80722 (nivel original 5)."
+severity: 5
+match:
+  source: "syslog"
+  message|contains: ["anom_login_acct"]
+---
+id: WAZUH-80723
+name: "Auditd: Limit of failed login attempts reached."
+description: "Convertida de regra oficial Wazuh ID 80723 (nivel original 5)."
+severity: 5
+mitre: [T1110]
+match:
+  source: "syslog"
+  message|contains: ["anom_login_failures"]
+---
+id: WAZUH-80724
+name: "Auditd: Login attempt from a forbidden location."
+description: "Convertida de regra oficial Wazuh ID 80724 (nivel original 5)."
+severity: 5
+match:
+  source: "syslog"
+  message|contains: ["anom_login_location"]
+---
+id: WAZUH-80726
+name: "Auditd: Login attempt is made at a time when it is prevented."
+description: "Convertida de regra oficial Wazuh ID 80726 (nivel original 5)."
+severity: 5
+match:
+  source: "syslog"
+  message|contains: ["anom_login_time"]
+---
+id: WAZUH-80731
+name: "Auditd: SELinux mode (enforcing, permissive, off) is changed."
+description: "Convertida de regra oficial Wazuh ID 80731 (nivel original 10)."
+severity: 10
+match:
+  source: "syslog"
+  message|contains: ["mac_status"]
+---
+id: WAZUH-80732
+name: "Auditd: SELinux error."
+description: "Convertida de regra oficial Wazuh ID 80732 (nivel original 10)."
+severity: 10
+match:
+  source: "syslog"
+  message|contains: ["selinux_err", "user_selinux_err"]
+---
+id: WAZUH-80740
+name: "Auditd: Replay attack detected."
+description: "Convertida de regra oficial Wazuh ID 80740 (nivel original 12)."
+severity: 12
+mitre: [T1212]
+match:
+  source: "syslog"
+  message|contains: ["crypto_replay_user"]
+---
+id: WAZUH-80741
+name: "Auditd: Group ID changed."
+description: "Convertida de regra oficial Wazuh ID 80741 (nivel original 5)."
+severity: 5
+match:
+  source: "syslog"
+  message|contains: ["chgrp_id"]
+---
+id: WAZUH-80742
+name: "Auditd: User ID changed."
+description: "Convertida de regra oficial Wazuh ID 80742 (nivel original 5)."
+severity: 5
+match:
+  source: "syslog"
+  message|contains: ["chuser_id"]
+---
+id: WAZUH-80793
+name: "Audit: Passwd was used to lock an account."
+description: "Convertida de regra oficial Wazuh ID 80793 (nivel original 8)."
+severity: 8
+match:
+  source: "syslog"
+  message|contains: ["acct_lock"]
+---
+id: WAZUH-80794
+name: "Audit: Passwd was used to unlock an account."
+description: "Convertida de regra oficial Wazuh ID 80794 (nivel original 8)."
+severity: 8
+match:
+  source: "syslog"
+  message|contains: ["acct_unlock"]

@@ -1,0 +1,3564 @@
+id: SIGMA-EC570E534C
+name: "7Zip Compressing Dump Files"
+description: "Detects execution of 7z in order to compress a file with a \".dmp\"/\".dump\" extension, which could be a step in a process of dump file exfiltration."
+severity: 8
+mitre: [T1560.001]
+match:
+  source: "sysmon"
+  message|contains: [".dmp", ".dump", ".hdmp"]
+---
+id: SIGMA-9FBF592752
+name: "Compress Data and Lock With Password for Exfiltration With 7-ZIP"
+description: "An adversary may compress or encrypt data that is collected prior to exfiltration using 3rd party utilities"
+severity: 8
+mitre: [T1560.001]
+match:
+  source: "sysmon"
+  message|contains: ["-p", "a", "u"]
+---
+id: SIGMA-0F6DA90758
+name: "Potential DLL Injection Via AccCheckConsole"
+description: "Detects the execution \"AccCheckConsole\" a command-line tool for verifying the accessibility implementation of an application's UI. One of the tests that this checker can run are called \"verification routine\", which tests"
+severity: 8
+match:
+  source: "sysmon"
+  message|contains: ["-hwnd", "-process", "-window"]
+---
+id: SIGMA-631B22A470
+name: "Suspicious AddinUtil.EXE CommandLine Execution"
+description: "Detects execution of the Add-In deployment cache updating utility (AddInutil.exe) with suspicious Addinroot or Pipelineroot paths. An adversary may execute AddinUtil.exe with uncommon Addinroot/Pipelineroot paths that po"
+severity: 11
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: ["-addinroot:", "-pipelineroot:", "\\appdata\\local\\temp\\", "\\desktop\\", "\\downloads\\", "\\users\\public\\", "\\windows\\temp\\", "-addinroot:.", "-addinroot:\".\"", "-pipelineroot:.", "-pipelineroot:\".\""]
+---
+id: SIGMA-B574614359
+name: "Uncommon Child Process Of AddinUtil.EXE"
+description: "Detects uncommon child processes of the Add-In deployment cache updating utility (AddInutil.exe) which could be a sign of potential abuse of the binary to proxy execution via a custom Addins.Store payload."
+severity: 8
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: ["\\addinutil.exe", ":\\windows\\system32\\conhost.exe", ":\\windows\\system32\\werfault.exe", ":\\windows\\syswow64\\werfault.exe"]
+---
+id: SIGMA-4F2CD9B64A
+name: "Uncommon AddinUtil.EXE CommandLine Execution"
+description: "Detects execution of the Add-In deployment cache updating utility (AddInutil.exe) with uncommon Addinroot or Pipelineroot paths. An adversary may execute AddinUtil.exe with uncommon Addinroot/Pipelineroot paths that poin"
+severity: 8
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: ["-addinroot:", "-pipelineroot:", "-addinroot:\"c:\\program files (x86)\\common files\\microsoft shared\\vsta", "-addinroot:c:\\program files (x86)\\common files\\microsoft shared\\vsta", "-pipelineroot:\"c:\\program files (x86)\\common files\\microsoft shared\\vsta", "-pipelineroot:c:\\program files (x86)\\common files\\microsoft shared\\vsta"]
+---
+id: SIGMA-6120AC2AA3
+name: "AddinUtil.EXE Execution From Uncommon Directory"
+description: "Detects execution of the Add-In deployment cache updating utility (AddInutil.exe) from a non-standard directory."
+severity: 8
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: [":\\windows\\microsoft.net\\framework\\", ":\\windows\\microsoft.net\\framework64\\", ":\\windows\\microsoft.net\\frameworkarm\\", ":\\windows\\microsoft.net\\frameworkarm64\\", ":\\windows\\winsxs\\"]
+---
+id: SIGMA-2F869D597F
+name: "Potential Adplus.EXE Abuse"
+description: "Detects execution of \"AdPlus.exe\", a binary that is part of the Windows SDK that can be used as a LOLBIN in order to dump process memory and execute arbitrary commands."
+severity: 11
+mitre: [T1003.001]
+match:
+  source: "sysmon"
+  message|contains: ["-hang", "-pn", "-pmn", "-p", "-po", "-c", "-sc"]
+---
+id: SIGMA-7EFD2C8D8B
+name: "AgentExecutor PowerShell Execution"
+description: "Detects execution of the AgentExecutor.exe binary. Which can be abused as a LOLBIN to execute powershell scripts with the ExecutionPolicy \"Bypass\" or any binary named \"powershell.exe\" located in the path provided by 6th"
+severity: 8
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: ["-powershell", "-remediationscript", "\\microsoft.management.services.intunewindowsagent.exe"]
+---
+id: SIGMA-C0B40568B1
+name: "Suspicious AgentExecutor PowerShell Execution"
+description: "Detects execution of the AgentExecutor.exe binary. Which can be abused as a LOLBIN to execute powershell scripts with the ExecutionPolicy \"Bypass\" or any binary named \"powershell.exe\" located in the path provided by 6th"
+severity: 11
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: ["-powershell", "-remediationscript", "c:\\windows\\system32\\windowspowershell\\v1.0\\", "c:\\windows\\syswow64\\windowspowershell\\v1.0\\", "\\microsoft.management.services.intunewindowsagent.exe"]
+---
+id: SIGMA-7DBBCAC257
+name: "Windows AMSI Related Registry Tampering Via CommandLine"
+description: "Detects tampering of AMSI (Anti-Malware Scan Interface) related registry values via command line tools such as reg.exe or PowerShell. AMSI provides a generic interface for applications and services to integrate with anti"
+severity: 11
+mitre: [T1685]
+match:
+  source: "sysmon"
+  message|contains: ["\\software\\microsoft\\windows script\\settings", "amsienable", "add", "set-itemproperty", "new-itemproperty", "sp"]
+---
+id: SIGMA-9C7E131A0F
+name: "Uncommon Child Process Of Appvlp.EXE"
+description: "Detects uncommon child processes of Appvlp.EXE Appvlp or the Application Virtualization Utility is included with Microsoft Office. Attackers are able to abuse \"AppVLP\" to execute shell commands. Normally, this binary is"
+severity: 8
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: ["\\appvlp.exe", ":\\windows\\syswow64\\rundll32.exe", ":\\windows\\system32\\rundll32.exe", ":\\program files\\microsoft office", "\\msoasb.exe", "\\skypesrv\\", "\\skypeserver.exe", "\\msouc.exe"]
+---
+id: SIGMA-8E95E73EBA
+name: "Suspicious ArcSOC.exe Child Process"
+description: "Detects script interpreters, command-line tools, and similar suspicious child processes of ArcSOC.exe. ArcSOC.exe is the process name which hosts ArcGIS Server REST services. If an attacker compromises an ArcGIS Server s"
+severity: 11
+mitre: [T1059, T1203]
+match:
+  source: "sysmon"
+  message|contains: ["\\arcsoc.exe", "\\cmd.exe", "\\cscript.exe", "\\mshta.exe", "\\powershell.exe", "\\pwsh.exe", "\\regsvr32.exe", "\\rundll32.exe", "\\wmic.exe", "\\wscript.exe", "cmd.exe /c \"ver\""]
+---
+id: SIGMA-A01B832959
+name: "AspNetCompiler Execution"
+description: "Detects execution of \"aspnet_compiler.exe\" which can be abused to compile and execute C# code."
+severity: 8
+mitre: [T1127]
+match:
+  source: "sysmon"
+  message|contains: [":\\windows\\microsoft.net\\framework\\", ":\\windows\\microsoft.net\\framework64\\", ":\\windows\\microsoft.net\\frameworkarm\\", ":\\windows\\microsoft.net\\frameworkarm64\\", "\\aspnet_compiler.exe"]
+---
+id: SIGMA-9CCBA5147C
+name: "Suspicious Child Process of AspNetCompiler"
+description: "Detects potentially suspicious child processes of \"aspnet_compiler.exe\"."
+severity: 11
+mitre: [T1127]
+match:
+  source: "sysmon"
+  message|contains: ["\\aspnet_compiler.exe"]
+---
+id: SIGMA-9F50FE98FE
+name: "Potentially Suspicious ASP.NET Compilation Via AspNetCompiler"
+description: "Detects execution of \"aspnet_compiler.exe\" with potentially suspicious paths for compilation."
+severity: 11
+mitre: [T1127]
+match:
+  source: "sysmon"
+  message|contains: [":\\windows\\microsoft.net\\framework\\", ":\\windows\\microsoft.net\\framework64\\", ":\\windows\\microsoft.net\\frameworkarm\\", ":\\windows\\microsoft.net\\frameworkarm64\\", "\\aspnet_compiler.exe", "\\users\\public\\", "\\appdata\\local\\temp\\", "\\appdata\\local\\roaming\\", ":\\temp\\", ":\\windows\\temp\\", ":\\windows\\system32\\tasks\\", ":\\windows\\tasks\\"]
+---
+id: SIGMA-60FC936D2E
+name: "Interactive AT Job"
+description: "Detects an interactive AT job, which may be used as a form of privilege escalation."
+severity: 11
+mitre: [T1053.002]
+match:
+  source: "sysmon"
+  message|contains: ["\\at.exe", "interactive"]
+---
+id: SIGMA-F24BCAEA0C
+name: "Uncommon  Assistive Technology Applications Execution Via AtBroker.EXE"
+description: "Detects the start of a non built-in assistive technology applications via \"Atbroker.EXE\"."
+severity: 8
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: ["start", "animations", "audiodescription", "caretbrowsing", "caretwidth", "colorfiltering", "cursorindicator", "cursorscheme", "filterkeys", "focusborderheight", "focusborderwidth", "highcontrast"]
+---
+id: SIGMA-4281CB2029
+name: "Hiding Files with Attrib.exe"
+description: "Detects usage of attrib.exe to hide files from users."
+severity: 8
+mitre: [T1564.001]
+match:
+  source: "sysmon"
+  message|contains: ["+h", "\\desktop.ini", "\\cmd.exe", "+r +h +s +a \\\\\\*.cui", "c:\\\\windows\\\\system32\\\\\\*.bat"]
+---
+id: SIGMA-EFEC536F72
+name: "Set Suspicious Files as System Files Using Attrib.EXE"
+description: "Detects the usage of attrib with the \"+s\" option to set scripts or executables located in suspicious locations as system files to hide them from users and make them unable to be deleted with simple rights. The rule limit"
+severity: 11
+mitre: [T1564.001]
+match:
+  source: "sysmon"
+  message|contains: ["+s", "%", "\\users\\public\\", "\\appdata\\local\\", "\\programdata\\", "\\downloads\\", "\\windows\\temp\\", ".bat", ".dll", ".exe", ".hta", ".ps1"]
+---
+id: SIGMA-C6C56ADA61
+name: "Audit Policy Tampering Via NT Resource Kit Auditpol"
+description: "Threat actors can use an older version of the auditpol binary available inside the NT resource kit to change audit policy configuration to impair detection capability. This can be carried out by selectively disabling/rem"
+severity: 11
+mitre: [T1685.001]
+match:
+  source: "sysmon"
+  message|contains: ["/logon:none", "/system:none", "/sam:none", "/privilege:none", "/object:none", "/process:none", "/policy:none"]
+---
+id: SIGMA-0A13E13265
+name: "Audit Policy Tampering Via Auditpol"
+description: "Threat actors can use auditpol binary to change audit policy configuration to impair detection capability. This can be carried out by selectively disabling/removing certain audit policies as well as restoring a custom po"
+severity: 11
+mitre: [T1685.001]
+match:
+  source: "sysmon"
+  message|contains: ["disable", "clear", "remove", "restore"]
+---
+id: SIGMA-D7B81144B8
+name: "Windows EventLog Autologger Session Registry Modification Via CommandLine"
+description: "Detects attempts to disable Windows EventLog autologger sessions via registry modification. The AutoLogger event tracing session records events that occur early in the operating system boot process. Applications and devi"
+severity: 11
+mitre: [T1685.001]
+match:
+  source: "sysmon"
+  message|contains: ["add", "set-itemproperty", "new-itemproperty", "si", "\\control\\wmi\\autologger\\", "start", "enabled"]
+---
+id: SIGMA-C80E66D817
+name: "Suspicious Autorun Registry Modified via WMI"
+description: "Detects suspicious activity where the WMIC process is used to create an autorun registry entry via reg.exe, which is often indicative of persistence mechanisms employed by malware."
+severity: 11
+mitre: [T1547.001, T1047]
+match:
+  source: "sysmon"
+  message|contains: ["reg", "add", "\\software\\microsoft\\windows\\currentversion\\run", "\\software\\wow6432node\\microsoft\\windows\\currentversion\\run", "\\software\\microsoft\\windows\\currentversion\\policies\\explorer\\run", ":\\perflogs", ":\\programdata'", ":\\windows\\temp", ":\\temp", "\\appdata\\local\\temp", "\\appdata\\roaming", ":\\$recycle.bin"]
+---
+id: SIGMA-9F38C1DBE2
+name: "Suspicious BitLocker Access Agent Update Utility Execution"
+description: "Detects the execution of the BitLocker Access Agent Update Utility (baaupdate.exe) which is not a common parent process for other processes. Suspicious child processes spawned by baaupdate.exe could indicate an attempt a"
+severity: 11
+mitre: [T1218, T1021.003]
+match:
+  source: "sysmon"
+  message|contains: ["\\baaupdate.exe", "\\bitsadmin.exe", "\\cmd.exe", "\\cscript.exe", "\\mshta.exe", "\\powershell_ise.exe", "\\powershell.exe", "\\regsvr32.exe", "\\rundll32.exe", "\\schtasks.exe", "\\wmic.exe", "\\wscript.exe"]
+---
+id: SIGMA-5EDC2273C2
+name: "Indirect Inline Command Execution Via Bash.EXE"
+description: "Detects execution of Microsoft bash launcher with the \"-c\" flag. This can be used to potentially bypass defenses and execute Linux or Windows-based binaries directly via bash."
+severity: 8
+mitre: [T1202]
+match:
+  source: "sysmon"
+  message|contains: ["-c"]
+---
+id: SIGMA-2D22A514E0
+name: "Indirect Command Execution From Script File Via Bash.EXE"
+description: "Detects execution of Microsoft bash launcher without any flags to execute the content of a bash script directly. This can be used to potentially bypass defenses and execute Linux or Windows-based binaries directly via ba"
+severity: 8
+mitre: [T1202]
+match:
+  source: "sysmon"
+  message|contains: ["bash.exe -", "bash -", "none", "bash.exe", "bash"]
+---
+id: SIGMA-1444443E67
+name: "Boot Configuration Tampering Via Bcdedit.EXE"
+description: "Detects the use of the bcdedit command to tamper with the boot configuration data. This technique is often times used by malware or attackers as a destructive way before launching ransomware."
+severity: 11
+mitre: [T1490]
+match:
+  source: "sysmon"
+  message|contains: ["set"]
+---
+id: SIGMA-C9FBE8E911
+name: "Potential Ransomware or Unauthorized MBR Tampering Via Bcdedit.EXE"
+description: "Detects potential malicious and unauthorized usage of bcdedit.exe"
+severity: 8
+mitre: [T1070, T1542.003]
+match:
+  source: "sysmon"
+  message|contains: ["delete", "deletevalue", "import", "safeboot", "network"]
+---
+id: SIGMA-C615D676F6
+name: "Data Export From MSSQL Table Via BCP.EXE"
+description: "Detects the execution of the BCP utility in order to export data from the database. Attackers were seen saving their malware to a database column or table and then later extracting it via \"bcp.exe\" into a file."
+severity: 8
+mitre: [T1048]
+match:
+  source: "sysmon"
+  message|contains: ["out", "queryout"]
+---
+id: SIGMA-811F459F92
+name: "Suspicious Child Process Of BgInfo.EXE"
+description: "Detects suspicious child processes of \"BgInfo.exe\" which could be a sign of potential abuse of the binary to proxy execution via external VBScript"
+severity: 11
+mitre: [T1059.005, T1218, T1202]
+match:
+  source: "sysmon"
+  message|contains: ["\\bginfo.exe", "\\bginfo64.exe"]
+---
+id: SIGMA-AAF46CDC93
+name: "Uncommon Child Process Of BgInfo.EXE"
+description: "Detects uncommon child processes of \"BgInfo.exe\" which could be a sign of potential abuse of the binary to proxy execution via external VBScript"
+severity: 8
+mitre: [T1059.005, T1218, T1202]
+match:
+  source: "sysmon"
+  message|contains: ["\\bginfo.exe", "\\bginfo64.exe"]
+---
+id: SIGMA-7F2376F942
+name: "BitLockerTogo.EXE Execution"
+description: "Detects the execution of \"BitLockerToGo.EXE\". BitLocker To Go is BitLocker Drive Encryption on removable data drives. This feature includes the encryption of, USB flash drives, SD cards, External hard disk drives, Other"
+severity: 5
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: ["\\bitlockertogo.exe"]
+---
+id: SIGMA-D059842B6B
+name: "File Download Via Bitsadmin"
+description: "Detects usage of bitsadmin downloading a file"
+severity: 8
+mitre: [T1197, T1036.003, T1105]
+match:
+  source: "sysmon"
+  message|contains: ["/transfer", "/create", "/addfile", "http"]
+---
+id: SIGMA-99C840F220
+name: "Suspicious Download From Direct IP Via Bitsadmin"
+description: "Detects usage of bitsadmin downloading a file using an URL that contains an IP"
+severity: 11
+mitre: [T1197, T1036.003]
+match:
+  source: "sysmon"
+  message|contains: ["/transfer", "/create", "/addfile", "://1", "://2", "://3", "://4", "://5", "://6", "://7", "://8", "://9"]
+---
+id: SIGMA-8518ED3DF7
+name: "Suspicious Download From File-Sharing Website Via Bitsadmin"
+description: "Detects usage of bitsadmin downloading a file from a suspicious domain"
+severity: 11
+mitre: [T1197, T1036.003, T1105]
+match:
+  source: "sysmon"
+  message|contains: ["/transfer", "/create", "/addfile", ".githubusercontent.com", "0x0.st", "anonfiles.com", "bashupload.com", "cdn.discordapp.com", "chunk.io", "ddns.net", "dl.dropboxusercontent.com", "ghostbin.co"]
+---
+id: SIGMA-5B80A791AD
+name: "File With Suspicious Extension Downloaded Via Bitsadmin"
+description: "Detects usage of bitsadmin downloading a file with a suspicious extension"
+severity: 11
+mitre: [T1197, T1036.003, T1105]
+match:
+  source: "sysmon"
+  message|contains: ["/transfer", "/create", "/addfile", ".7z", ".asax", ".ashx", ".asmx", ".asp", ".aspx", ".bat", ".cfm", ".cgi"]
+---
+id: SIGMA-2DDEF15316
+name: "File Download Via Bitsadmin To A Suspicious Target Folder"
+description: "Detects usage of bitsadmin downloading a file to a suspicious target folder"
+severity: 11
+mitre: [T1197, T1036.003, T1105]
+match:
+  source: "sysmon"
+  message|contains: ["/transfer", "/create", "/addfile", ":\\perflogs", ":\\programdata\\", ":\\temp\\", ":\\users\\public\\", ":\\windows\\", "\\$recycle.bin\\", "\\appdata\\local\\", "\\appdata\\roaming\\", "\\contacts\\"]
+---
+id: SIGMA-B9CBBC17D0
+name: "Monitoring For Persistence Via BITS"
+description: "BITS will allow you to schedule a command to execute after a successful download to notify you that the job is finished. When the job runs on the system the command specified in the BITS job will be executed. This can be"
+severity: 8
+mitre: [T1197]
+match:
+  source: "sysmon"
+  message|contains: ["/setnotifycmdline", "%comspec%", "cmd.exe", "regsvr32.exe", "/addfile", "http:", "https:", "ftp:", "ftps:"]
+---
+id: SIGMA-3E8207C5FC
+name: "Potential Data Stealing Via Chromium Headless Debugging"
+description: "Detects chromium based browsers starting in headless and debugging mode and pointing to a user profile. This could be a sign of data stealing or remote control"
+severity: 11
+mitre: [T1185, T1564.003]
+match:
+  source: "sysmon"
+  message|contains: ["--remote-debugging-", "--user-data-dir", "--headless"]
+---
+id: SIGMA-EF9DCFED69
+name: "Browser Execution In Headless Mode"
+description: "Detects execution of Chromium based browser in headless mode"
+severity: 5
+mitre: [T1105, T1564.003]
+match:
+  source: "sysmon"
+  message|contains: ["\\brave.exe", "\\chrome.exe", "\\msedge.exe", "\\opera.exe", "\\vivaldi.exe", "--headless"]
+---
+id: SIGMA-0E8CFE0802
+name: "File Download with Headless Browser"
+description: "Detects execution of chromium based browser in headless mode using the \"dump-dom\" command line to download files"
+severity: 11
+mitre: [T1105, T1564.003]
+match:
+  source: "sysmon"
+  message|contains: ["\\brave.exe", "\\chrome.exe", "\\msedge.exe", "\\opera.exe", "\\vivaldi.exe", "--headless", "dump-dom", "http", "c:\\program files (x86)\\microsoft\\edge\\application\\", "c:\\program files (x86)\\microsoft\\edgecore\\", "c:\\program files (x86)\\microsoft\\edgewebview\\", "c:\\program files\\microsoft\\edge\\application\\"]
+---
+id: SIGMA-88D6E60C75
+name: "Chromium Browser Instance Executed With Custom Extension"
+description: "Detects a Chromium based browser process with the 'load-extension' flag to start a instance with a custom extension"
+severity: 8
+mitre: [T1176.001]
+match:
+  source: "sysmon"
+  message|contains: ["\\brave.exe", "\\chrome.exe", "\\msedge.exe", "\\opera.exe", "\\vivaldi.exe", "--load-extension="]
+---
+id: SIGMA-1C5267880A
+name: "Chromium Browser Headless Execution To Mockbin Like Site"
+description: "Detects the execution of a Chromium based browser process with the \"headless\" flag and a URL pointing to the mockbin.org service (which can be used to exfiltrate data)."
+severity: 11
+match:
+  source: "sysmon"
+  message|contains: ["\\brave.exe", "\\chrome.exe", "\\msedge.exe", "\\opera.exe", "\\vivaldi.exe", "--headless", "://run.mocky", "://mockbin"]
+---
+id: SIGMA-27BA3207DD
+name: "Suspicious Chromium Browser Instance Executed With Custom Extension"
+description: "Detects a suspicious process spawning a Chromium based browser process with the 'load-extension' flag to start an instance with a custom extension"
+severity: 11
+mitre: [T1176.001]
+match:
+  source: "sysmon"
+  message|contains: ["\\cmd.exe", "\\cscript.exe", "\\mshta.exe", "\\powershell.exe", "\\pwsh.exe", "\\regsvr32.exe", "\\rundll32.exe", "\\wscript.exe", "\\brave.exe", "\\chrome.exe", "\\msedge.exe", "\\opera.exe"]
+---
+id: SIGMA-94771A71BA
+name: "File Download From Browser Process Via Inline URL"
+description: "Detects execution of a browser process with a URL argument pointing to a file with a potentially interesting extension. This can be abused to download arbitrary files or to hide from the user for example by launching the"
+severity: 8
+mitre: [T1105]
+match:
+  source: "sysmon"
+  message|contains: ["\\brave.exe", "\\chrome.exe", "\\msedge.exe", "\\opera.exe", "\\vivaldi.exe", "http"]
+---
+id: SIGMA-B3D34DC52E
+name: "Browser Started with Remote Debugging"
+description: "Detects browsers starting with the remote debugging flags. Which is a technique often used to perform browser injection attacks"
+severity: 8
+mitre: [T1185]
+match:
+  source: "sysmon"
+  message|contains: ["--remote-debugging-", "\\firefox.exe", "-start-debugger-server"]
+---
+id: SIGMA-737E618AA4
+name: "Suspicious Calculator Usage"
+description: "Detects suspicious use of 'calc.exe' with command line parameters or in a suspicious directory, which is likely caused by some PoC or detection evasion."
+severity: 11
+mitre: [T1036]
+match:
+  source: "sysmon"
+  message|contains: ["\\calc.exe", ":\\windows\\system32\\", ":\\windows\\syswow64\\", ":\\windows\\winsxs\\"]
+---
+id: SIGMA-B5C7395FE5
+name: "Potential Binary Proxy Execution Via Cdb.EXE"
+description: "Detects usage of \"cdb.exe\" to launch arbitrary processes or commands from a debugger script file"
+severity: 8
+mitre: [T1106, T1218, T1127]
+match:
+  source: "sysmon"
+  message|contains: ["-c", "-cf"]
+---
+id: SIGMA-FF992EAC64
+name: "New Root Certificate Installed Via CertMgr.EXE"
+description: "Detects execution of \"certmgr\" with the \"add\" flag in order to install a new certificate on the system. Adversaries may install a root certificate on a compromised system to avoid warnings when connecting to adversary co"
+severity: 8
+mitre: [T1553.004]
+match:
+  source: "sysmon"
+  message|contains: ["/add", "root"]
+---
+id: SIGMA-70AD0861D1
+name: "File Download via CertOC.EXE"
+description: "Detects when a user downloads a file by using CertOC.exe"
+severity: 8
+mitre: [T1105]
+match:
+  source: "sysmon"
+  message|contains: ["-getcacaps", "http"]
+---
+id: SIGMA-B86F6DEA0B
+name: "File Download From IP Based URL Via CertOC.EXE"
+description: "Detects when a user downloads a file from an IP based URL using CertOC.exe"
+severity: 11
+mitre: [T1105]
+match:
+  source: "sysmon"
+  message|contains: ["://[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}", "-getcacaps"]
+---
+id: SIGMA-242301BCF9
+name: "DLL Loaded via CertOC.EXE"
+description: "Detects when a user installs certificates by using CertOC.exe to loads the target DLL file."
+severity: 8
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: ["-loaddll"]
+---
+id: SIGMA-84232095EC
+name: "Suspicious DLL Loaded via CertOC.EXE"
+description: "Detects when a user installs certificates by using CertOC.exe to load the target DLL file."
+severity: 11
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: ["-loaddll", "\\appdata\\local\\temp\\", "\\desktop\\", "\\downloads\\", "\\users\\public\\", "c:\\windows\\tasks\\", "c:\\windows\\temp\\"]
+---
+id: SIGMA-4480827A97
+name: "Suspicious CertReq Command to Download"
+description: "Detects a suspicious CertReq execution downloading a file. This behavior is often used by attackers to download additional payloads or configuration files. Certreq is a built-in Windows utility used to request and retrie"
+severity: 11
+mitre: [T1105]
+match:
+  source: "sysmon"
+  message|contains: ["-post", "-config", "http"]
+---
+id: SIGMA-D2125259DD
+name: "New Root Certificate Installed Via Certutil.EXE"
+description: "Detects execution of \"certutil\" with the \"addstore\" flag in order to install a new certificate on the system. Adversaries may install a root certificate on a compromised system to avoid warnings when connecting to advers"
+severity: 8
+mitre: [T1553.004]
+match:
+  source: "sysmon"
+  message|contains: ["-addstore", "root"]
+---
+id: SIGMA-CC9CBE827B
+name: "File Decoded From Base64/Hex Via Certutil.EXE"
+description: "Detects the execution of certutil with either the \"decode\" or \"decodehex\" flags to decode base64 or hex encoded files. This can be abused by attackers to decode an encoded payload before execution"
+severity: 11
+mitre: [T1027]
+match:
+  source: "sysmon"
+  message|contains: ["-decode", "-decodehex"]
+---
+id: SIGMA-19B08B1C86
+name: "Suspicious Download Via Certutil.EXE"
+description: "Detects the execution of certutil with certain flags that allow the utility to download files."
+severity: 8
+mitre: [T1027, T1105]
+match:
+  source: "sysmon"
+  message|contains: ["urlcache", "verifyctl", "url", "http"]
+---
+id: SIGMA-13E6FE51D4
+name: "Suspicious File Downloaded From Direct IP Via Certutil.EXE"
+description: "Detects the execution of certutil with certain flags that allow the utility to download files from direct IPs."
+severity: 11
+mitre: [T1027, T1105]
+match:
+  source: "sysmon"
+  message|contains: ["urlcache", "verifyctl", "url", "://1", "://2", "://3", "://4", "://5", "://6", "://7", "://8", "://9"]
+---
+id: SIGMA-42A5F1E796
+name: "Suspicious File Downloaded From File-Sharing Website Via Certutil.EXE"
+description: "Detects the execution of certutil with certain flags that allow the utility to download files from file-sharing websites."
+severity: 11
+mitre: [T1027, T1105]
+match:
+  source: "sysmon"
+  message|contains: ["urlcache", "verifyctl", "url", ".githubusercontent.com", "0x0.st", "anonfiles.com", "bashupload.com", "cdn.discordapp.com", "chunk.io", "ddns.net", "dl.dropboxusercontent.com", "ghostbin.co"]
+---
+id: SIGMA-E62A9F0CCA
+name: "File Encoded To Base64 Via Certutil.EXE"
+description: "Detects the execution of certutil with the \"encode\" flag to encode a file to base64. This can be abused by threat actors and attackers for data exfiltration"
+severity: 8
+mitre: [T1027]
+match:
+  source: "sysmon"
+  message|contains: ["-encode"]
+---
+id: SIGMA-EA0CDC3E22
+name: "Suspicious File Encoded To Base64 Via Certutil.EXE"
+description: "Detects the execution of certutil with the \"encode\" flag to encode a file to base64 where the extensions of the file is suspicious"
+severity: 11
+mitre: [T1027]
+match:
+  source: "sysmon"
+  message|contains: ["-encode", ".acl", ".bat", ".doc", ".gif", ".jpeg", ".jpg", ".mp3", ".pdf", ".png", ".ppt", ".tmp"]
+---
+id: SIGMA-82A6714F48
+name: "File In Suspicious Location Encoded To Base64 Via Certutil.EXE"
+description: "Detects the execution of certutil with the \"encode\" flag to encode a file to base64 where the files are located in potentially suspicious locations"
+severity: 11
+mitre: [T1027]
+match:
+  source: "sysmon"
+  message|contains: ["-encode", "\\appdata\\roaming\\", "\\desktop\\", "\\local\\temp\\", "\\perflogs\\", "\\users\\public\\", "\\windows\\temp\\", "$recycle.bin"]
+---
+id: SIGMA-3FFD6F51E6
+name: "Certificate Exported Via Certutil.EXE"
+description: "Detects the execution of the certutil with the \"exportPFX\" flag which allows the utility to export certificates."
+severity: 8
+mitre: [T1027]
+match:
+  source: "sysmon"
+  message|contains: ["-exportpfx"]
+---
+id: SIGMA-6C6D9280E6
+name: "Potential NTLM Coercion Via Certutil.EXE"
+description: "Detects possible NTLM coercion via certutil using the 'syncwithWU' flag"
+severity: 11
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: ["-syncwithwu", "\\\\\\\\"]
+---
+id: SIGMA-7090ADEE82
+name: "Console CodePage Lookup Via CHCP"
+description: "Detects use of chcp to look up the system locale value as part of host discovery"
+severity: 8
+mitre: [T1614.001]
+match:
+  source: "sysmon"
+  message|contains: ["\\cmd.exe", "-c", "-r", "-k", "\\chcp.com", "chcp"]
+---
+id: SIGMA-C794240633
+name: "Suspicious CodePage Switch Via CHCP"
+description: "Detects a code page switch in command line or batch scripts to a rare language"
+severity: 8
+mitre: [T1036]
+match:
+  source: "sysmon"
+  message|contains: ["\\chcp.com", "936", "1258"]
+---
+id: SIGMA-4B04670657
+name: "Deleted Data Overwritten Via Cipher.EXE"
+description: "Detects usage of the \"cipher\" built-in utility in order to overwrite deleted data from disk. Adversaries may destroy data and files on specific systems or in large numbers on a network to interrupt availability to system"
+severity: 8
+mitre: [T1485]
+match:
+  source: "sysmon"
+  message|contains: ["/w:"]
+---
+id: SIGMA-4C0AAEDC15
+name: "Process Access via TrolleyExpress Exclusion"
+description: "Detects a possible process memory dump that uses the white-listed Citrix TrolleyExpress.exe filename as a way to dump the lsass process memory"
+severity: 11
+mitre: [T1218.011, T1003.001]
+match:
+  source: "sysmon"
+  message|contains: ["\\trolleyexpress 7", "\\trolleyexpress 8", "\\trolleyexpress 9", "\\trolleyexpress.exe 7", "\\trolleyexpress.exe 8", "\\trolleyexpress.exe 9", "\\trolleyexpress.exe -ma", "\\trolleyexpress.exe"]
+---
+id: SIGMA-FADB84F04E
+name: "Cloudflared Portable Execution"
+description: "Detects the execution of the \"cloudflared\" binary from a non standard location."
+severity: 8
+mitre: [T1090.001]
+match:
+  source: "sysmon"
+  message|contains: ["\\cloudflared.exe", ":\\program files (x86)\\cloudflared\\", ":\\program files\\cloudflared\\"]
+---
+id: SIGMA-222129F7F4
+name: "Cloudflared Quick Tunnel Execution"
+description: "Detects creation of an ad-hoc Cloudflare Quick Tunnel, which can be used to tunnel local services such as HTTP, RDP, SSH and SMB. The free TryCloudflare Quick Tunnel will generate a random subdomain on trycloudflare[.]co"
+severity: 8
+mitre: [T1090.001]
+match:
+  source: "sysmon"
+  message|contains: ["-url", "-no-autoupdate"]
+---
+id: SIGMA-7050BBA11A
+name: "Cloudflared Tunnel Connections Cleanup"
+description: "Detects execution of the \"cloudflared\" tool with the tunnel \"cleanup\" flag in order to cleanup tunnel connections."
+severity: 8
+mitre: [T1102, T1090, T1572]
+match:
+  source: "sysmon"
+  message|contains: ["tunnel", "cleanup", "-config", "-connector-id"]
+---
+id: SIGMA-9A019FFC35
+name: "Cloudflared Tunnel Execution"
+description: "Detects execution of the \"cloudflared\" tool to connect back to a tunnel. This was seen used by threat actors to maintain persistence and remote access to compromised networks."
+severity: 8
+mitre: [T1102, T1090, T1572]
+match:
+  source: "sysmon"
+  message|contains: ["tunnel", "run", "-config", "-credentials-contents", "-credentials-file", "-token"]
+---
+id: SIGMA-3D3AA6CD62
+name: "Change Default File Association Via Assoc"
+description: "Detects file association changes using the builtin \"assoc\" command. When a file is opened, the default program used to open the file (also called the file association or handler) is checked. File association selections a"
+severity: 5
+mitre: [T1546.001]
+match:
+  source: "sysmon"
+  message|contains: ["assoc"]
+---
+id: SIGMA-AE6F14E614
+name: "Change Default File Association To Executable Via Assoc"
+description: "Detects when a program changes the default file association of any extension to an executable. When a file is opened, the default program used to open the file (also called the file association or handler) is checked. Fi"
+severity: 11
+mitre: [T1546.001]
+match:
+  source: "sysmon"
+  message|contains: ["assoc", "exefile", ".exe=exefile"]
+---
+id: SIGMA-044BA588DF
+name: "Copy .DMP/.DUMP Files From Remote Share Via Cmd.EXE"
+description: "Detects usage of the copy builtin cmd command to copy files with the \".dmp\"/\".dump\" extension from a remote share"
+severity: 11
+match:
+  source: "sysmon"
+  message|contains: ["copy", "\\\\\\\\", ".dmp", ".dump", ".hdmp"]
+---
+id: SIGMA-21DD6D382B
+name: "Curl Download And Execute Combination"
+description: "Adversaries can use curl to download payloads remotely and execute them. Curl is included by default in Windows 10 build 17063 and later."
+severity: 11
+mitre: [T1218, T1105]
+match:
+  source: "sysmon"
+  message|contains: ["-c", "curl", "http", "-o", "&"]
+---
+id: SIGMA-379FA13019
+name: "File Deletion Via Del"
+description: "Detects execution of the builtin \"del\"/\"erase\" commands in order to delete files. Adversaries may delete files left behind by the actions of their intrusion activity. Malware, tools, or other non-native files dropped or"
+severity: 5
+mitre: [T1070.004]
+match:
+  source: "sysmon"
+  message|contains: ["del", "erase", "-f", "-s", "-q"]
+---
+id: SIGMA-204B17AE40
+name: "Greedy File Deletion Using Del"
+description: "Detects execution of the \"del\" builtin command to remove files using greedy/wildcard expression. This is often used by malware to delete content of folders that perhaps contains the initial malware infection or to delete"
+severity: 8
+mitre: [T1070.004]
+match:
+  source: "sysmon"
+  message|contains: ["del", "erase", "\\\\\\*.au3", "\\\\\\*.dll", "\\\\\\*.exe", "\\\\\\*.js"]
+---
+id: SIGMA-7C9340A9E2
+name: "File And SubFolder Enumeration Via Dir Command"
+description: "Detects usage of the \"dir\" command part of Windows CMD with the \"/S\" command line flag in order to enumerate files in a specified directory and all subdirectories."
+severity: 5
+mitre: [T1217]
+match:
+  source: "sysmon"
+  message|contains: ["-s", "dir", "rmdir"]
+---
+id: SIGMA-A77C1610FC
+name: "Potential Dosfuscation Activity"
+description: "Detects possible payload obfuscation via the commandline"
+severity: 8
+mitre: [T1059]
+match:
+  source: "sysmon"
+  message|contains: ["^^", "^|^", ",;,", ";;;;", ";; ;;", "(,(,", "%comspec:~", "c^m^d", "^c^m^d", "c^md", "cm^d", "^cm^d"]
+---
+id: SIGMA-1AC8666B04
+name: "Command Line Execution with Suspicious URL and AppData Strings"
+description: "Detects a suspicious command line execution that includes an URL and AppData string in the command line parameters as used by several droppers (js/vbs > powershell)"
+severity: 8
+mitre: [T1059.003, T1059.001, T1105]
+match:
+  source: "sysmon"
+  message|contains: ["\\cmd.exe", "http", "://", "%appdata%"]
+---
+id: SIGMA-5A6B7C8D9E
+name: "Cmd Launched with Hidden Start Flags to Suspicious Targets"
+description: "Detects cmd.exe executing commands with the \"start\" utility using \"/b\" (no window) or \"/min\" (minimized) flags. To reduce false positives from standard background tasks, detection is restricted to scenarios where the tar"
+severity: 8
+mitre: [T1564.003]
+match:
+  source: "sysmon"
+  message|contains: ["start", "start/b", "start/min", "/b", "/b\"", "/min", "/min\"", ":\\perflogs\\", ":\\temp\\", ":\\users\\default\\", ":\\windows\\temp\\", "\\appdata\\roaming\\"]
+---
+id: SIGMA-E9B6124489
+name: "Potential Privilege Escalation Using Symlink Between Osk and Cmd"
+description: "Detects the creation of a symbolic link between \"cmd.exe\" and the accessibility on-screen keyboard binary (osk.exe) using \"mklink\". This technique provides an elevated command prompt to the user from the login screen wit"
+severity: 11
+mitre: [T1546.008]
+match:
+  source: "sysmon"
+  message|contains: ["mklink", "\\osk.exe", "\\cmd.exe"]
+---
+id: SIGMA-40B19FA6D8
+name: "VolumeShadowCopy Symlink Creation Via Mklink"
+description: "Shadow Copies storage symbolic link creation using operating systems utilities"
+severity: 11
+mitre: [T1003.002, T1003.003]
+match:
+  source: "sysmon"
+  message|contains: ["mklink", "harddiskvolumeshadowcopy"]
+---
+id: SIGMA-F0507C0FA3
+name: "Suspicious File Execution From Internet Hosted WebDav Share"
+description: "Detects the execution of the \"net use\" command to mount a WebDAV server and then immediately execute some content in it. As seen being used in malicious LNK files"
+severity: 11
+mitre: [T1059.001]
+match:
+  source: "sysmon"
+  message|contains: ["net use http", "& start /b", "\\davwwwroot\\", ".exe", ".dll", ".bat", ".vbs", ".ps1"]
+---
+id: SIGMA-A16980C20C
+name: "Cmd.EXE Missing Space Characters Execution Anomaly"
+description: "Detects Windows command lines that miss a space before or after the /c flag when running a command using the cmd.exe. This could be a sign of obfuscation of a fat finger problem (typo by the developer)."
+severity: 11
+mitre: [T1059.001]
+match:
+  source: "sysmon"
+  message|contains: ["cmd.exe/c", "\\cmd/c", "\"cmd/c", "cmd.exe/k", "\\cmd/k", "\"cmd/k", "cmd.exe/r", "\\cmd/r", "\"cmd/r", "/cwhoami", "/cpowershell", "/cschtasks"]
+---
+id: SIGMA-BBC865E47F
+name: "NtdllPipe Like Activity Execution"
+description: "Detects command that type the content of ntdll.dll to a different file or a pipe in order to evade AV / EDR detection. As seen being used in the POC NtdllPipe"
+severity: 11
+match:
+  source: "sysmon"
+  message|contains: ["type %windir%\\system32\\ntdll.dll", "type %systemroot%\\system32\\ntdll.dll", "type c:\\windows\\system32\\ntdll.dll", "\\\\ntdll.dll > \\\\\\\\.\\\\pipe\\\\"]
+---
+id: SIGMA-087790E332
+name: "Potential CommandLine Path Traversal Via Cmd.EXE"
+description: "Detects potential path traversal attempt via cmd.exe. Could indicate possible command/argument confusion/hijacking"
+severity: 11
+mitre: [T1059.003]
+match:
+  source: "sysmon"
+  message|contains: ["\\tasktop\\keycloak\\bin\\/../../jre\\bin\\java"]
+---
+id: SIGMA-DED2B07AD1
+name: "Potentially Suspicious Ping/Copy Command Combination"
+description: "Detects uncommon and potentially suspicious one-liner command containing both \"ping\" and \"copy\" at the same time, which is usually used by malware."
+severity: 8
+mitre: [T1070.004]
+match:
+  source: "sysmon"
+  message|contains: ["ping", "copy", "-n", "-y"]
+---
+id: SIGMA-54786DDC5B
+name: "Suspicious Ping/Del Command Combination"
+description: "Detects a method often used by ransomware. Which combines the \"ping\" to wait a couple of seconds and then \"del\" to delete the file in question. Its used to hide the file responsible for the initial infection for example"
+severity: 11
+mitre: [T1070.004]
+match:
+  source: "sysmon"
+  message|contains: ["-n", "nul", "-f", "-q", "ping", "del"]
+---
+id: SIGMA-8E0BB260D4
+name: "Potentially Suspicious CMD Shell Output Redirect"
+description: "Detects inline Windows shell commands redirecting output via the \">\" symbol to a suspicious location. This technique is sometimes used by malicious actors in order to redirect the output of reconnaissance commands such a"
+severity: 8
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: [">?%appdata%\\", ">?%temp%\\", ">?%tmp%\\", ">?%userprofile%\\", ">?c:\\programdata\\", ">?c:\\temp\\", ">?c:\\users\\public\\", ">?c:\\windows\\temp\\", ">", "\">", "'>", "c:\\users\\"]
+---
+id: SIGMA-41CA393D53
+name: "Directory Removal Via Rmdir"
+description: "Detects execution of the builtin \"rmdir\" command in order to delete directories. Adversaries may delete files left behind by the actions of their intrusion activity. Malware, tools, or other non-native files dropped or c"
+severity: 5
+mitre: [T1070.004]
+match:
+  source: "sysmon"
+  message|contains: ["rmdir", "/s", "/q"]
+---
+id: SIGMA-C73124A73E
+name: "Copy From VolumeShadowCopy Via Cmd.EXE"
+description: "Detects the execution of the builtin \"copy\" command that targets a shadow copy (sometimes used to copy registry hives that are in use)"
+severity: 11
+mitre: [T1490]
+match:
+  source: "sysmon"
+  message|contains: ["copy", "\\\\\\\\\\?\\\\globalroot\\\\device\\\\harddiskvolumeshadowcopy"]
+---
+id: SIGMA-241E802AB6
+name: "Read Contents From Stdin Via Cmd.EXE"
+description: "Detect the use of \"<\" to read and potentially execute a file via cmd.exe"
+severity: 8
+mitre: [T1059.003]
+match:
+  source: "sysmon"
+  message|contains: ["<"]
+---
+id: SIGMA-2FDEFCB3DB
+name: "Sticky Key Like Backdoor Execution"
+description: "Detects the usage and installation of a backdoor that uses an option to register a malicious debugger for built-in tools that are accessible in the login screen"
+severity: 14
+mitre: [T1546.008]
+match:
+  source: "sysmon"
+  message|contains: ["\\winlogon.exe", "\\cmd.exe", "\\cscript.exe", "\\mshta.exe", "\\powershell.exe", "\\pwsh.exe", "\\regsvr32.exe", "\\rundll32.exe", "\\wscript.exe", "\\wt.exe", "sethc.exe", "utilman.exe"]
+---
+id: SIGMA-1070DB9A3E
+name: "Persistence Via Sticky Key Backdoor"
+description: "By replacing the sticky keys executable with the local admins CMD executable, an attacker is able to access a privileged windows console session without authenticating to the system. When the sticky keys are \"activated\""
+severity: 14
+mitre: [T1546.008]
+match:
+  source: "sysmon"
+  message|contains: ["copy", "/y", "c:\\windows\\system32\\cmd.exe c:\\windows\\system32\\sethc.exe"]
+---
+id: SIGMA-AA0B3A82EA
+name: "Potential Download/Upload Activity Using Type Command"
+description: "Detects usage of the \"type\" command to download/upload data from WebDAV server"
+severity: 8
+mitre: [T1105]
+match:
+  source: "sysmon"
+  message|contains: ["type", "> \\\\\\\\", "type \\\\\\\\", ">"]
+---
+id: SIGMA-4B9910833D
+name: "Unusual Parent Process For Cmd.EXE"
+description: "Detects suspicious parent process for cmd.exe"
+severity: 8
+mitre: [T1059]
+match:
+  source: "sysmon"
+  message|contains: ["\\cmd.exe", "\\csrss.exe", "\\ctfmon.exe", "\\dllhost.exe", "\\epad.exe", "\\flashplayerupdateservice.exe", "\\googleupdate.exe", "\\jucheck.exe", "\\jusched.exe", "\\logonui.exe", "\\lsass.exe", "\\regsvr32.exe"]
+---
+id: SIGMA-B1EC66C6F4
+name: "New Generic Credentials Added Via Cmdkey.EXE"
+description: "Detects usage of \"cmdkey.exe\" to add generic credentials. As an example, this can be used before connecting to an RDP session via command line interface."
+severity: 8
+mitre: [T1003.005]
+match:
+  source: "sysmon"
+  message|contains: ["-g", "-u", "-p"]
+---
+id: SIGMA-07F8BDC2C9
+name: "Potential Reconnaissance For Cached Credentials Via Cmdkey.EXE"
+description: "Detects usage of cmdkey to look for cached credentials on the system"
+severity: 11
+mitre: [T1003.005]
+match:
+  source: "sysmon"
+  message|contains: ["-l"]
+---
+id: SIGMA-F37ABA28A9
+name: "Potential Arbitrary File Download Via Cmdl32.EXE"
+description: "Detects execution of Cmdl32 with the \"/vpn\" and \"/lan\" flags. Attackers can abuse this utility in order to download arbitrary files via a configuration file. Inspect the location and the content of the file passed as an"
+severity: 8
+mitre: [T1218, T1202]
+match:
+  source: "sysmon"
+  message|contains: ["/vpn", "/lan"]
+---
+id: SIGMA-7D4CDC5A00
+name: "CMSTP Execution Process Creation"
+description: "Detects various indicators of Microsoft Connection Manager Profile Installer execution"
+severity: 11
+mitre: [T1218.003]
+match:
+  source: "sysmon"
+  message|contains: ["\\cmstp.exe"]
+---
+id: SIGMA-7F3A9C2D4E
+name: "OpenEDR Spawning Command Shell"
+description: "Detects the OpenEDR ssh-shellhost.exe spawning a command shell (cmd.exe) or PowerShell with PTY (pseudo-terminal) capabilities. This may indicate remote command execution through OpenEDR's remote management features, whi"
+severity: 8
+mitre: [T1059.003, T1021.004, T1219]
+match:
+  source: "sysmon"
+  message|contains: ["\\itsmservice.exe", "\\ssh-shellhost.exe", "--pty", "bash", "cmd", "powershell", "pwsh"]
+---
+id: SIGMA-1F0F617664
+name: "Arbitrary File Download Via ConfigSecurityPolicy.EXE"
+description: "Detects the execution of \"ConfigSecurityPolicy.EXE\", a binary part of Windows Defender used to manage settings in Windows Defender. Users can configure different pilot collections for each of the co-management workloads."
+severity: 8
+mitre: [T1567]
+match:
+  source: "sysmon"
+  message|contains: ["ftp://", "http://", "https://"]
+---
+id: SIGMA-056C73179A
+name: "Powershell Executed From Headless ConHost Process"
+description: "Detects the use of powershell commands from headless ConHost window. The \"--headless\" flag hides the windows from the user upon execution."
+severity: 8
+mitre: [T1059.001, T1059.003, T1564.003]
+match:
+  source: "sysmon"
+  message|contains: ["--headless", "powershell"]
+---
+id: SIGMA-3037D96121
+name: "Suspicious High IntegrityLevel Conhost Legacy Option"
+description: "ForceV1 asks for information directly from the kernel space. Conhost connects to the console application. High IntegrityLevel means the process is running with elevated privileges, such as an Administrator context."
+severity: 4
+mitre: [T1202]
+match:
+  source: "sysmon"
+  message|contains: ["conhost.exe", "0xffffffff", "-forcev1"]
+---
+id: SIGMA-EE5E119B1F
+name: "Conhost.exe CommandLine Path Traversal"
+description: "detects the usage of path traversal in conhost.exe indicating possible command/argument confusion/hijacking"
+severity: 11
+mitre: [T1059.003]
+match:
+  source: "sysmon"
+  message|contains: ["conhost", "/../../"]
+---
+id: SIGMA-7DC2DEDD76
+name: "Uncommon Child Process Of Conhost.EXE"
+description: "Detects uncommon \"conhost\" child processes. This could be a sign of \"conhost\" usage as a LOLBIN or potential process injection activity."
+severity: 8
+mitre: [T1202]
+match:
+  source: "sysmon"
+  message|contains: ["\\conhost.exe", ":\\windows\\system32\\conhost.exe", "none"]
+---
+id: SIGMA-DFA03A098B
+name: "Potentially Suspicious Child Processes Spawned by ConHost"
+description: "Detects suspicious child processes related to Windows Shell utilities spawned by `conhost.exe`, which could indicate malicious activity using trusted system components."
+severity: 11
+mitre: [T1202, T1218]
+match:
+  source: "sysmon"
+  message|contains: ["\\conhost.exe"]
+---
+id: SIGMA-CBB9E3D123
+name: "Conhost Spawned By Uncommon Parent Process"
+description: "Detects when the Console Window Host (conhost.exe) process is spawned by an uncommon parent process, which could be indicative of potential code injection activity."
+severity: 8
+mitre: [T1059]
+match:
+  source: "sysmon"
+  message|contains: ["\\conhost.exe", "\\explorer.exe", "\\lsass.exe", "\\regsvr32.exe", "\\rundll32.exe", "\\services.exe", "\\smss.exe", "\\spoolsv.exe", "\\svchost.exe", "\\userinit.exe", "\\wininit.exe", "\\winlogon.exe"]
+---
+id: SIGMA-0BA863E6DE
+name: "Control Panel Items"
+description: "Detects the malicious use of a control panel item"
+severity: 11
+mitre: [T1218.002, T1546]
+match:
+  source: "sysmon"
+  message|contains: ["add", "currentversion\\control panel\\cpls", ".cpl", ".cpl\"", "\\system32\\", "%system%", "|c:\\windows\\system32|", "regsvr32", "/s", "igfxcpl.cpl"]
+---
+id: SIGMA-0EA8DB812F
+name: "New DMSA Service Account Created in Specific OUs"
+description: "Detects the creation of a dMSASvc account using the New-ADServiceAccount cmdlet in certain OUs. The fact that the Cmdlet is used to create a dMSASvc account in a specific OU is highly suspicious. It is a pattern trying t"
+severity: 8
+mitre: [T1078.002, T1098]
+match:
+  source: "sysmon"
+  message|contains: ["new-adserviceaccount", "-createdelegatedserviceaccount", "-path"]
+---
+id: SIGMA-515C8BE5E5
+name: "CreateDump Process Dump"
+description: "Detects uses of the createdump.exe LOLOBIN utility to dump process memory"
+severity: 11
+mitre: [T1036, T1003.001]
+match:
+  source: "sysmon"
+  message|contains: ["-u", "--full", "-f", "--name", ".dmp"]
+---
+id: SIGMA-C17D47B7DC
+name: "Windows Credential Guard Registry Tampering Via CommandLine"
+description: "Detects attempts to add, modify, or delete Windows Credential Guard related registry keys or values via command line tools such as Reg.exe or PowerShell. Credential Guard uses virtualization-based security to isolate sec"
+severity: 11
+mitre: [T1685]
+match:
+  source: "sysmon"
+  message|contains: ["add", "new-itemproperty", "set-itemproperty", "si", "delete", "del", "remove-itemproperty", "rp", "\\control\\deviceguard", "\\control\\lsa", "software\\policies\\microsoft\\windows\\deviceguard", "enablevirtualizationbasedsecurity"]
+---
+id: SIGMA-DCAA3F0470
+name: "Dynamic .NET Compilation Via Csc.EXE"
+description: "Detects execution of \"csc.exe\" to compile .NET code. Attackers often leverage this to compile code on the fly and use it in other stages."
+severity: 8
+mitre: [T1027.004]
+match:
+  source: "sysmon"
+  message|contains: ["\\csc.exe", ":\\perflogs\\", ":\\users\\public\\", "\\appdata\\local\\temp\\", "\\temporary internet", "\\windows\\temp\\", "c:\\program files (x86)\\", "c:\\program files\\", "c:\\windows\\system32\\sdiagnhost.exe", "c:\\windows\\system32\\inetsrv\\w3wp.exe", "c:\\programdata\\chocolatey\\choco.exe", "c:\\programdata\\chocolatey\\tools\\shimgen.exe"]
+---
+id: SIGMA-B730A2766B
+name: "Csc.EXE Execution Form Potentially Suspicious Parent"
+description: "Detects a potentially suspicious parent of \"csc.exe\", which could be a sign of payload delivery."
+severity: 11
+mitre: [T1059.005, T1059.007, T1218.005, T1027.004]
+match:
+  source: "sysmon"
+  message|contains: ["\\cscript.exe", "\\excel.exe", "\\mshta.exe", "\\onenote.exe", "\\outlook.exe", "\\powerpnt.exe", "\\winword.exe", "\\wscript.exe", "\\powershell.exe", "\\pwsh.exe", "-encoded", "frombase64string"]
+---
+id: SIGMA-A9E416A8E6
+name: "Suspicious Use of CSharp Interactive Console"
+description: "Detects the execution of CSharp interactive console by PowerShell"
+severity: 11
+mitre: [T1127]
+match:
+  source: "sysmon"
+  message|contains: ["\\csi.exe", "\\powershell.exe", "\\pwsh.exe", "\\powershell_ise.exe"]
+---
+id: SIGMA-E5D36ACDAC
+name: "Active Directory Structure Export Via Csvde.EXE"
+description: "Detects the execution of \"csvde.exe\" in order to export organizational Active Directory structure."
+severity: 8
+mitre: [T1087.002]
+match:
+  source: "sysmon"
+  message|contains: ["-f", "-i"]
+---
+id: SIGMA-85DE1F22D1
+name: "Curl Web Request With Potential Custom User-Agent"
+description: "Detects execution of \"curl.exe\" with a potential custom \"User-Agent\". Attackers can leverage this to download or exfiltrate data via \"curl\" to a domain that only accept specific \"User-Agent\" strings"
+severity: 8
+match:
+  source: "sysmon"
+  message|contains: ["\\s-h\\s", "--header", "user-agent:"]
+---
+id: SIGMA-9CC858493B
+name: "File Download From IP URL Via Curl.EXE"
+description: "Detects file downloads directly from IP address URL using curl.exe"
+severity: 8
+match:
+  source: "sysmon"
+  message|contains: ["://[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}", "http", "-o", "--remote-name", "--output", ".bat", ".bat\"", ".dat", ".dat\"", ".dll", ".dll\"", ".exe"]
+---
+id: SIGMA-5CB299FC5F
+name: "Suspicious File Download From IP Via Curl.EXE"
+description: "Detects potentially suspicious file downloads directly from IP addresses using curl.exe"
+severity: 11
+match:
+  source: "sysmon"
+  message|contains: ["://[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}", "http", "-o", "--remote-name", "--output", ".bat", ".bat\"", ".dat", ".dat\"", ".dll", ".dll\"", ".exe"]
+---
+id: SIGMA-5645414352
+name: "Suspicious File Download From File Sharing Domain Via Curl.EXE"
+description: "Detects potentially suspicious file download from file sharing domains using curl.exe"
+severity: 11
+match:
+  source: "sysmon"
+  message|contains: [".githubusercontent.com", "0x0.st", "anonfiles.com", "bashupload.com", "cdn.discordapp.com", "chunk.io", "ddns.net", "dl.dropboxusercontent.com", "ghostbin.co", "github.com", "glitch.me", "gofile.io"]
+---
+id: SIGMA-2C1486F502
+name: "Insecure Proxy/DOH Transfer Via Curl.EXE"
+description: "Detects execution of \"curl.exe\" with the \"insecure\" flag over proxy or DOH."
+severity: 8
+match:
+  source: "sysmon"
+  message|contains: ["--doh-insecure", "--proxy-insecure"]
+---
+id: SIGMA-AA6F6EA606
+name: "Local File Read Using Curl.EXE"
+description: "Detects execution of \"curl.exe\" with the \"file://\" protocol handler in order to read local files."
+severity: 8
+match:
+  source: "sysmon"
+  message|contains: ["file:///"]
+---
+id: SIGMA-916EB83989
+name: "NTLM Hash Leak Via Curl NTLM Authentication"
+description: "Detects the use of curl with NTLM authentication and empty credentials (-u :), which can be abused to leak the currently logged-in user's NTLMv2 challenge-response to an attacker-controlled server, enabling offline crack"
+severity: 11
+mitre: [T1187]
+match:
+  source: "sysmon"
+  message|contains: ["--ntlm", "(?i)\\s(-u|--user)\\s*:"]
+---
+id: SIGMA-E218595BBB
+name: "Suspicious Curl.EXE Download"
+description: "Detects a suspicious curl process start on Windows and outputs the requested document to a local file"
+severity: 11
+mitre: [T1105]
+match:
+  source: "sysmon"
+  message|contains: ["%appdata%", "%public%", "%temp%", "%tmp%", "\\appdata\\", "\\desktop\\", "\\temp\\", "\\users\\public\\", "c:\\perflogs\\", "c:\\programdata\\", "c:\\windows\\temp\\", ".dll"]
+---
+id: SIGMA-E328CC73F9
+name: "Curl File Upload To File Sharing Websites"
+description: "Detects usage of curl to upload files to known file sharing domains, which may indicate data exfiltration."
+severity: 11
+mitre: [T1567.002]
+match:
+  source: "sysmon"
+  message|contains: ["0x0.st", "bashupload.com", "chunk.io", "file.io", "filebin.net", "pastebin", "send.firefox.com", "temp.sh", "transfer.sh", "ufile.io", "uploadfiles.io", "wetransfer.com"]
+---
+id: SIGMA-84B141219D
+name: "Suspicious CustomShellHost Execution"
+description: "Detects the execution of CustomShellHost.exe where the child isn't located in 'C:\\Windows\\explorer.exe'. CustomShellHost is a known LOLBin that can be abused by attackers for defense evasion techniques."
+severity: 11
+mitre: [T1216]
+match:
+  source: "sysmon"
+  message|contains: ["\\customshellhost.exe", "c:\\windows\\explorer.exe"]
+---
+id: SIGMA-6345B04884
+name: "ManageEngine Endpoint Central Dctask64.EXE Potential Abuse"
+description: "Detects the execution of \"dctask64.exe\", a signed binary by ZOHO Corporation part of ManageEngine Endpoint Central. This binary can be abused for DLL injection, arbitrary command and process execution."
+severity: 11
+mitre: [T1055.001]
+match:
+  source: "sysmon"
+  message|contains: ["executecmd64", "invokeexe", "injectdll"]
+---
+id: SIGMA-B230901742
+name: "Uncommon Child Process Of Defaultpack.EXE"
+description: "Detects uncommon child processes of \"DefaultPack.EXE\" binary as a proxy to launch other programs"
+severity: 8
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: ["\\defaultpack.exe"]
+---
+id: SIGMA-1E8A9B4D3C
+name: "PowerShell Defender Threat Severity Default Action Set to 'Allow' or 'NoAction'"
+description: "Detects the use of PowerShell to execute the 'Set-MpPreference' cmdlet to configure Windows Defender's threat severity default action to 'Allow' (value '6') or 'NoAction' (value '9'). This is a highly suspicious configur"
+severity: 11
+mitre: [T1685]
+match:
+  source: "sysmon"
+  message|contains: ["set-mppreference", "-lowthreatdefaultaction", "-moderatethreatdefaultaction", "-highthreatdefaultaction", "-severethreatdefaultaction", "-ltdefac", "-mtdefac", "-htdefac", "-stdefac", "allow", "6", "noaction"]
+---
+id: SIGMA-B9E8C7D6A5
+name: "Windows Defender Context Menu Removed"
+description: "Detects the use of reg.exe or PowerShell to delete the Windows Defender context menu handler registry keys. This action removes the \"Scan with Microsoft Defender\" option from the right-click menu for files, directories,"
+severity: 11
+mitre: [T1685]
+match:
+  source: "sysmon"
+  message|contains: ["del", "remove-item", "ri", "\\shellex\\contextmenuhandlers\\epp"]
+---
+id: SIGMA-214641C2C5
+name: "Remote File Download Via Desktopimgdownldr Utility"
+description: "Detects the desktopimgdownldr utility being used to download a remote file. An adversary may use desktopimgdownldr to download arbitrary files as an alternative to certutil."
+severity: 8
+mitre: [T1105]
+match:
+  source: "sysmon"
+  message|contains: ["\\desktopimgdownldr.exe", "/lockscreenurl:http"]
+---
+id: SIGMA-BB58AA4AB8
+name: "Suspicious Desktopimgdownldr Command"
+description: "Detects a suspicious Microsoft desktopimgdownldr execution with parameters used to download files from the Internet"
+severity: 11
+mitre: [T1105]
+match:
+  source: "sysmon"
+  message|contains: ["/lockscreenurl:", ".jpg", ".jpeg", ".png", "reg delete", "\\personalizationcsp"]
+---
+id: SIGMA-85F520E76F
+name: "Devcon Execution Disabling VMware VMCI Device"
+description: "Detects execution of devcon.exe with commands that disable the VMware Virtual Machine Communication Interface (VMCI) device. This can be legitimate during VMware Tools troubleshooting or driver conflicts, but may also in"
+severity: 11
+mitre: [T1543.003, T1685]
+match:
+  source: "sysmon"
+  message|contains: ["disable", "15ad&dev_0740", "vmwvmcihostdev"]
+---
+id: SIGMA-B8B1B304A6
+name: "DeviceCredentialDeployment Execution"
+description: "Detects the execution of DeviceCredentialDeployment to hide a process from view."
+severity: 8
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: ["\\devicecredentialdeployment.exe"]
+---
+id: SIGMA-E173AD4743
+name: "Potential DLL Sideloading Via DeviceEnroller.EXE"
+description: "Detects the use of the PhoneDeepLink parameter to potentially sideload a DLL file that does not exist. This non-existent DLL file is named \"ShellChromeAPI.dll\". Adversaries can drop their own renamed DLL and execute it v"
+severity: 8
+mitre: [T1574.001]
+match:
+  source: "sysmon"
+  message|contains: ["/phonedeeplink"]
+---
+id: SIGMA-90D5072204
+name: "Arbitrary MSI Download Via Devinit.EXE"
+description: "Detects a certain command line flag combination used by \"devinit.exe\", which can be abused as a LOLBIN to download arbitrary MSI packages on a Windows system"
+severity: 8
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: ["-t msi-install", "-i http"]
+---
+id: SIGMA-67BC0E75C0
+name: "Potentially Suspicious Child Process Of ClickOnce Application"
+description: "Detects potentially suspicious child processes of a ClickOnce deployment application"
+severity: 8
+match:
+  source: "sysmon"
+  message|contains: ["\\appdata\\local\\apps\\2.0\\", "\\calc.exe", "\\cmd.exe", "\\cscript.exe", "\\explorer.exe", "\\mshta.exe", "\\net.exe", "\\net1.exe", "\\nltest.exe", "\\notepad.exe", "\\powershell.exe", "\\pwsh.exe"]
+---
+id: SIGMA-0022869C49
+name: "System Information Discovery via Registry Queries"
+description: "Detects attempts to query system information directly from the Windows Registry."
+severity: 5
+mitre: [T1082]
+match:
+  source: "sysmon"
+  message|contains: ["\\reg.exe", "query", "-v", "\\powershell.exe", "\\pwsh.exe", "get-itempropertyvalue", "gpv", "\\software\\microsoft\\windows defender", "\\software\\microsoft\\windows nt\\currentversion", "\\software\\microsoft\\windows\\currentversion\\uninstall", "\\system\\currentcontrolset\\control\\timezoneinformation", "\\system\\currentcontrolset\\services"]
+---
+id: SIGMA-9F546B255F
+name: "Potentially Suspicious Child Process Of DiskShadow.EXE"
+description: "Detects potentially suspicious child processes of \"Diskshadow.exe\". This could be an attempt to bypass parent/child relationship detection or application whitelisting rules."
+severity: 8
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: ["\\diskshadow.exe", "\\certutil.exe", "\\cscript.exe", "\\mshta.exe", "\\powershell.exe", "\\pwsh.exe", "\\regsvr32.exe", "\\rundll32.exe", "\\wscript.exe"]
+---
+id: SIGMA-1DDE5376A6
+name: "Diskshadow Script Mode - Uncommon Script Extension Execution"
+description: "Detects execution of \"Diskshadow.exe\" in script mode to execute an script with a potentially uncommon extension. Initial baselining of the allowed extension list is required."
+severity: 8
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: ["-s", ".txt"]
+---
+id: SIGMA-FA1A7E523D
+name: "Diskshadow Script Mode - Execution From Potential Suspicious Location"
+description: "Detects execution of \"Diskshadow.exe\" in script mode using the \"/s\" flag where the script is located in a potentially suspicious location."
+severity: 8
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: ["-s", ":\\temp\\", ":\\windows\\temp\\", "\\appdata\\local\\", "\\appdata\\roaming\\", "\\programdata\\", "\\users\\public\\"]
+---
+id: SIGMA-7E8F2D3B9C
+name: "PowerShell Web Access Feature Enabled Via DISM"
+description: "Detects the use of DISM to enable the PowerShell Web Access feature, which could be used for remote access and potential abuse"
+severity: 11
+mitre: [T1548.002]
+match:
+  source: "sysmon"
+  message|contains: ["windowspowershellwebaccess", "/online", "/enable-feature"]
+---
+id: SIGMA-43E32DA2FD
+name: "Dism Remove Online Package"
+description: "Deployment Image Servicing and Management tool. DISM is used to enumerate, install, uninstall, configure, and update features and packages in Windows images"
+severity: 8
+mitre: [T1685]
+match:
+  source: "sysmon"
+  message|contains: ["\\dismhost.exe", "/online", "/disable-feature", "\\dism.exe"]
+---
+id: SIGMA-EBEA773CA8
+name: "DLL Sideloading by VMware Xfer Utility"
+description: "Detects execution of VMware Xfer utility (VMwareXferlogs.exe) from the non-default directory which may be an attempt to sideload arbitrary DLL"
+severity: 11
+mitre: [T1574.001]
+match:
+  source: "sysmon"
+  message|contains: ["\\vmwarexferlogs.exe", "c:\\program files\\vmware\\"]
+---
+id: SIGMA-E7888EB113
+name: "Dllhost.EXE Execution Anomaly"
+description: "Detects a \"dllhost\" process spawning with no commandline arguments which is very rare to happen and could indicate process injection activity or malware mimicking similar system processes."
+severity: 11
+mitre: [T1055]
+match:
+  source: "sysmon"
+  message|contains: ["\\dllhost.exe", "dllhost.exe", "dllhost", "none"]
+---
+id: SIGMA-A4E3D776F1
+name: "Unusual Child Process of dns.exe"
+description: "Detects an unexpected process spawning from dns.exe which may indicate activity related to remote code execution or other forms of exploitation as seen in CVE-2020-1350 (SigRed)"
+severity: 11
+mitre: [T1133]
+match:
+  source: "sysmon"
+  message|contains: ["\\dns.exe", "\\conhost.exe"]
+---
+id: SIGMA-B6457D63D2
+name: "Potential Discovery Activity Via Dnscmd.EXE"
+description: "Detects an attempt to leverage dnscmd.exe to enumerate the DNS zones of a domain. DNS zones used to host the DNS records for a particular domain."
+severity: 8
+match:
+  source: "sysmon"
+  message|contains: ["\\dnscmd.exe", "/enumrecords", "/enumzones", "/zoneprint", "/info"]
+---
+id: SIGMA-F63B56EE3F
+name: "New DNS ServerLevelPluginDll Installed Via Dnscmd.EXE"
+description: "Detects the installation of a DNS plugin DLL via ServerLevelPluginDll parameter in registry, which can be used to execute code in context of the DNS server (restart required)"
+severity: 11
+mitre: [T1574.001, T1112]
+match:
+  source: "sysmon"
+  message|contains: ["\\dnscmd.exe", "/config", "/serverlevelplugindll"]
+---
+id: SIGMA-81EBD28B96
+name: "Potential Application Whitelisting Bypass via Dnx.EXE"
+description: "Detects the execution of Dnx.EXE. The Dnx utility allows for the execution of C# code. Attackers might abuse this in order to bypass application whitelisting."
+severity: 8
+mitre: [T1218, T1027.004]
+match:
+  source: "sysmon"
+  message|contains: ["\\dnx.exe"]
+---
+id: SIGMA-D80D5C8104
+name: "Arbitrary DLL or Csproj Code Execution Via Dotnet.EXE"
+description: "Detects execution of arbitrary DLLs or unsigned code via a \".csproj\" files via Dotnet.EXE."
+severity: 8
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: [".csproj", ".csproj\"", ".dll", ".dll\"", ".csproj'", ".dll'", "c:\\program files (x86)\\notepad++\\notepad++.exe", "c:\\program files\\notepad++\\notepad++.exe", "c:\\programdata\\csscriptnpp\\", "-cscs_path:", "\\cs-script\\cscs.dll"]
+---
+id: SIGMA-9257C05B4A
+name: "Binary Proxy Execution Via Dotnet-Trace.EXE"
+description: "Detects commandline arguments for executing a child process via dotnet-trace.exe"
+severity: 8
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: ["--", "collect"]
+---
+id: SIGMA-53D8D3E1CA
+name: "Process Memory Dump Via Dotnet-Dump"
+description: "Detects the execution of \"dotnet-dump\" with the \"collect\" flag. The execution could indicate potential process dumping of critical processes such as LSASS."
+severity: 8
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: ["collect"]
+---
+id: SIGMA-01C42D3C24
+name: "Potentially Over Permissive Permissions Granted Using Dsacls.EXE"
+description: "Detects usage of Dsacls to grant over permissive permissions"
+severity: 8
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: ["/g", "gr", "ge", "gw", "ga", "wp", "wd"]
+---
+id: SIGMA-BAC9FB542D
+name: "Potential Password Spraying Attempt Using Dsacls.EXE"
+description: "Detects possible password spraying attempts using Dsacls"
+severity: 8
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: ["/user:", "/passwd:"]
+---
+id: SIGMA-3BAD990E48
+name: "Domain Trust Discovery Via Dsquery"
+description: "Detects execution of \"dsquery.exe\" for domain trust discovery"
+severity: 8
+mitre: [T1482]
+match:
+  source: "sysmon"
+  message|contains: ["trusteddomain"]
+---
+id: SIGMA-7124AEBE4C
+name: "Suspicious Kernel Dump Using Dtrace"
+description: "Detects suspicious way to dump the kernel on Windows systems using dtrace.exe, which is available on Windows systems since Windows 10 19H1"
+severity: 11
+mitre: [T1082]
+match:
+  source: "sysmon"
+  message|contains: ["\\dtrace.exe", "lkd(0)", "syscall:::return", "lkd("]
+---
+id: SIGMA-129966C9DE
+name: "Potential Windows Defender AV Bypass Via Dump64.EXE Rename"
+description: "Detects when a user is potentially trying to bypass the Windows Defender AV by renaming a tool to dump64.exe and placing it in the Visual Studio folder. Currently the rule is covering only usage of procdump but other uti"
+severity: 11
+mitre: [T1003.001]
+match:
+  source: "sysmon"
+  message|contains: ["c:\\program files", "\\microsoft visual studio\\", "\\dump64.exe"]
+---
+id: SIGMA-DEE0A7A3F2
+name: "DumpMinitool Execution"
+description: "Detects the use of \"DumpMinitool.exe\" a tool that allows the dump of process memory via the use of the \"MiniDumpWriteDump\""
+severity: 8
+mitre: [T1036, T1003.001]
+match:
+  source: "sysmon"
+  message|contains: ["full", "mini", "withheap"]
+---
+id: SIGMA-EB1C42251C
+name: "Suspicious DumpMinitool Execution"
+description: "Detects suspicious ways to use the \"DumpMinitool.exe\" binary"
+severity: 11
+mitre: [T1036, T1003.001]
+match:
+  source: "sysmon"
+  message|contains: ["\\microsoft visual studio\\", "\\extensions\\", ".txt", "full", "mini", "withheap", "--dumptype"]
+---
+id: SIGMA-60F16A96DB
+name: "New Capture Session Launched Via DXCap.EXE"
+description: "Detects the execution of \"DXCap.EXE\" with the \"-c\" flag, which allows a user to launch any arbitrary binary or windows package through DXCap itself. This can be abused to potentially bypass application whitelisting."
+severity: 8
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: ["-c"]
+---
+id: SIGMA-7DF1713A1A
+name: "Esentutl Gather Credentials"
+description: "Conti recommendation to its affiliates to use esentutl to access NTDS dumped file. Trickbot also uses this utilities to get MSEdge info via its module pwgrab."
+severity: 8
+mitre: [T1003, T1003.003]
+match:
+  source: "sysmon"
+  message|contains: ["esentutl", "/p"]
+---
+id: SIGMA-E7BE6119FC
+name: "Copying Sensitive Files with Credential Data"
+description: "Files with well-known filenames (sensitive files with credential data) copying"
+severity: 11
+mitre: [T1003.002, T1003.003]
+match:
+  source: "sysmon"
+  message|contains: ["vss", "/m", "/y", "\\config\\regback\\sam", "\\config\\regback\\security", "\\config\\regback\\system", "\\config\\sam", "\\config\\security", "\\config\\system", "\\repair\\sam", "\\repair\\security", "\\repair\\system"]
+---
+id: SIGMA-6A69F62DCE
+name: "Esentutl Steals Browser Information"
+description: "One way Qbot steals sensitive information is by extracting browser data from Internet Explorer and Microsoft Edge by using the built-in utility esentutl.exe"
+severity: 8
+mitre: [T1005]
+match:
+  source: "sysmon"
+  message|contains: ["-r", "\\windows\\webcache"]
+---
+id: SIGMA-1A4BD6AF99
+name: "Security Event Logging Disabled via MiniNt Registry Key - Process"
+description: "Detects attempts to disable security event logging by adding the `MiniNt` registry key. This key is used to disable the Windows Event Log service, which collects and stores event logs from the operating system and applic"
+severity: 11
+mitre: [T1685.001, T1112]
+match:
+  source: "sysmon"
+  message|contains: ["add", "\\system\\currentcontrolset\\control\\minint", "new-item", "ni"]
+---
+id: SIGMA-BE34433392
+name: "Potentially Suspicious Event Viewer Child Process"
+description: "Detects uncommon or suspicious child processes of \"eventvwr.exe\" which might indicate a UAC bypass attempt"
+severity: 11
+mitre: [T1548.002]
+match:
+  source: "sysmon"
+  message|contains: ["\\eventvwr.exe", ":\\windows\\system32\\mmc.exe", ":\\windows\\system32\\werfault.exe", ":\\windows\\syswow64\\werfault.exe"]
+---
+id: SIGMA-9F107A8453
+name: "Potentially Suspicious Cabinet File Expansion"
+description: "Detects the expansion or decompression of cabinet files from potentially suspicious or uncommon locations, e.g. seen in Iranian MeteorExpress related attacks"
+severity: 8
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: ["\\expand.exe", "-f:", ":\\perflogs\\", ":\\programdata", ":\\users\\public\\", ":\\windows\\temp\\", "\\admin$\\", "\\appdata\\local\\temp\\", "\\appdata\\roaming\\", "\\c$\\", "\\temporary internet", "c:\\program files (x86)\\dell\\updateservice\\serviceshell.exe"]
+---
+id: SIGMA-949F1FFB6E
+name: "Explorer Process Tree Break"
+description: "Detects a command line process that uses explorer.exe to launch arbitrary commands or binaries, which is similar to cmd.exe /c, only it breaks the process tree and makes its parent a new instance of explorer spawning fro"
+severity: 8
+mitre: [T1036]
+match:
+  source: "sysmon"
+  message|contains: ["/factory,{75dff2b7-6936-4c06-a8bb-676a7b00b24b}", "explorer.exe", "/root,"]
+---
+id: SIGMA-C3D76AFC93
+name: "File Explorer Folder Opened Using Explorer Folder Shortcut Via Shell"
+description: "Detects the initial execution of \"cmd.exe\" which spawns \"explorer.exe\" with the appropriate command line arguments for opening the \"My Computer\" folder."
+severity: 11
+mitre: [T1135]
+match:
+  source: "sysmon"
+  message|contains: ["\\cmd.exe", "\\powershell.exe", "\\pwsh.exe", "\\explorer.exe", "shell:mycomputerfolder"]
+---
+id: SIGMA-534F2EF7E8
+name: "Explorer NOUACCHECK Flag"
+description: "Detects suspicious starts of explorer.exe that use the /NOUACCHECK flag that allows to run all sub processes of that newly started explorer.exe without any UAC checks"
+severity: 11
+mitre: [T1548.002]
+match:
+  source: "sysmon"
+  message|contains: ["\\explorer.exe", "/nouaccheck"]
+---
+id: SIGMA-587254EEA2
+name: "Remote File Download Via Findstr.EXE"
+description: "Detects execution of \"findstr\" with specific flags and a remote share path. This specific set of CLI flags would allow \"findstr\" to download the content of the file located on the remote share as described in the LOLBAS"
+severity: 8
+mitre: [T1218, T1564.004, T1552.001, T1105]
+match:
+  source: "sysmon"
+  message|contains: ["-v", "-l", "\\\\\\\\"]
+---
+id: SIGMA-91A2C3159E
+name: "Findstr GPP Passwords"
+description: "Look for the encrypted cpassword value within Group Policy Preference files on the Domain Controller. This value can be decrypted with gpp-decrypt."
+severity: 11
+mitre: [T1552.006]
+match:
+  source: "sysmon"
+  message|contains: ["cpassword", "\\sysvol\\", ".xml"]
+---
+id: SIGMA-33339BE314
+name: "Findstr Launching .lnk File"
+description: "Detects usage of findstr to identify and execute a lnk file as seen within the HHS redirect attack"
+severity: 8
+mitre: [T1036, T1202, T1027.003]
+match:
+  source: "sysmon"
+  message|contains: [".lnk", ".lnk\"", ".lnk'"]
+---
+id: SIGMA-FE63010F88
+name: "LSASS Process Reconnaissance Via Findstr.EXE"
+description: "Detects findstring commands that include the keyword lsass, which indicates recon actviity for the LSASS process PID"
+severity: 11
+mitre: [T1552.006]
+match:
+  source: "sysmon"
+  message|contains: ["lsass", "/i \"lsass", "/i lsass.exe", "findstr \"lsass", "findstr lsass", "findstr.exe \"lsass", "findstr.exe lsass"]
+---
+id: SIGMA-47E4BAB7C6
+name: "Permission Misconfiguration Reconnaissance Via Findstr.EXE"
+description: "Detects usage of findstr with the \"EVERYONE\" or \"BUILTIN\" keywords. This was seen being used in combination with \"icacls\" and other utilities to spot misconfigured files or folders permissions."
+severity: 8
+mitre: [T1552.006]
+match:
+  source: "sysmon"
+  message|contains: ["\"everyone\"", "'everyone'", "\"builtin\\\\\"", "'builtin\\'", "icacls", "findstr", "everyone"]
+---
+id: SIGMA-CCB5742CC2
+name: "Recon Command Output Piped To Findstr.EXE"
+description: "Detects the execution of a potential recon command where the results are piped to \"findstr\". This is meant to trigger on inline calls of \"cmd.exe\" via the \"/c\" or \"/k\" for example. Attackers often time use this technique"
+severity: 8
+mitre: [T1057]
+match:
+  source: "sysmon"
+  message|contains: ["ipconfig*|*find", "net*|*find", "netstat*|*find", "ping*|*find", "systeminfo*|*find", "tasklist*|*find", "whoami*|*find", "cmd.exe /c tasklist /v |", "find /i", "\\xampp\\", "\\catalina_start.bat"]
+---
+id: SIGMA-4FE074B4B8
+name: "Security Tools Keyword Lookup Via Findstr.EXE"
+description: "Detects execution of \"findstr\" or \"find\" to search for common names of security tools. Attackers often pipe the results of recon commands such as \"tasklist\" or \"whoami\" to \"findstr\" in order to filter out the results. Th"
+severity: 8
+mitre: [T1518.001]
+match:
+  source: "sysmon"
+  message|contains: ["aswidsagent", "aswidsagent\"", "avast", "avast\"", "avastui", "avastui\"", "avg", "avg\"", "avgui", "avgui\"", "avira", "avira\""]
+---
+id: SIGMA-04936B6639
+name: "Insensitive Subfolder Search Via Findstr.EXE"
+description: "Detects execution of findstr with the \"s\" and \"i\" flags for a \"subfolder\" and \"insensitive\" search respectively. Attackers sometimes leverage this built-in utility to search the system for interesting files or filter thr"
+severity: 5
+mitre: [T1218, T1564.004, T1552.001, T1105]
+match:
+  source: "sysmon"
+  message|contains: ["-s", "-i"]
+---
+id: SIGMA-37DB85D1B0
+name: "Sysmon Discovery Via Default Driver Altitude Using Findstr.EXE"
+description: "Detects usage of \"findstr\" with the argument \"385201\". Which could indicate potential discovery of an installed Sysinternals Sysmon service using the default driver altitude (even if the name is changed)."
+severity: 11
+mitre: [T1518.001]
+match:
+  source: "sysmon"
+  message|contains: ["385201"]
+---
+id: SIGMA-4931188C17
+name: "Filter Driver Unloaded Via Fltmc.EXE"
+description: "Detect filter driver unloading activity via fltmc.exe"
+severity: 8
+mitre: [T1070, T1685, T1685.001]
+match:
+  source: "sysmon"
+  message|contains: ["unload", "\\appdata\\local\\temp\\", ":\\windows\\temp\\", "\\endpoint-protection-installer-x64.tmp", "unload rtp_filesystem_filter", "unload rtp_filter", "c:\\program files (x86)\\manageengine\\uems_agent\\bin\\dcfaservice64.exe", "unload dfmfilter"]
+---
+id: SIGMA-4D7CDA181B
+name: "Sysmon Driver Unloaded Via Fltmc.EXE"
+description: "Detects possible Sysmon filter driver unloaded via fltmc.exe"
+severity: 11
+mitre: [T1070, T1685, T1685.001]
+match:
+  source: "sysmon"
+  message|contains: ["unload", "sysmon"]
+---
+id: SIGMA-F53714EC50
+name: "Forfiles.EXE Child Process Masquerading"
+description: "Detects the execution of \"forfiles\" from a non-default location, in order to potentially spawn a custom \"cmd.exe\" from the current working directory."
+severity: 11
+mitre: [T1036]
+match:
+  source: "sysmon"
+  message|contains: [".exe", ".exe\"", "\\cmd.exe", "/c echo \"", ":\\windows\\system32\\", ":\\windows\\syswow64\\", "\\forfiles.exe"]
+---
+id: SIGMA-9AA5106DBC
+name: "Forfiles Command Execution"
+description: "Detects the execution of \"forfiles\" with the \"/c\" flag. While this is an expected behavior of the tool, it can be abused in order to proxy execution through it with any binary. Can be used to bypass application whitelist"
+severity: 8
+mitre: [T1059]
+match:
+  source: "sysmon"
+  message|contains: ["-c"]
+---
+id: SIGMA-9FB6B26E7F
+name: "Uncommon FileSystem Load Attempt By Format.com"
+description: "Detects the execution of format.com with an uncommon filesystem selection that could indicate a defense evasion activity in which \"format.com\" is used to load malicious DLL files or other programs."
+severity: 11
+match:
+  source: "sysmon"
+  message|contains: ["\\format.com", "/fs:", "/fs:exfat", "/fs:fat", "/fs:ntfs", "/fs:refs", "/fs:udf"]
+---
+id: SIGMA-63DE06B9A3
+name: "Fsutil Drive Enumeration"
+description: "Attackers may leverage fsutil to enumerated connected drives."
+severity: 5
+mitre: [T1120]
+match:
+  source: "sysmon"
+  message|contains: ["drives"]
+---
+id: SIGMA-C0B2768ADD
+name: "Potentially Suspicious NTFS Symlink Behavior Modification"
+description: "Detects the modification of NTFS symbolic link behavior using fsutil, which could be used to enable remote to local or remote to remote symlinks for potential attacks."
+severity: 8
+mitre: [T1059, T1222.001]
+match:
+  source: "sysmon"
+  message|contains: ["fsutil", "behavior", "set", "symlinkevaluation", "r2l:1", "r2r:1", "l2l:1"]
+---
+id: SIGMA-ADD6413662
+name: "Fsutil Suspicious Invocation"
+description: "Detects suspicious parameters of fsutil (deleting USN journal, configuring it with small size, etc). Might be used by ransomwares during the attack (seen by NotPetya and others)."
+severity: 11
+mitre: [T1070, T1485]
+match:
+  source: "sysmon"
+  message|contains: ["deletejournal", "createjournal", "setzerodata"]
+---
+id: SIGMA-06B401F410
+name: "Potential Arbitrary Command Execution Via FTP.EXE"
+description: "Detects execution of \"ftp.exe\" script with the \"-s\" or \"/s\" flag and any child processes ran by \"ftp.exe\"."
+severity: 8
+mitre: [T1059, T1202]
+match:
+  source: "sysmon"
+  message|contains: ["\\ftp.exe", "-s:"]
+---
+id: SIGMA-EEE00933A7
+name: "Arbitrary File Download Via GfxDownloadWrapper.EXE"
+description: "Detects execution of GfxDownloadWrapper.exe with a URL as an argument to download file."
+severity: 8
+mitre: [T1105]
+match:
+  source: "sysmon"
+  message|contains: ["\\gfxdownloadwrapper.exe", "http://", "https://", "https://gameplayapi.intel.com/"]
+---
+id: SIGMA-AEF9D1F173
+name: "Suspicious Git Clone"
+description: "Detects execution of \"git\" in order to clone a remote repository that contain suspicious keywords which might be suspicious"
+severity: 8
+mitre: [T1593.003]
+match:
+  source: "sysmon"
+  message|contains: ["clone", "git-remote-https", "exploit", "vulns", "vulnerability", "remotecodeexecution", "invoke-", "cve-", "poc-", "proofofconcept", "proxyshell", "log4shell"]
+---
+id: SIGMA-5BAC7A56DA
+name: "Github Self-Hosted Runner Execution"
+description: "Detects GitHub self-hosted runners executing workflows on local infrastructure that could be abused for persistence and code execution. Shai-Hulud is an npm supply chain worm targeting CI/CD environments. It installs run"
+severity: 8
+mitre: [T1102.002, T1071]
+match:
+  source: "sysmon"
+  message|contains: ["spawnclient", "run", "configure"]
+---
+id: SIGMA-84B1ECF96E
+name: "Potentially Suspicious GoogleUpdate Child Process"
+description: "Detects potentially suspicious child processes of \"GoogleUpdate.exe\""
+severity: 11
+match:
+  source: "sysmon"
+  message|contains: ["\\googleupdate.exe", "none"]
+---
+id: SIGMA-037DCD7133
+name: "File Decryption Using Gpg4win"
+description: "Detects usage of Gpg4win to decrypt files"
+severity: 8
+match:
+  source: "sysmon"
+  message|contains: ["-d", "passphrase"]
+---
+id: SIGMA-550BBB84CE
+name: "File Encryption Using Gpg4win"
+description: "Detects usage of Gpg4win to encrypt files"
+severity: 8
+match:
+  source: "sysmon"
+  message|contains: ["-c", "passphrase"]
+---
+id: SIGMA-77DF53A51D
+name: "Portable Gpg.EXE Execution"
+description: "Detects the execution of \"gpg.exe\" from uncommon location. Often used by ransomware and loaders to decrypt/encrypt data."
+severity: 8
+mitre: [T1486]
+match:
+  source: "sysmon"
+  message|contains: [":\\program files (x86)\\gnu\\gnupg\\bin\\", ":\\program files (x86)\\gnupg vs-desktop\\", ":\\program files (x86)\\gnupg\\bin\\", ":\\program files (x86)\\gpg4win\\bin\\"]
+---
+id: SIGMA-E1E0B7D7E1
+name: "File Encryption/Decryption Via Gpg4win From Suspicious Locations"
+description: "Detects usage of Gpg4win to encrypt/decrypt files located in potentially suspicious locations."
+severity: 11
+match:
+  source: "sysmon"
+  message|contains: ["-passphrase", ":\\perflogs\\", ":\\temp\\", ":\\users\\public\\", ":\\windows\\temp\\", "\\appdata\\local\\temp\\", "\\appdata\\roaming\\"]
+---
+id: SIGMA-E56D307383
+name: "Gpresult Display Group Policy Information"
+description: "Detects cases in which a user uses the built-in Windows utility gpresult to display the Resultant Set of Policy (RSoP) information"
+severity: 8
+mitre: [T1615]
+match:
+  source: "sysmon"
+  message|contains: ["\\gpresult.exe", "/z", "/v"]
+---
+id: SIGMA-D65AEE4D22
+name: "Arbitrary Binary Execution Using GUP Utility"
+description: "Detects execution of the Notepad++ updater (gup) to launch other commands or executables"
+severity: 8
+match:
+  source: "sysmon"
+  message|contains: ["\\gup.exe", "\\explorer.exe", "\\notepad++\\notepad++.exe", "\\notepad++\\updater\\", "none"]
+---
+id: SIGMA-4414384406
+name: "File Download Using Notepad++ GUP Utility"
+description: "Detects execution of the Notepad++ updater (gup) from a process other than Notepad++ to download files."
+severity: 11
+mitre: [T1105]
+match:
+  source: "sysmon"
+  message|contains: ["-unzipto", "http", "\\notepad++.exe"]
+---
+id: SIGMA-BB0E87CEC8
+name: "Suspicious Child Process of Notepad++ Updater - GUP.Exe"
+description: "Detects suspicious child process creation by the Notepad++ updater process (gup.exe). This could indicate potential exploitation of the updater component to deliver unwanted malware."
+severity: 11
+mitre: [T1195.002, T1557]
+match:
+  source: "sysmon"
+  message|contains: ["\\gup.exe", "\\cmd.exe", "\\powershell.exe", "\\pwsh.exe", "\\cscript.exe", "\\wscript.exe", "\\mshta.exe", "bitsadmin", "certutil", "curl", "finger", "forfiles"]
+---
+id: SIGMA-0A4F609122
+name: "Suspicious GUP Usage"
+description: "Detects execution of the Notepad++ updater in a suspicious directory, which is often used in DLL side-loading attacks"
+severity: 11
+mitre: [T1574.001]
+match:
+  source: "sysmon"
+  message|contains: ["\\gup.exe", "\\program files\\notepad++\\updater\\gup.exe", "\\program files (x86)\\notepad++\\updater\\gup.exe", "\\users\\", "\\appdata\\local\\notepad++\\updater\\gup.exe", "\\appdata\\roaming\\notepad++\\updater\\gup.exe"]
+---
+id: SIGMA-68C8ACB41B
+name: "HH.EXE Execution"
+description: "Detects the execution of \"hh.exe\" to open \".chm\" files."
+severity: 5
+mitre: [T1218.001]
+match:
+  source: "sysmon"
+  message|contains: [".chm"]
+---
+id: SIGMA-F57C58B3EE
+name: "Remote CHM File Download/Execution Via HH.EXE"
+description: "Detects the usage of \"hh.exe\" to execute/download remotely hosted \".chm\" files."
+severity: 11
+mitre: [T1218.001]
+match:
+  source: "sysmon"
+  message|contains: ["http://", "https://", "\\\\\\\\"]
+---
+id: SIGMA-52CAD0280F
+name: "HTML Help HH.EXE Suspicious Child Process"
+description: "Detects a suspicious child process of a Microsoft HTML Help (HH.exe)"
+severity: 11
+mitre: [T1047, T1059.001, T1059.003, T1059.005, T1059.007, T1218]
+match:
+  source: "sysmon"
+  message|contains: ["\\hh.exe", "\\certreq.exe", "\\certutil.exe", "\\cmd.exe", "\\cscript.exe", "\\installutil.exe", "\\msbuild.exe", "\\mshta.exe", "\\msiexec.exe", "\\powershell.exe", "\\pwsh.exe", "\\regsvr32.exe"]
+---
+id: SIGMA-E8A95B5EC8
+name: "Suspicious HH.EXE Execution"
+description: "Detects a suspicious execution of a Microsoft HTML Help (HH.exe)"
+severity: 11
+mitre: [T1047, T1059.001, T1059.003, T1059.005, T1059.007, T1218]
+match:
+  source: "sysmon"
+  message|contains: [".application", "\\appdata\\local\\temp\\", "\\content.outlook\\", "\\downloads\\", "\\users\\public\\", "\\windows\\temp\\"]
+---
+id: SIGMA-CD8C163EA1
+name: "HackTool - ADCSPwn Execution"
+description: "Detects command line parameters used by ADCSPwn, a tool to escalate privileges in an active directory network by coercing authenticate from machine accounts and relaying to the certificate service"
+severity: 11
+mitre: [T1557.001]
+match:
+  source: "sysmon"
+  message|contains: ["--adcs", "--port"]
+---
+id: SIGMA-F376C8A7A2
+name: "HackTool - Bloodhound/Sharphound Execution"
+description: "Detects command line parameters used by Bloodhound and Sharphound hack tools"
+severity: 11
+mitre: [T1087.001, T1087.002, T1482, T1069.001, T1069.002, T1059.001]
+match:
+  source: "sysmon"
+  message|contains: ["-collectionmethod all", "--collectionmethods session", "--loop --loopduration", "--portscantimeout", ".exe -c all -d", "invoke-bloodhound", "get-bloodhounddata", "-jsonfolder", "-zipfilename", "dconly", "--nosavecache"]
+---
+id: SIGMA-B18C9D4CFA
+name: "HackTool - F-Secure C3 Load by Rundll32"
+description: "F-Secure C3 produces DLLs with a default exported StartNodeRelay function."
+severity: 14
+mitre: [T1218.011]
+match:
+  source: "sysmon"
+  message|contains: ["rundll32.exe", ".dll", "startnoderelay"]
+---
+id: SIGMA-762F2482FF
+name: "HackTool - Certify Execution"
+description: "Detects Certify a tool for Active Directory certificate abuse based on PE metadata characteristics and common command line arguments."
+severity: 11
+mitre: [T1649]
+match:
+  source: "sysmon"
+  message|contains: [".exe cas", ".exe find", ".exe pkiobjects", ".exe request", ".exe download", "/vulnerable", "/template:", "/altname:", "/domain:", "/path:", "/ca:"]
+---
+id: SIGMA-6938366D89
+name: "HackTool - Certipy Execution"
+description: "Detects Certipy execution, a tool for Active Directory Certificate Services enumeration and abuse based on PE metadata characteristics and common command line arguments."
+severity: 11
+mitre: [T1649]
+match:
+  source: "sysmon"
+  message|contains: ["account", "auth", "cert", "find", "forge", "ptt", "relay", "req", "shadow", "template", "-bloodhound", "-ca-pfx"]
+---
+id: SIGMA-647C7B9ED7
+name: "Operator Bloopers Cobalt Strike Commands"
+description: "Detects use of Cobalt Strike commands accidentally entered in the CMD shell"
+severity: 11
+mitre: [T1059.003]
+match:
+  source: "sysmon"
+  message|contains: ["cmd", "cmd.exe", "c:\\windows\\system32\\cmd.exe", "psinject", "spawnas", "make_token", "remote-exec", "rev2self", "dcsync", "logonpasswords", "execute-assembly", "getsystem"]
+---
+id: SIGMA-4F154FB627
+name: "Operator Bloopers Cobalt Strike Modules"
+description: "Detects Cobalt Strike module/commands accidentally entered in CMD shell"
+severity: 11
+mitre: [T1059.003]
+match:
+  source: "sysmon"
+  message|contains: ["invoke-userhunter", "invoke-sharefinder", "invoke-kerberoast", "invoke-smbautobrute", "invoke-nightmare", "zerologon", "av_query"]
+---
+id: SIGMA-AE9C6A7C95
+name: "CobaltStrike Load by Rundll32"
+description: "Rundll32 can be use by Cobalt Strike with StartW function to load DLLs from the command line."
+severity: 11
+mitre: [T1218.011]
+match:
+  source: "sysmon"
+  message|contains: [".dll", "startw", "startw\"", ",startw", ",startw\""]
+---
+id: SIGMA-F35C5D71B4
+name: "Potential CobaltStrike Process Patterns"
+description: "Detects potential process patterns related to Cobalt Strike beacon activity"
+severity: 11
+mitre: [T1059]
+match:
+  source: "sysmon"
+  message|contains: ["cmd.exe /c whoami", "c:\\temp\\", "\\runonce.exe", "\\dllhost.exe", "cmd.exe /c echo", "> \\\\\\\\.\\\\pipe", "conhost.exe 0xffffffff -forcev1", "/c whoami"]
+---
+id: SIGMA-E8D3472986
+name: "HackTool - CoercedPotato Execution"
+description: "Detects the use of CoercedPotato, a tool for privilege escalation"
+severity: 11
+mitre: [T1055]
+match:
+  source: "sysmon"
+  message|contains: ["\\coercedpotato.exe", "--exploitid"]
+---
+id: SIGMA-C260B6DB48
+name: "HackTool - Covenant PowerShell Launcher"
+description: "Detects suspicious command lines used in Covenant luanchers"
+severity: 11
+mitre: [T1059.001, T1564.003]
+match:
+  source: "sysmon"
+  message|contains: ["-sta", "-nop", "-window", "hidden", "-command", "-encodedcommand", "sv o (new-object io.memorystream);sv d", "mshta file.hta", "grunthttp", "-encodedcommand cwb2acaabwaga"]
+---
+id: SIGMA-42A993DDBB
+name: "HackTool - CrackMapExec Execution"
+description: "This rule detect common flag combinations used by CrackMapExec in order to detect its use even if the binary has been replaced."
+severity: 11
+mitre: [T1047, T1053, T1059.003, T1059.001, T1110, T1201]
+match:
+  source: "sysmon"
+  message|contains: ["\\crackmapexec.exe", "-m pe_inject", "--local-auth", "-u", "-x", "-h", "mssql", "-p", "-m", "-d", "smb", "-o"]
+---
+id: SIGMA-058F438096
+name: "HackTool - CrackMapExec Execution Patterns"
+description: "Detects various execution patterns of the CrackMapExec pentesting framework"
+severity: 11
+mitre: [T1047, T1053, T1059.003, T1059.001]
+match:
+  source: "sysmon"
+  message|contains: ["cmd.exe /q /c * 1> \\\\\\\\*\\\\*\\\\* 2>&1", "cmd.exe /c * > \\\\\\\\*\\\\*\\\\* 2>&1", "cmd.exe /c * > *\\\\temp\\\\* 2>&1", "powershell.exe -exec bypass -noni -nop -w 1 -c \"", "powershell.exe -noni -nop -w 1 -enc"]
+---
+id: SIGMA-F26307D814
+name: "HackTool - CrackMapExec Process Patterns"
+description: "Detects suspicious process patterns found in logs when CrackMapExec is used"
+severity: 11
+mitre: [T1003.001]
+match:
+  source: "sysmon"
+  message|contains: ["tasklist /fi", "imagename eq lsass.exe", "cmd.exe /c", "cmd.exe /r", "cmd.exe /k", "cmd /c", "cmd /r", "cmd /k", "do rundll32.exe c:\\windows\\system32\\comsvcs.dll, minidump", "\\windows\\temp\\", "full", "%%b"]
+---
+id: SIGMA-6F8B3439A2
+name: "HackTool - CrackMapExec PowerShell Obfuscation"
+description: "The CrachMapExec pentesting framework implements a PowerShell obfuscation with some static strings detected by this rule."
+severity: 11
+mitre: [T1059.001, T1027.005]
+match:
+  source: "sysmon"
+  message|contains: ["join*split", "( $shellid[1]+$shellid[13]+'x')", "( $pshome[*]+$pshome[*]+", "( $env:public[13]+$env:public[5]+'x')", "( $env:comspec[4,*,25]-join'')", "[1,3]+'x'-join'')"]
+---
+id: SIGMA-D78B5D6118
+name: "HackTool - DInjector PowerShell Cradle Execution"
+description: "Detects the use of the Dinject PowerShell cradle based on the specific flags"
+severity: 14
+mitre: [T1055]
+match:
+  source: "sysmon"
+  message|contains: ["/am51", "/password"]
+---
+id: SIGMA-C598CC0C9E
+name: "Hacktool - EDR-Freeze Execution"
+description: "Detects execution of EDR-Freeze, a tool that exploits the MiniDumpWriteDump function and WerFaultSecure.exe to suspend EDR and Antivirus processes on Windows. EDR-Freeze leverages a race-condition attack to put security"
+severity: 11
+mitre: [T1685]
+match:
+  source: "sysmon"
+  message|contains: ["\\edr-freeze", "\\edrfreeze", ".exe"]
+---
+id: SIGMA-79F4EDE340
+name: "HackTool - Empire PowerShell Launch Parameters"
+description: "Detects suspicious powershell command line parameters used in Empire"
+severity: 11
+mitre: [T1059.001]
+match:
+  source: "sysmon"
+  message|contains: ["-nop -sta -noni -w hidden -enc", "-nop -sta -w 1 -enc", "-nop -noni -w hidden -enc", "-enc  sqb", "-nop -exec bypass -encodedcommand"]
+---
+id: SIGMA-3268B74688
+name: "HackTool - Empire PowerShell UAC Bypass"
+description: "Detects some Empire PowerShell UAC bypass methods"
+severity: 14
+mitre: [T1548.002]
+match:
+  source: "sysmon"
+  message|contains: ["-nop -noni -w hidden -c $x=$((gp hkcu:software\\microsoft\\windows update).update)", "-nop -noni -c $x=$((gp hkcu:software\\microsoft\\windows update).update);"]
+---
+id: SIGMA-A197E378D3
+name: "HackTool - WinRM Access Via Evil-WinRM"
+description: "Adversaries may use Valid Accounts to log into a computer using the Remote Desktop Protocol (RDP). The adversary may then perform actions as the logged-on user."
+severity: 8
+mitre: [T1021.006]
+match:
+  source: "sysmon"
+  message|contains: ["\\ruby.exe", "-i", "-u", "-p"]
+---
+id: SIGMA-9082FF1F88
+name: "HackTool - GMER Rootkit Detector and Remover Execution"
+description: "Detects the execution GMER tool based on image and hash fields."
+severity: 11
+match:
+  source: "sysmon"
+  message|contains: ["\\gmer.exe"]
+---
+id: SIGMA-C41EC56187
+name: "HackTool - GoldenDMSA Execution"
+description: "Detects execution of GoldenDMSA hacktool used for Directory Service Account manipulation."
+severity: 11
+mitre: [T1098, T1110.001, T1558.003]
+match:
+  source: "sysmon"
+  message|contains: ["\\goldendmsa.exe", "wordlist", "bruteforce", "-s", "s-1-5-21-", "-d", "-k"]
+---
+id: SIGMA-CA621BA554
+name: "HackTool - HandleKatz LSASS Dumper Execution"
+description: "Detects the use of HandleKatz, a tool that demonstrates the usage of cloned handles to Lsass in order to create an obfuscated memory dump of the same"
+severity: 11
+mitre: [T1003.001]
+match:
+  source: "sysmon"
+  message|contains: ["\\loader.exe", "--pid:", "--outfile:", ".dmp", "lsass", ".obf", "dump"]
+---
+id: SIGMA-39B31E815F
+name: "HackTool - Hashcat Password Cracker Execution"
+description: "Execute Hashcat.exe with provided SAM file from registry of Windows and Password list to crack against"
+severity: 11
+mitre: [T1110.002]
+match:
+  source: "sysmon"
+  message|contains: ["\\hashcat.exe", "-a", "-m 1000", "-r"]
+---
+id: SIGMA-85D23B429A
+name: "HackTool - HollowReaper Execution"
+description: "Detects usage of HollowReaper, a process hollowing shellcode launcher used for stealth payload execution through process hollowing. It replaces the memory of a legitimate process with custom shellcode, allowing the attac"
+severity: 11
+mitre: [T1055.012]
+match:
+  source: "sysmon"
+  message|contains: ["\\hollowreaper.exe"]
+---
+id: SIGMA-F5E3B62FE5
+name: "HackTool - Htran/NATBypass Execution"
+description: "Detects executable names or flags used by Htran or Htran-like tools (e.g. NATBypass)"
+severity: 11
+mitre: [T1090]
+match:
+  source: "sysmon"
+  message|contains: ["\\htran.exe", "\\lcx.exe", ".exe -tran", ".exe -slave"]
+---
+id: SIGMA-AAAFA14607
+name: "HackTool - Hydra Password Bruteforce Execution"
+description: "Detects command line parameters used by Hydra password guessing hack tool"
+severity: 11
+mitre: [T1110, T1110.001]
+match:
+  source: "sysmon"
+  message|contains: ["-u", "-p", "^user^", "^pass^"]
+---
+id: SIGMA-10C1472361
+name: "HackTool - Potential Impacket Lateral Movement Activity"
+description: "Detects wmiexec/dcomexec/atexec/smbexec from Impacket framework"
+severity: 11
+mitre: [T1047, T1021.003]
+match:
+  source: "sysmon"
+  message|contains: ["\\wmiprvse.exe", "\\mmc.exe", "\\explorer.exe", "\\services.exe", "cmd.exe", "/q", "/c", "\\\\\\\\127.0.0.1\\\\", "&1", "svchost.exe -k netsvcs", "taskeng.exe", "windows\\temp\\"]
+---
+id: SIGMA-CF0C254B22
+name: "HackTool - Impersonate Execution"
+description: "Detects execution of the Impersonate tool. Which can be used to manipulate tokens on a Windows computers remotely (PsExec/WmiExec) or interactively"
+severity: 8
+mitre: [T1134.001, T1134.003]
+match:
+  source: "sysmon"
+  message|contains: ["impersonate.exe", "list", "exec", "adduser"]
+---
+id: SIGMA-B222DF080E
+name: "Invoke-Obfuscation CLIP+ Launcher"
+description: "Detects Obfuscated use of Clip.exe to execute PowerShell"
+severity: 11
+mitre: [T1027, T1059.001]
+match:
+  source: "sysmon"
+  message|contains: ["cmd", "&&", "clipboard]::", "-f", "/c", "/r"]
+---
+id: SIGMA-6C96FC760E
+name: "Invoke-Obfuscation STDIN+ Launcher"
+description: "Detects Obfuscated use of stdin to execute PowerShell"
+severity: 11
+mitre: [T1027, T1059.001]
+match:
+  source: "sysmon"
+  message|contains: ["cmd.{0,5}(?:/c|/r).+powershell.+(?:\\$\\{?input\\}?|noexit).+\\\""]
+---
+id: SIGMA-27AEC9C9DB
+name: "Invoke-Obfuscation VAR+ Launcher"
+description: "Detects Obfuscated use of Environment Variables to execute PowerShell"
+severity: 11
+mitre: [T1027, T1059.001]
+match:
+  source: "sysmon"
+  message|contains: ["cmd.{0,5}(?:/c|/r)(?:\\s|)\\\"set\\s[a-za-z]{3,6}.*(?:\\{\\d\\}){1,}\\\\\\\"\\s+?\\-f(?:.*\\)){1,}.*\\\""]
+---
+id: SIGMA-7EEDCC9D9F
+name: "Invoke-Obfuscation COMPRESS OBFUSCATION"
+description: "Detects Obfuscated Powershell via COMPRESS OBFUSCATION"
+severity: 8
+mitre: [T1027, T1059.001]
+match:
+  source: "sysmon"
+  message|contains: ["new-object", "text.encoding]::ascii", "system.io.compression.deflatestream", "system.io.streamreader", "readtoend("]
+---
+id: SIGMA-9C14C9FA1A
+name: "Invoke-Obfuscation Via Stdin"
+description: "Detects Obfuscated Powershell via Stdin in Scripts"
+severity: 11
+mitre: [T1027, T1059.001]
+match:
+  source: "sysmon"
+  message|contains: ["(?i)(?:set).*&&\\s?set.*(?:environment|invoke|\\$\\{?input).*&&.*\""]
+---
+id: SIGMA-E1561947B4
+name: "Invoke-Obfuscation Via Use Clip"
+description: "Detects Obfuscated Powershell via use Clip.exe in Scripts"
+severity: 11
+mitre: [T1027, T1059.001]
+match:
+  source: "sysmon"
+  message|contains: ["(?i)echo.*clip.*&&.*(?:clipboard|i`?n`?v`?o`?k`?e`?)"]
+---
+id: SIGMA-AC20AE8287
+name: "Invoke-Obfuscation Via Use MSHTA"
+description: "Detects Obfuscated Powershell via use MSHTA in Scripts"
+severity: 11
+mitre: [T1027, T1059.001]
+match:
+  source: "sysmon"
+  message|contains: ["set", "&&", "mshta", "vbscript:createobject", ".run", "(window.close)"]
+---
+id: SIGMA-E9F5534729
+name: "Invoke-Obfuscation VAR++ LAUNCHER OBFUSCATION"
+description: "Detects Obfuscated Powershell via VAR++ LAUNCHER"
+severity: 11
+mitre: [T1027, T1059.001]
+match:
+  source: "sysmon"
+  message|contains: ["&&set", "cmd", "/c", "-f", "{0}", "{1}", "{2}", "{3}", "{4}", "{5}"]
+---
+id: SIGMA-0A99EB3E16
+name: "HackTool - Jlaive In-Memory Assembly Execution"
+description: "Detects the use of Jlaive to execute assemblies in a copied PowerShell"
+severity: 8
+mitre: [T1059.003]
+match:
+  source: "sysmon"
+  message|contains: ["\\cmd.exe", ".bat", "\\xcopy.exe", "powershell.exe", ".bat.exe", "pwsh.exe", "\\attrib.exe", "+s", "+h"]
+---
+id: SIGMA-5CDDF373EF
+name: "HackTool - Koadic Execution"
+description: "Detects Koadic C2 implant command execution via cmd.exe, where it silently runs commands by chaining a codepage switch (chcp) with output redirection to a temporary file."
+severity: 11
+mitre: [T1059.003, T1059.005, T1059.007]
+match:
+  source: "sysmon"
+  message|contains: ["/q /c", "chcp", "&", "1>"]
+---
+id: SIGMA-E96253B86B
+name: "HackTool - KrbRelay Execution"
+description: "Detects the use of KrbRelay, a Kerberos relaying tool"
+severity: 11
+mitre: [T1558.003]
+match:
+  source: "sysmon"
+  message|contains: ["-spn", "-clsid", "-rbcd", "shadowcred", "clsid", "spn", "session"]
+---
+id: SIGMA-A7664B1475
+name: "HackTool - RemoteKrbRelay Execution"
+description: "Detects the use of RemoteKrbRelay, a Kerberos relaying tool via CommandLine flags and PE metadata."
+severity: 11
+mitre: [T1558.003]
+match:
+  source: "sysmon"
+  message|contains: ["-clsid", "-target", "-victim", "-smb", "--smbkeyword", "interactive", "secrets", "service-add", "-rbcd", "-cn", "--computername", "-chp"]
+---
+id: SIGMA-12827A5661
+name: "HackTool - KrbRelayUp Execution"
+description: "Detects KrbRelayUp used to perform a universal no-fix local privilege escalation in Windows domain environments where LDAP signing is not enforced"
+severity: 11
+mitre: [T1558.003, T1550.003]
+match:
+  source: "sysmon"
+  message|contains: ["relay", "-domain", "-computername", "krbscm", "-sc", "spawn", "-d", "-cn", "-cp"]
+---
+id: SIGMA-C2B86E67B8
+name: "HackTool - LaZagne Execution"
+description: "Detects the execution of the LaZagne. A utility used to retrieve multiple types of passwords stored on a local computer. LaZagne has been leveraged multiple times by threat actors in order to dump credentials."
+severity: 8
+match:
+  source: "sysmon"
+  message|contains: ["\\lazagne.exe", ":\\perflogs\\", ":\\programdata\\", ":\\temp\\", ":\\tmp\\", ":\\users\\public\\", ":\\windows\\temp\\", "\\$recycle.bin", "\\appdata\\", "\\desktop\\", "\\downloads\\", "\\favorites\\"]
+---
+id: SIGMA-6BD7599398
+name: "HackTool - LocalPotato Execution"
+description: "Detects the execution of the LocalPotato POC based on basic PE metadata information and default CLI examples"
+severity: 11
+match:
+  source: "sysmon"
+  message|contains: ["\\localpotato.exe", ".exe -i c:\\", "-o windows\\"]
+---
+id: SIGMA-15619216E9
+name: "Potential Meterpreter/CobaltStrike Activity"
+description: "Detects the use of getsystem Meterpreter/Cobalt Strike command by detecting a specific service starting"
+severity: 11
+mitre: [T1134.001, T1134.002]
+match:
+  source: "sysmon"
+  message|contains: ["\\services.exe", "/c", "echo", "\\pipe\\", "cmd", "%comspec%", "rundll32", ".dll,a", "/p:", "mpcmdrun"]
+---
+id: SIGMA-A642964EBE
+name: "HackTool - Mimikatz Execution"
+description: "Detection well-known mimikatz command line arguments"
+severity: 11
+mitre: [T1003.001, T1003.002, T1003.004, T1003.005, T1003.006]
+match:
+  source: "sysmon"
+  message|contains: ["dumpcreds", "mimikatz", "::aadcookie", "::detours", "::memssp", "::mflt", "::ncroutemon", "::ngcsign", "::printnightmare", "::skeleton", "::preshutdown", "::mstsc"]
+---
+id: SIGMA-7638E5FE60
+name: "HackTool - NetExec Execution"
+description: "Detects execution of the hacktool NetExec. NetExec (formerly CrackMapExec) is a widely used post-exploitation tool designed for Active Directory penetration testing and network enumeration In enterprise environments, the"
+severity: 11
+mitre: [T1018, T1021]
+match:
+  source: "sysmon"
+  message|contains: ["\\nxc.exe", "ftp", "ldap", "mssql", "nfs", "rdp", "smb", "ssh", "vnc", "winrm", "wmi"]
+---
+id: SIGMA-FCA949CC79
+name: "HackTool - PCHunter Execution"
+description: "Detects suspicious use of PCHunter, a tool like Process Hacker to view and manipulate processes, kernel options and other low level stuff"
+severity: 11
+mitre: [T1082, T1057, T1012, T1083, T1007]
+match:
+  source: "sysmon"
+  message|contains: ["\\pchunter64.exe", "\\pchunter32.exe"]
+---
+id: SIGMA-56C217C32D
+name: "HackTool - Default PowerSploit/Empire Scheduled Task Creation"
+description: "Detects the creation of a schtask via PowerSploit or Empire Default Configuration."
+severity: 11
+mitre: [T1053.005, T1059.001]
+match:
+  source: "sysmon"
+  message|contains: ["\\powershell.exe", "\\pwsh.exe", "\\schtasks.exe", "/create", "powershell.exe -noni", "/tn updater /tr", "/sc onlogon", "/sc daily /st", "/sc onidle", "/sc hourly"]
+---
+id: SIGMA-FF23FFBC33
+name: "HackTool - PurpleSharp Execution"
+description: "Detects the execution of the PurpleSharp adversary simulation tool"
+severity: 14
+mitre: [T1587]
+match:
+  source: "sysmon"
+  message|contains: ["xyz123456.exe", "purplesharp"]
+---
+id: SIGMA-A29808FDEF
+name: "HackTool - Pypykatz Credentials Dumping Activity"
+description: "Detects the usage of \"pypykatz\" to obtain stored credentials. Adversaries may attempt to extract credential material from the Security Account Manager (SAM) database through Windows registry where the SAM database is sto"
+severity: 11
+mitre: [T1003.002]
+match:
+  source: "sysmon"
+  message|contains: ["\\pypykatz.exe", "\\python.exe", "live", "registry"]
+---
+id: SIGMA-0685B176C8
+name: "HackTool - Quarks PwDump Execution"
+description: "Detects usage of the Quarks PwDump tool via commandline arguments"
+severity: 11
+mitre: [T1003.002]
+match:
+  source: "sysmon"
+  message|contains: ["\\quarkspwdump.exe", "-dhl", "--dump-hash-local", "-dhdc", "--dump-hash-domain-cached", "--dump-bitlocker", "-dhd", "--dump-hash-domain", "--ntds-file"]
+---
+id: SIGMA-95022B85FF
+name: "HackTool - RedMimicry Winnti Playbook Execution"
+description: "Detects actions caused by the RedMimicry Winnti playbook a automated breach emulations utility"
+severity: 11
+mitre: [T1106, T1059.003, T1218.011]
+match:
+  source: "sysmon"
+  message|contains: ["\\rundll32.exe", "\\cmd.exe", "gthread-3.6.dll", "\\windows\\temp\\tmp.bat", "sigcmm-2.4.dll"]
+---
+id: SIGMA-5589AB4FA7
+name: "Potential SMB Relay Attack Tool Execution"
+description: "Detects different hacktools used for relay attacks on Windows for privilege escalation"
+severity: 14
+mitre: [T1557.001]
+match:
+  source: "sysmon"
+  message|contains: ["petitpotam", "rottenpotato", "hotpotato", "juicypotato", "\\just_dce_", "juicy potato", "\\temp\\rot.exe", "\\potato.exe", "\\spoolsample.exe", "\\responder.exe", "\\smbrelayx", "\\ntlmrelayx"]
+---
+id: SIGMA-C7D33B50F6
+name: "HackTool - SharpDPAPI Execution"
+description: "Detects the execution of the SharpDPAPI tool based on CommandLine flags and PE metadata. SharpDPAPI is a C# port of some DPAPI functionality from the Mimikatz project."
+severity: 11
+mitre: [T1134.001, T1134.003]
+match:
+  source: "sysmon"
+  message|contains: ["backupkey", "blob", "certificates", "credentials", "keepass", "masterkeys", "rdg", "vaults", "{", "}:", "/file:", "/machine"]
+---
+id: SIGMA-9F8FC1461D
+name: "HackTool - SharpLDAPmonitor Execution"
+description: "Detects execution of the SharpLDAPmonitor. Which can monitor the creation, deletion and changes to LDAP objects."
+severity: 8
+match:
+  source: "sysmon"
+  message|contains: ["/user:", "/pass:", "/dcip:"]
+---
+id: SIGMA-26488AD0F9
+name: "HackTool - SharPersist Execution"
+description: "Detects the execution of the hacktool SharPersist - used to deploy various different kinds of persistence mechanisms"
+severity: 11
+mitre: [T1053]
+match:
+  source: "sysmon"
+  message|contains: ["-t schtask -c", "-t startupfolder -c", "-t reg -c", "-m add", "-t service -c"]
+---
+id: SIGMA-D9367CBBC2
+name: "HackTool - SharpLdapWhoami Execution"
+description: "Detects SharpLdapWhoami, a whoami alternative that queries the LDAP service on a domain controller"
+severity: 11
+mitre: [T1033]
+match:
+  source: "sysmon"
+  message|contains: ["\\sharpldapwhoami.exe", "/method:ntlm", "/method:kerb", "/method:nego", "/m:nego", "/m:ntlm", "/m:kerb"]
+---
+id: SIGMA-055FB54CA8
+name: "HackTool - SharpMove Tool Execution"
+description: "Detects the execution of SharpMove, a .NET utility performing multiple tasks such as \"Task Creation\", \"SCM\" query, VBScript execution using WMI via its PE metadata and command line options."
+severity: 11
+mitre: [T1021.002]
+match:
+  source: "sysmon"
+  message|contains: ["computername=", "action=create", "action=dcom", "action=executevbs", "action=hijackdcom", "action=modschtask", "action=modsvc", "action=query", "action=scm", "action=startservice", "action=taskscheduler"]
+---
+id: SIGMA-B0CE780F10
+name: "HackTool - SharpWSUS/WSUSpendu Execution"
+description: "Detects the execution of SharpWSUS or WSUSpendu, utilities that allow for lateral movement through WSUS. Windows Server Update Services (WSUS) is a critical component of Windows systems and is frequently configured in a"
+severity: 11
+mitre: [T1210]
+match:
+  source: "sysmon"
+  message|contains: ["-inject", "-payloadargs", "-payloadfile", "approve", "create", "check", "delete", "/payload:", "/payload=", "/updateid:", "/updateid="]
+---
+id: SIGMA-42333B2CB4
+name: "HackTool - Sliver C2 Implant Activity Pattern"
+description: "Detects process activity patterns as seen being used by Sliver C2 framework implants"
+severity: 14
+mitre: [T1059]
+match:
+  source: "sysmon"
+  message|contains: ["-noexit -command [console]::outputencoding=[text.utf8encoding]::utf8"]
+---
+id: SIGMA-E92A4287E0
+name: "HackTool - SOAPHound Execution"
+description: "Detects the execution of SOAPHound, a .NET tool for collecting Active Directory data, using specific command-line arguments that may indicate an attempt to extract sensitive AD information."
+severity: 11
+mitre: [T1087]
+match:
+  source: "sysmon"
+  message|contains: ["--buildcache", "--bhdump", "--certdump", "--dnsdump", "-c", "--cachefilename", "-o", "--outputdirectory"]
+---
+id: SIGMA-8A7E90C5FE
+name: "HackTool - SysmonEOP Execution"
+description: "Detects the execution of the PoC that can be used to exploit Sysmon CVE-2022-41120"
+severity: 14
+mitre: [T1068]
+match:
+  source: "sysmon"
+  message|contains: ["\\sysmoneop.exe"]
+---
+id: SIGMA-D38D2FA498
+name: "HackTool - UACMe Akagi Execution"
+description: "Detects the execution of UACMe, a tool used for UAC bypasses, via default PE metadata"
+severity: 11
+mitre: [T1548.002]
+match:
+  source: "sysmon"
+  message|contains: ["\\akagi64.exe", "\\akagi.exe"]
+---
+id: SIGMA-7AA7009A28
+name: "HackTool - Windows Credential Editor (WCE) Execution"
+description: "Detects the use of Windows Credential Editor (WCE), a popular post-exploitation tool used to extract plaintext passwords, hash, PIN code and Kerberos tickets from memory. It is often used by threat actors for credential"
+severity: 14
+mitre: [T1003.001]
+match:
+  source: "sysmon"
+  message|contains: ["\\wce.exe", "\\wce64.exe"]
+---
+id: SIGMA-98B53E78EB
+name: "HackTool - winPEAS Execution"
+description: "WinPEAS is a script that search for possible paths to escalate privileges on Windows hosts. The checks are explained on book.hacktricks.xyz"
+severity: 11
+mitre: [T1082, T1087, T1046]
+match:
+  source: "sysmon"
+  message|contains: ["applicationsinfo", "browserinfo", "eventsinfo", "fileanalysis", "filesinfo", "processinfo", "servicesinfo", "windowscreds", "https://github.com/carlospolop/peass-ng/releases/latest/download/"]
+---
+id: SIGMA-D557DC0662
+name: "HackTool - WinPwn Execution"
+description: "Detects commandline keywords indicative of potential usge of the tool WinPwn. A tool for Windows and Active Directory reconnaissance and exploitation."
+severity: 11
+mitre: [T1046, T1082, T1106, T1518, T1548.002, T1552.001]
+match:
+  source: "sysmon"
+  message|contains: ["offline_winpwn", "winpwn", "winpwn.exe", "winpwn.ps1"]
+---
+id: SIGMA-022EABA8F0
+name: "HackTool - Wmiexec Default Powershell Command"
+description: "Detects the execution of PowerShell with a specific flag sequence that is used by the Wmiexec script"
+severity: 11
+match:
+  source: "sysmon"
+  message|contains: ["-nop -nol -sta -noni -w hidden -exec bypass -enc"]
+---
+id: SIGMA-589AC73F8E
+name: "HackTool - WSASS Execution"
+description: "Detects execution of WSASS, a tool used to dump LSASS memory on Windows systems by leveraging WER's (Windows Error Reporting) WerFaultSecure.EXE to bypass PPL (Protected Process Light) protections."
+severity: 11
+mitre: [T1003.001]
+match:
+  source: "sysmon"
+  message|contains: ["\\wsass.exe", "(?i)\\.exe[\\\"\\']?\\s+[^\\\"]{0,64}werfaultsecure\\.exe[\\\"\\']?\\s+\\d{2,10}"]
+---
+id: SIGMA-90DCF7301B
+name: "Suspicious ZipExec Execution"
+description: "ZipExec is a Proof-of-Concept (POC) tool to wrap binary-based tools into a password-protected zip file."
+severity: 8
+mitre: [T1218, T1202]
+match:
+  source: "sysmon"
+  message|contains: ["/generic:microsoft_windows_shell_zipfolder:filename=", ".zip", "/pass:", "/user:", "/delete", "microsoft_windows_shell_zipfolder:filename="]
+---
+id: SIGMA-7BE5FB68F9
+name: "Suspicious Execution of Hostname"
+description: "Use of hostname to get information"
+severity: 5
+mitre: [T1082]
+match:
+  source: "sysmon"
+  message|contains: ["\\hostname.exe"]
+---
+id: SIGMA-6225C53AA9
+name: "Hypervisor-protected Code Integrity (HVCI) Related Registry Tampering Via CommandLine"
+description: "Detects the tampering of Hypervisor-protected Code Integrity (HVCI) related registry values via command line tool reg.exe. HVCI uses virtualization-based security to protect code integrity by ensuring that only trusted c"
+severity: 11
+mitre: [T1685]
+match:
+  source: "sysmon"
+  message|contains: ["add", "new-itemproperty", "set-itemproperty", "si", "\\deviceguard", "enablevirtualizationbasedsecurity", "hypervisorenforcedcodeintegrity"]
+---
+id: SIGMA-023394C429
+name: "Suspicious HWP Sub Processes"
+description: "Detects suspicious Hangul Word Processor (Hanword) sub processes that could indicate an exploitation"
+severity: 11
+mitre: [T1566.001, T1203, T1059.003]
+match:
+  source: "sysmon"
+  message|contains: ["\\hwp.exe", "\\gbb.exe"]
+---
+id: SIGMA-4E76260534
+name: "Potential Fake Instance Of Hxtsr.EXE Executed"
+description: "HxTsr.exe is a Microsoft compressed executable file called Microsoft Outlook Communications. HxTsr.exe is part of Outlook apps, because it resides in a hidden \"WindowsApps\" subfolder of \"C:\\Program Files\". Any instances"
+severity: 8
+mitre: [T1036]
+match:
+  source: "sysmon"
+  message|contains: ["\\hxtsr.exe", ":\\program files\\windowsapps\\microsoft.windowscommunicationsapps_"]
+---
+id: SIGMA-4AE81040FC
+name: "Use Icacls to Hide File to Everyone"
+description: "Detect use of icacls to deny access for everyone in Users folder sometimes used to hide malicious files"
+severity: 8
+mitre: [T1564.001]
+match:
+  source: "sysmon"
+  message|contains: ["/deny", "\\*s-1-1-0:"]
+---
+id: SIGMA-9801ABB8E2
+name: "File Download And Execution Via IEExec.EXE"
+description: "Detects execution of the IEExec utility to download and execute files"
+severity: 11
+mitre: [T1105]
+match:
+  source: "sysmon"
+  message|contains: ["http://", "https://"]
+---
+id: SIGMA-B2B048B078
+name: "Self Extracting Package Creation Via Iexpress.EXE From Potentially Suspicious Location"
+description: "Detects the use of iexpress.exe to create binaries via Self Extraction Directive (SED) files located in potentially suspicious locations. This behavior has been observed in-the-wild by different threat actors."
+severity: 11
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: ["/n", ":\\programdata\\", ":\\temp\\", ":\\windows\\system32\\tasks\\", ":\\windows\\tasks\\", ":\\windows\\temp\\", "\\appdata\\local\\temp\\"]
+---
+id: SIGMA-E4ED6030FF
+name: "Disable Windows IIS HTTP Logging"
+description: "Disables HTTP logging on a Windows IIS web server as seen by Threat Group 3390 (Bronze Union)"
+severity: 11
+mitre: [T1685.001]
+match:
+  source: "sysmon"
+  message|contains: ["set", "config", "section:httplogging", "dontlog:true"]
+---
+id: SIGMA-2D3CDEECC0
+name: "Microsoft IIS Service Account Password Dumped"
+description: "Detects the Internet Information Services (IIS) command-line tool, AppCmd, being used to list passwords"
+severity: 11
+mitre: [T1003]
+match:
+  source: "sysmon"
+  message|contains: ["list", "/config", "/xml", "-config", "-xml", "/@t", "/text", "/show", "-@t", "-text", "-show", ":\\*"]
+---
+id: SIGMA-9465DDF4F9
+name: "IIS Native-Code Module Command Line Installation"
+description: "Detects suspicious IIS native-code module installations via command line"
+severity: 8
+mitre: [T1505.003]
+match:
+  source: "sysmon"
+  message|contains: ["install", "module", "-name:", "c:\\windows\\system32\\inetsrv\\iissetup.exe"]
+---
+id: SIGMA-7C8AF9B2DC
+name: "Suspicious IIS URL GlobalRules Rewrite Via AppCmd"
+description: "Detects usage of \"appcmd\" to create new global URL rewrite rules. This behaviour has been observed being used by threat actors to add new rules so they can access their webshells."
+severity: 8
+match:
+  source: "sysmon"
+  message|contains: ["set", "config", "section:system.webserver/rewrite/globalrules", "commit:"]
+---
+id: SIGMA-97DBF6E2E4
+name: "Microsoft IIS Connection Strings Decryption"
+description: "Detects use of aspnet_regiis to decrypt Microsoft IIS connection strings. An attacker with Microsoft IIS web server access via a webshell or alike can decrypt and dump any hardcoded connection strings, such as the MSSQL"
+severity: 11
+mitre: [T1003]
+match:
+  source: "sysmon"
+  message|contains: ["connectionstrings", "-pdf"]
+---
+id: SIGMA-0649BE4AAE
+name: "IIS WebServer Log Deletion via CommandLine Utilities"
+description: "Detects attempts to delete Internet Information Services (IIS) log files via command line utilities, which is a common defense evasion technique used by attackers to cover their tracks. Threat actors often abuse vulnerab"
+severity: 8
+mitre: [T1070]
+match:
+  source: "sysmon"
+  message|contains: ["del", "erase", "rm", "remove-item", "rmdir", "\\inetpub\\logs\\"]
+---
+id: SIGMA-043C4B8B3A
+name: "Suspicious IIS Module Registration"
+description: "Detects a suspicious IIS module registration as described in Microsoft threat report on IIS backdoors"
+severity: 11
+mitre: [T1505.004]
+match:
+  source: "sysmon"
+  message|contains: ["\\w3wp.exe", "appcmd.exe add module", "system.enterpriseservices.internal.publish", "\\powershell.exe", "gacutil", "/i"]
+---
+id: SIGMA-850D55F96E
+name: "C# IL Code Compilation Via Ilasm.EXE"
+description: "Detects the use of \"Ilasm.EXE\" in order to compile C# intermediate (IL) code to EXE or DLL."
+severity: 8
+mitre: [T1127]
+match:
+  source: "sysmon"
+  message|contains: ["/dll", "/exe"]
+---
+id: SIGMA-F11F2808AD
+name: "ImagingDevices Unusual Parent/Child Processes"
+description: "Detects unusual parent or children of the ImagingDevices.exe (Windows Contacts) process as seen being used with Bumblebee activity"
+severity: 11
+match:
+  source: "sysmon"
+  message|contains: ["\\wmiprvse.exe", "\\svchost.exe", "\\dllhost.exe", "\\imagingdevices.exe"]
+---
+id: SIGMA-863218BDC7
+name: "Arbitrary File Download Via IMEWDBLD.EXE"
+description: "Detects usage of \"IMEWDBLD.exe\" to download arbitrary files"
+severity: 11
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: ["http://", "https://"]
+---
+id: SIGMA-CE7CF4726F
+name: "InfDefaultInstall.exe .inf Execution"
+description: "Executes SCT script using scrobj.dll from a command in entered into a specially prepared INF file."
+severity: 8
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: ["infdefaultinstall.exe", ".inf"]
+---
+id: SIGMA-75EDD21619
+name: "File Download Via InstallUtil.EXE"
+description: "Detects use of .NET InstallUtil.exe in order to download arbitrary files. The files will be written to \"%LOCALAPPDATA%\\Microsoft\\Windows\\INetCache\\IE\\\""
+severity: 8
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: ["ftp://", "http://", "https://"]
+---
+id: SIGMA-D042284CA2
+name: "Suspicious Execution of InstallUtil Without Log"
+description: "Uses the .NET InstallUtil.exe application in order to execute image without log"
+severity: 8
+match:
+  source: "sysmon"
+  message|contains: ["\\installutil.exe", "microsoft.net\\framework", "/logfile=", "/logtoconsole=false"]
+---
+id: SIGMA-90FB5E62CA
+name: "Suspicious Shells Spawn by Java Utility Keytool"
+description: "Detects suspicious shell spawn from Java utility keytool process (e.g. adselfservice plus exploitation)"
+severity: 11
+match:
+  source: "sysmon"
+  message|contains: ["\\keytool.exe", "\\cmd.exe", "\\sh.exe", "\\bash.exe", "\\powershell.exe", "\\pwsh.exe", "\\schtasks.exe", "\\certutil.exe", "\\whoami.exe", "\\bitsadmin.exe", "\\wscript.exe", "\\cscript.exe"]
+---
+id: SIGMA-CEA2B7EA79
+name: "Suspicious Child Process Of Manage Engine ServiceDesk"
+description: "Detects suspicious child processes of the \"Manage Engine ServiceDesk Plus\" Java web service"
+severity: 11
+mitre: [T1102]
+match:
+  source: "sysmon"
+  message|contains: ["\\manageengine\\servicedesk\\", "\\java.exe", "\\appvlp.exe", "\\bash.exe", "\\bitsadmin.exe", "\\calc.exe", "\\certutil.exe", "\\cscript.exe", "\\curl.exe", "\\forfiles.exe", "\\mftrace.exe", "\\mshta.exe"]
+---
+id: SIGMA-8F88E3F62A
+name: "Java Running with Remote Debugging"
+description: "Detects a JAVA process running with remote debugging allowing more than just localhost to connect"
+severity: 8
+mitre: [T1203]
+match:
+  source: "sysmon"
+  message|contains: ["transport=dt_socket,address=", "jre1.", "jdk1.", "address=127.0.0.1", "address=localhost"]
+---
+id: SIGMA-0D34ED8B1C
+name: "Suspicious Processes Spawned by Java.EXE"
+description: "Detects suspicious processes spawned from a Java host process which could indicate a sign of exploitation (e.g. log4j)"
+severity: 11
+match:
+  source: "sysmon"
+  message|contains: ["\\java.exe", "\\appvlp.exe", "\\bitsadmin.exe", "\\certutil.exe", "\\cscript.exe", "\\curl.exe", "\\forfiles.exe", "\\hh.exe", "\\mftrace.exe", "\\mshta.exe", "\\net.exe", "\\net1.exe"]
+---
+id: SIGMA-DFF1E1CCD3
+name: "Shell Process Spawned by Java.EXE"
+description: "Detects shell spawned from Java host process, which could be a sign of exploitation (e.g. log4j exploitation)"
+severity: 8
+match:
+  source: "sysmon"
+  message|contains: ["\\java.exe", "\\bash.exe", "\\cmd.exe", "\\powershell.exe", "\\pwsh.exe", "build"]
+---
+id: SIGMA-60BFEAC30D
+name: "Suspicious SysAidServer Child"
+description: "Detects suspicious child processes of SysAidServer (as seen in MERCURY threat actor intrusions)"
+severity: 8
+mitre: [T1210]
+match:
+  source: "sysmon"
+  message|contains: ["\\java.exe", "\\javaw.exe", "sysaidserver"]
+---
+id: SIGMA-D047726BC7
+name: "Kavremover Dropped Binary LOLBIN Usage"
+description: "Detects the execution of a signed binary dropped by Kaspersky Lab Products Remover (kavremover) which can be abused as a LOLBIN to execute arbitrary commands and binaries."
+severity: 11
+mitre: [T1127]
+match:
+  source: "sysmon"
+  message|contains: ["run run-cmd", "\\cleanapi.exe", "\\kavremover.exe"]
+---
+id: SIGMA-0ED99DDA6A
+name: "Attempts of Kerberos Coercion Via DNS SPN Spoofing"
+description: "Detects the presence of \"UWhRC....AAYBAAAA\" pattern in command line. The pattern \"1UWhRCAAAAA..BAAAA\" is a base64-encoded signature that corresponds to a marshaled CREDENTIAL_TARGET_INFORMATION structure. Attackers can u"
+severity: 11
+mitre: [T1557.001, T1187]
+match:
+  source: "sysmon"
+  message|contains: ["uwhrca", "baaaa"]
+---
+id: SIGMA-CA5583E98F
+name: "Potentially Suspicious Child Process of KeyScrambler.exe"
+description: "Detects potentially suspicious child processes of KeyScrambler.exe"
+severity: 8
+mitre: [T1203, T1574.001]
+match:
+  source: "sysmon"
+  message|contains: ["\\keyscrambler.exe"]
+---
+id: SIGMA-DE16D92CC4
+name: "Computer Password Change Via Ksetup.EXE"
+description: "Detects password change for the computer's domain account or host principal via \"ksetup.exe\""
+severity: 8
+match:
+  source: "sysmon"
+  message|contains: ["/setcomputerpassword"]
+---
+id: SIGMA-C9783E2047
+name: "Logged-On User Password Change Via Ksetup.EXE"
+description: "Detects password change for the logged-on user's via \"ksetup.exe\""
+severity: 8
+match:
+  source: "sysmon"
+  message|contains: ["/changepassword"]
+---
+id: SIGMA-4F7A6757FF
+name: "Active Directory Structure Export Via Ldifde.EXE"
+description: "Detects the execution of \"ldifde.exe\" in order to export organizational Active Directory structure."
+severity: 8
+match:
+  source: "sysmon"
+  message|contains: ["-f", "-i"]
+---
+id: SIGMA-6F535E01CA
+name: "Import LDAP Data Interchange Format File Via Ldifde.EXE"
+description: "Detects the execution of \"Ldifde.exe\" with the import flag \"-i\". The can be abused to include HTTP-based arguments which will allow the arbitrary download of files from a remote server."
+severity: 8
+mitre: [T1218, T1105]
+match:
+  source: "sysmon"
+  message|contains: ["-i", "-f"]
+---
+id: SIGMA-6E968EB15F
+name: "Uncommon Link.EXE Parent Process"
+description: "Detects an uncommon parent process of \"LINK.EXE\". Link.EXE in Microsoft incremental linker. Its a utility usually bundled with Visual Studio installation. Multiple utilities often found in the same folder (editbin.exe, d"
+severity: 8
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: ["\\link.exe", "link /", "c:\\program files\\microsoft visual studio\\", "c:\\program files (x86)\\microsoft visual studio\\", "\\vc\\bin\\", "\\vc\\tools\\"]
+---
+id: SIGMA-CC9D371263
+name: "Rebuild Performance Counter Values Via Lodctr.EXE"
+description: "Detects the execution of \"lodctr.exe\" to rebuild the performance counter registry values. This can be abused by attackers by providing a malicious config file to overwrite performance counter configuration to confuse and"
+severity: 8
+match:
+  source: "sysmon"
+  message|contains: ["\\lodctr.exe", "-r"]
+---
+id: SIGMA-CD1F961E0B
+name: "Suspicious Windows Trace ETW Session Tamper Via Logman.EXE"
+description: "Detects the execution of \"logman\" utility in order to disable or delete Windows trace sessions"
+severity: 11
+mitre: [T1685, T1685.005]
+match:
+  source: "sysmon"
+  message|contains: ["stop", "delete", "circular kernel context logger", "eventlog-", "sysmon trace", "sysmondnsetwsession"]
+---
+id: SIGMA-E290B10B10
+name: "LOLBAS Data Exfiltration by DataSvcUtil.exe"
+description: "Detects when a user performs data exfiltration by using DataSvcUtil.exe"
+severity: 8
+mitre: [T1567]
+match:
+  source: "sysmon"
+  message|contains: ["/in:", "/out:", "/uri:"]
+---
+id: SIGMA-CC268AC142
+name: "Devtoolslauncher.exe Executes Specified Binary"
+description: "The Devtoolslauncher.exe executes other binary"
+severity: 11
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: ["\\devtoolslauncher.exe", "launchfordeploy"]
+---
+id: SIGMA-6B369CED4B
+name: "Suspicious Diantz Alternate Data Stream Execution"
+description: "Compress target file into a cab file stored in the Alternate Data Stream (ADS) of the target file."
+severity: 8
+mitre: [T1564.004]
+match:
+  source: "sysmon"
+  message|contains: ["diantz.exe", ".cab", ":[^\\\\]"]
+---
+id: SIGMA-185D7418F2
+name: "Suspicious Diantz Download and Compress Into a CAB File"
+description: "Download and compress a remote file and store it in a cab file on local machine."
+severity: 8
+mitre: [T1105]
+match:
+  source: "sysmon"
+  message|contains: ["diantz.exe", "\\\\\\\\", ".cab"]
+---
+id: SIGMA-AA8E035D7B
+name: "Suspicious Extrac32 Execution"
+description: "Download or Copy file with Extrac32"
+severity: 8
+mitre: [T1105]
+match:
+  source: "sysmon"
+  message|contains: [".cab", "/c", "/y", "\\\\\\\\"]
+---
+id: SIGMA-4B13DB670C
+name: "Suspicious Extrac32 Alternate Data Stream Execution"
+description: "Extract data from cab file and hide it in an alternate data stream"
+severity: 8
+mitre: [T1564.004]
+match:
+  source: "sysmon"
+  message|contains: ["extrac32.exe", ".cab", ":[^\\\\]"]
+---
+id: SIGMA-575DCE0C81
+name: "Potential Reconnaissance Activity Via GatherNetworkInfo.VBS"
+description: "Detects execution of the built-in script located in \"C:\\Windows\\System32\\gatherNetworkInfo.vbs\". Which can be used to gather information about the target machine"
+severity: 8
+mitre: [T1615, T1059.005]
+match:
+  source: "sysmon"
+  message|contains: ["gathernetworkinfo.vbs"]
+---
+id: SIGMA-1E59C23066
+name: "Gpscript Execution"
+description: "Detects the execution of the LOLBIN gpscript, which executes logon or startup scripts configured in Group Policy"
+severity: 8
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: ["/logon", "/startup", "c:\\windows\\system32\\svchost.exe -k netsvcs -p -s gpsvc"]
+---
+id: SIGMA-45D3A03DF4
+name: "Launch-VsDevShell.PS1 Proxy Execution"
+description: "Detects the use of the 'Launch-VsDevShell.ps1' Microsoft signed script to execute commands."
+severity: 8
+mitre: [T1216.001]
+match:
+  source: "sysmon"
+  message|contains: ["launch-vsdevshell.ps1", "vswherepath", "vsinstallationpath"]
+---
+id: SIGMA-C363385CF7
+name: "Potential Manage-bde.wsf Abuse To Proxy Execution"
+description: "Detects potential abuse of the \"manage-bde.wsf\" script as a LOLBIN to proxy execution"
+severity: 11
+mitre: [T1216]
+match:
+  source: "sysmon"
+  message|contains: ["manage-bde.wsf", "\\cscript.exe", "\\wscript.exe", "\\cmd.exe"]
+---
+id: SIGMA-4F73421B5A
+name: "Mavinject Inject DLL Into Running Process"
+description: "Detects process injection using the signed Windows tool \"Mavinject\" via the \"INJECTRUNNING\" flag"
+severity: 11
+mitre: [T1055.001, T1218.013]
+match:
+  source: "sysmon"
+  message|contains: ["/injectrunning", "c:\\windows\\system32\\appvclient.exe"]
+---
+id: SIGMA-729CE0EA5D
+name: "MpiExec Lolbin"
+description: "Detects a certain command line flag combination used by mpiexec.exe LOLBIN from HPC pack that can be used to execute any other binary"
+severity: 11
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: ["/n 1", "-n 1"]
+---
+id: SIGMA-646BC99F66
+name: "Execute Files with Msdeploy.exe"
+description: "Detects file execution using the msdeploy.exe lolbin"
+severity: 8
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: ["verb:sync", "-source:runcommand", "-dest:runcommand", "\\msdeploy.exe"]
+---
+id: SIGMA-814C95CC81
+name: "Use of OpenConsole"
+description: "Detects usage of OpenConsole binary as a LOLBIN to launch other binaries to bypass application Whitelisting"
+severity: 8
+mitre: [T1059]
+match:
+  source: "sysmon"
+  message|contains: ["c:\\program files\\windowsapps\\microsoft.windowsterminal"]
+---
+id: SIGMA-CEC8E91830
+name: "OpenWith.exe Executes Specified Binary"
+description: "The OpenWith.exe executes other binary"
+severity: 11
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: ["\\openwith.exe", "/c"]
+---
+id: SIGMA-0955E4E1C2
+name: "Use of Pcalua For Execution"
+description: "Detects execition of commands and binaries from the context of The program compatibility assistant (Pcalua.exe). This can be used as a LOLBIN in order to bypass application whitelisting."
+severity: 8
+mitre: [T1059]
+match:
+  source: "sysmon"
+  message|contains: ["\\pcalua.exe", "-a"]
+---
+id: SIGMA-B97CD4B130
+name: "Indirect Command Execution By Program Compatibility Wizard"
+description: "Detect indirect command execution via Program Compatibility Assistant pcwrun.exe"
+severity: 5
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: ["\\pcwrun.exe"]
+---
+id: SIGMA-6004ABD0AF
+name: "Execute Pcwrun.EXE To Leverage Follina"
+description: "Detects indirect command execution via Program Compatibility Assistant \"pcwrun.exe\" leveraging the follina (CVE-2022-30190) vulnerability"
+severity: 11
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: ["\\pcwrun.exe", "../"]
+---
+id: SIGMA-9386D78A72
+name: "Code Execution via Pcwutl.dll"
+description: "Detects launch of executable by calling the LaunchApplication function from pcwutl.dll library."
+severity: 8
+mitre: [T1218.011]
+match:
+  source: "sysmon"
+  message|contains: ["pcwutl", "launchapplication"]
+---
+id: SIGMA-18988E1B90
+name: "Execute Code with Pester.bat as Parent"
+description: "Detects code execution via Pester.bat (Pester - Powershell Modulte for testing)"
+severity: 8
+mitre: [T1059.001, T1216]
+match:
+  source: "sysmon"
+  message|contains: ["\\powershell.exe", "\\pwsh.exe", "\\windowspowershell\\modules\\pester\\", "{ invoke-pester -enableexit ;", "{ get-help \""]
+---
+id: SIGMA-59E938FF0D
+name: "Execute Code with Pester.bat"
+description: "Detects code execution via Pester.bat (Pester - Powershell Modulte for testing)"
+severity: 8
+mitre: [T1059.001, T1216]
+match:
+  source: "sysmon"
+  message|contains: ["\\powershell.exe", "\\pwsh.exe", "pester", "get-help", "\\cmd.exe", ";", "help", "\\?"]
+---
+id: SIGMA-CAFEEBA301
+name: "PrintBrm ZIP Creation of Extraction"
+description: "Detects the execution of the LOLBIN PrintBrm.exe, which can be used to create or extract ZIP files. PrintBrm.exe should not be run on a normal workstation."
+severity: 11
+mitre: [T1105, T1564.004]
+match:
+  source: "sysmon"
+  message|contains: ["\\printbrm.exe", "-f", ".zip"]
+---
+id: SIGMA-1FB76AB8FA
+name: "Pubprn.vbs Proxy Execution"
+description: "Detects the use of the 'Pubprn.vbs' Microsoft signed script to execute commands."
+severity: 8
+mitre: [T1216.001]
+match:
+  source: "sysmon"
+  message|contains: ["\\pubprn.vbs", "script:"]
+---
+id: SIGMA-CD3D1298EB
+name: "DLL Execution via Rasautou.exe"
+description: "Detects using Rasautou.exe for loading arbitrary .DLL specified in -d option and executes the export specified in -p."
+severity: 8
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: ["-d", "-p"]
+---
+id: SIGMA-1C8774A044
+name: "REGISTER_APP.VBS Proxy Execution"
+description: "Detects the use of a Microsoft signed script 'REGISTER_APP.VBS' to register a VSS/VDS Provider as a COM+ application."
+severity: 8
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: ["\\register_app.vbs", "-register"]
+---
+id: SIGMA-9292293B84
+name: "Replace.exe Usage"
+description: "Detects the use of Replace.exe which can be used to replace file with another file"
+severity: 8
+mitre: [T1105]
+match:
+  source: "sysmon"
+  message|contains: ["\\replace.exe", "-a"]
+---
+id: SIGMA-CD71385DFD
+name: "Lolbin Runexehelper Use As Proxy"
+description: "Detect usage of the \"runexehelper.exe\" binary as a proxy to launch other programs"
+severity: 8
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: ["\\runexehelper.exe"]
+---
+id: SIGMA-ECA49C878A
+name: "Suspicious Runscripthelper.exe"
+description: "Detects execution of powershell scripts via Runscripthelper.exe"
+severity: 8
+mitre: [T1059, T1202]
+match:
+  source: "sysmon"
+  message|contains: ["\\runscripthelper.exe", "surfacecheck"]
+---
+id: SIGMA-64760EEF87
+name: "Use of Scriptrunner.exe"
+description: "The \"ScriptRunner.exe\" binary can be abused to proxy execution through it and bypass possible whitelisting"
+severity: 8
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: ["-appvscript"]
+---
+id: SIGMA-B2DDD389F6
+name: "Using SettingSyncHost.exe as LOLBin"
+description: "Detects using SettingSyncHost.exe to run hijacked binary"
+severity: 11
+mitre: [T1574.008]
+match:
+  source: "sysmon"
+  message|contains: ["c:\\windows\\system32\\", "c:\\windows\\syswow64\\", "cmd.exe /c", "roamdiag.cmd", "-outputpath"]
+---
+id: SIGMA-A85FFC3AE8
+name: "Use Of The SFTP.EXE Binary As A LOLBIN"
+description: "Detects the usage of the \"sftp.exe\" binary as a LOLBIN by abusing the \"-D\" flag"
+severity: 8
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: ["\\sftp.exe", "-d ..", "-d c:\\"]
+---
+id: SIGMA-A2EA3AE7D3
+name: "Suspicious Driver Install by pnputil.exe"
+description: "Detects when a possible suspicious driver is being installed via pnputil.exe lolbin"
+severity: 8
+mitre: [T1547]
+match:
+  source: "sysmon"
+  message|contains: ["-i", "/install", "-a", "/add-driver", ".inf", "\\pnputil.exe"]
+---
+id: SIGMA-F14E169E99
+name: "Suspicious GrpConv Execution"
+description: "Detects the suspicious execution of a utility to convert Windows 3.x .grp files or for persistence purposes by malicious software or actors"
+severity: 11
+mitre: [T1547]
+match:
+  source: "sysmon"
+  message|contains: ["grpconv.exe -o", "grpconv -o"]
+---
+id: SIGMA-23CEAF5CB6
+name: "Dumping Process via Sqldumper.exe"
+description: "Detects process dump via legitimate sqldumper.exe binary"
+severity: 8
+mitre: [T1003.001]
+match:
+  source: "sysmon"
+  message|contains: ["\\sqldumper.exe", "0x0110", "0x01100:40"]
+---
+id: SIGMA-FBD7C32DDB
+name: "SyncAppvPublishingServer Execute Arbitrary PowerShell Code"
+description: "Executes arbitrary PowerShell code using SyncAppvPublishingServer.exe."
+severity: 8
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: ["\"n;"]
+---
+id: SIGMA-36475A7D0F
+name: "SyncAppvPublishingServer VBS Execute Arbitrary PowerShell Code"
+description: "Executes arbitrary PowerShell code using SyncAppvPublishingServer.vbs"
+severity: 8
+mitre: [T1218, T1216]
+match:
+  source: "sysmon"
+  message|contains: ["\\syncappvpublishingserver.vbs", ";"]
+---
+id: SIGMA-148431CE4B
+name: "Potential DLL Injection Or Execution Using Tracker.exe"
+description: "Detects potential DLL injection and execution using \"Tracker.exe\""
+severity: 8
+mitre: [T1055.001]
+match:
+  source: "sysmon"
+  message|contains: ["/d", "/c", "/errorreport:prompt", "\\msbuild\\current\\bin\\msbuild.exe", "\\msbuild\\current\\bin\\amd64\\msbuild.exe"]
+---
+id: SIGMA-0B4AE0272A
+name: "Time Travel Debugging Utility Usage"
+description: "Detects usage of Time Travel Debugging Utility. Adversaries can execute malicious processes and dump processes, such as lsass.exe, via tttracer.exe."
+severity: 11
+mitre: [T1218, T1003.001]
+match:
+  source: "sysmon"
+  message|contains: ["\\tttracer.exe"]
+---
+id: SIGMA-727454C0D8
+name: "Lolbin Unregmp2.exe Use As Proxy"
+description: "Detect usage of the \"unregmp2.exe\" binary as a proxy to launch a custom version of \"wmpnscfg.exe\""
+severity: 8
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: ["/hidewmp"]
+---
+id: SIGMA-0403D67D62
+name: "UtilityFunctions.ps1 Proxy Dll"
+description: "Detects the use of a Microsoft signed script executing a managed DLL with PowerShell."
+severity: 8
+mitre: [T1216]
+match:
+  source: "sysmon"
+  message|contains: ["utilityfunctions.ps1", "regsnapin"]
+---
+id: SIGMA-7B10F1717F
+name: "Visual Basic Command Line Compiler Usage"
+description: "Detects successful code compilation via Visual Basic Command Line Compiler that utilizes Windows Resource to Object Converter."
+severity: 11
+mitre: [T1027.004]
+match:
+  source: "sysmon"
+  message|contains: ["\\vbc.exe", "\\cvtres.exe"]
+---
+id: SIGMA-18749301F1
+name: "Use of VSIISExeLauncher.exe"
+description: "The \"VSIISExeLauncher.exe\" binary part of the Visual Studio/VS Code can be used to execute arbitrary binaries"
+severity: 8
+mitre: [T1127]
+match:
+  source: "sysmon"
+  message|contains: ["-p", "-a"]
+---
+id: SIGMA-28C8F68B09
+name: "Potential Register_App.Vbs LOLScript Abuse"
+description: "Detects potential abuse of the \"register_app.vbs\" script that is part of the Windows SDK. The script offers the capability to register new VSS/VDS Provider as a COM+ application. Attackers can use this to install malicio"
+severity: 8
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: [".vbs -register"]
+---
+id: SIGMA-8C0ECA510F
+name: "LSA PPL Protection Setting Modification via CommandLine"
+description: "Detects modification of LSA PPL protection settings via CommandLine. It may indicate an attempt to disable protection and enable credential dumping tools to access LSASS process memory."
+severity: 8
+mitre: [T1689]
+match:
+  source: "sysmon"
+  message|contains: ["controlset", "\\control\\lsa", "set-itemproperty", "new-itemproperty", "add", "ispplautoenabled", "runasppl", "runaspplboot"]
+---
+id: SIGMA-C8DA0DFD4E
+name: "Potential Credential Dumping Via LSASS Process Clone"
+description: "Detects a suspicious LSASS process process clone that could be a sign of credential dumping activity"
+severity: 14
+mitre: [T1003, T1003.001]
+match:
+  source: "sysmon"
+  message|contains: ["\\windows\\system32\\lsass.exe"]
+---
+id: SIGMA-3D48C9D31A
+name: "Potential Mftrace.EXE Abuse"
+description: "Detects child processes of the \"Trace log generation tool for Media Foundation Tools\" (Mftrace.exe) which can abused to execute arbitrary binaries."
+severity: 8
+mitre: [T1127]
+match:
+  source: "sysmon"
+  message|contains: ["\\mftrace.exe"]
+---
+id: SIGMA-DCFF7E85D0
+name: "Windows Default Domain GPO Modification via GPME"
+description: "Detects the use of the Group Policy Management Editor (GPME) to modify Default Domain or Default Domain Controllers Group Policy Objects (GPOs). Adversaries may leverage GPME to make stealthy changes in these default GPO"
+severity: 8
+mitre: [T1484.001]
+match:
+  source: "sysmon"
+  message|contains: ["gpme.msc", "gpobject:", "31b2f340-016d-11d2-945f-00c04fb984f9", "6ac1786c-016f-11d2-945f-00c04fb984f9"]
+---
+id: SIGMA-F1F3BF22DE
+name: "MMC20 Lateral Movement"
+description: "Detects MMC20.Application Lateral Movement; specifically looks for the spawning of the parent MMC.exe with a command line of \"-Embedding\" as a child of svchost.exe"
+severity: 11
+mitre: [T1021.003]
+match:
+  source: "sysmon"
+  message|contains: ["\\svchost.exe", "\\mmc.exe", "-embedding"]
+---
+id: SIGMA-9CFE4B271E
+name: "MMC Executing Files with Reversed Extensions Using RTLO Abuse"
+description: "Detects malicious behavior where the MMC utility (`mmc.exe`) executes files with reversed extensions caused by Right-to-Left Override (RLO) abuse, disguising them as document formats."
+severity: 11
+mitre: [T1204.002, T1218.014, T1036.002]
+match:
+  source: "sysmon"
+  message|contains: ["cod.msc", "fdp.msc", "ftr.msc", "lmth.msc", "slx.msc", "tdo.msc", "xcod.msc", "xslx.msc", "xtpp.msc"]
+---
+id: SIGMA-05A2AB7ECE
+name: "MMC Spawning Windows Shell"
+description: "Detects a Windows command line executable started from MMC"
+severity: 11
+mitre: [T1021.003]
+match:
+  source: "sysmon"
+  message|contains: ["\\mmc.exe"]
+---
+id: SIGMA-12FBFF8816
+name: "CodePage Modification Via MODE.COM To Russian Language"
+description: "Detects a CodePage modification using the \"mode.com\" utility to Russian language. This behavior has been used by threat actors behind Dharma ransomware."
+severity: 8
+mitre: [T1036]
+match:
+  source: "sysmon"
+  message|contains: ["con", "cp", "select=", "=1251", "=866"]
+---
+id: SIGMA-1DD0536310
+name: "Potentially Suspicious Mofcomp Execution"
+description: "Detects execution of the \"mofcomp\" utility as a child of a suspicious shell or script running utility or by having a suspicious path in the commandline. The \"mofcomp\" utility parses a file containing MOF statements and a"
+severity: 11
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: ["c:\\windows\\system32\\wbem\\wmiprvse.exe", "c:\\windows\\temp\\", ".mof", "\\installutil.exe /uninstall c:\\windows\\ccm\\microsoft.configurationmanager.svprovider.dll", "\\installutil.exe", "c:\\windows\\temp", ".tmp", "none"]
+---
+id: SIGMA-7002AA10B8
+name: "Potential Mpclient.DLL Sideloading Via Defender Binaries"
+description: "Detects potential sideloading of \"mpclient.dll\" by Windows Defender processes (\"MpCmdRun\" and \"NisSrv\") from their non-default directory."
+severity: 11
+mitre: [T1574.001]
+match:
+  source: "sysmon"
+  message|contains: ["\\mpcmdrun.exe", "\\nissrv.exe", "c:\\program files (x86)\\windows defender\\", "c:\\program files\\microsoft security client\\", "c:\\program files\\windows defender\\", "c:\\programdata\\microsoft\\windows defender\\platform\\", "c:\\windows\\winsxs\\"]
+---
+id: SIGMA-4612312910
+name: "File Download Via Windows Defender MpCmpRun.EXE"
+description: "Detects the use of Windows Defender MpCmdRun.EXE to download files"
+severity: 11
+mitre: [T1218, T1105]
+match:
+  source: "sysmon"
+  message|contains: ["downloadfile", "url"]
+---
+id: SIGMA-9719A8AA40
+name: "Windows Defender Definition Files Removed"
+description: "Adversaries may disable security tools to avoid possible detection of their tools and activities by removing Windows Defender Definition Files"
+severity: 11
+mitre: [T1685]
+match:
+  source: "sysmon"
+  message|contains: ["-removedefinitions", "-all"]
+---
+id: SIGMA-33BE43332C
+name: "Suspicious Msbuild Execution By Uncommon Parent Process"
+description: "Detects suspicious execution of 'Msbuild.exe' by a uncommon parent process"
+severity: 8
+match:
+  source: "sysmon"
+  message|contains: ["\\devenv.exe", "\\cmd.exe", "\\msbuild.exe", "\\python.exe", "\\explorer.exe", "\\nuget.exe"]
+---
+id: SIGMA-9C8C700030
+name: "MSDT Execution Via Answer File"
+description: "Detects execution of \"msdt.exe\" using an answer file which is simulating the legitimate way of calling msdt via \"pcwrun.exe\" (For example from the compatibility tab)."
+severity: 11
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: ["\\msdt.exe", "\\windows\\diagnostics\\index\\pcwdiagnostic.xml", "-af", "\\pcwrun.exe"]
+---
+id: SIGMA-258FC8CE83
+name: "Potential Arbitrary Command Execution Using Msdt.EXE"
+description: "Detects processes leveraging the \"ms-msdt\" handler or the \"msdt.exe\" binary to execute arbitrary commands as seen in the follina (CVE-2022-30190) vulnerability"
+severity: 11
+mitre: [T1202]
+match:
+  source: "sysmon"
+  message|contains: ["it_browseforfile=", "pcwdiagnostic", "-af"]
+---
+id: SIGMA-DC4576D474
+name: "Suspicious Cabinet File Execution Via Msdt.EXE"
+description: "Detects execution of msdt.exe using the \"cab\" flag which could indicates suspicious diagcab files with embedded answer files leveraging CVE-2022-30190"
+severity: 8
+mitre: [T1202]
+match:
+  source: "sysmon"
+  message|contains: ["-cab"]
+---
+id: SIGMA-7A74DA6BEA
+name: "Suspicious MSDT Parent Process"
+description: "Detects msdt.exe executed by a suspicious parent as seen in CVE-2022-30190 / Follina exploitation"
+severity: 11
+mitre: [T1036, T1218]
+match:
+  source: "sysmon"
+  message|contains: ["\\cmd.exe", "\\cscript.exe", "\\mshta.exe", "\\powershell.exe", "\\pwsh.exe", "\\regsvr32.exe", "\\rundll32.exe", "\\schtasks.exe", "\\wmic.exe", "\\wscript.exe", "\\wsl.exe"]
+---
+id: SIGMA-E84D89C4F5
+name: "Arbitrary File Download Via MSEDGE_PROXY.EXE"
+description: "Detects usage of \"msedge_proxy.exe\" to download arbitrary files"
+severity: 8
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: ["http://", "https://"]
+---
+id: SIGMA-B98D0DB651
+name: "Remotely Hosted HTA File Executed Via Mshta.EXE"
+description: "Detects execution of the \"mshta\" utility with an argument containing the \"http\" keyword, which could indicate that an attacker is executing a remotely hosted malicious hta file"
+severity: 11
+mitre: [T1218.005]
+match:
+  source: "sysmon"
+  message|contains: ["http://", "https://", "ftp://"]
+---
+id: SIGMA-2C28C2487F
+name: "Wscript Shell Run In CommandLine"
+description: "Detects the presence of the keywords \"Wscript\", \"Shell\" and \"Run\" in the command, which could indicate a suspicious activity"
+severity: 8
+mitre: [T1059]
+match:
+  source: "sysmon"
+  message|contains: ["wscript.", ".shell", ".run"]
+---
+id: SIGMA-67F113FAE2
+name: "Suspicious JavaScript Execution Via Mshta.EXE"
+description: "Detects execution of javascript code using \"mshta.exe\"."
+severity: 11
+mitre: [T1218.005]
+match:
+  source: "sysmon"
+  message|contains: ["javascript"]
+---
+id: SIGMA-ED5D72A6F8
+name: "Potential LethalHTA Technique Execution"
+description: "Detects potential LethalHTA technique where the \"mshta.exe\" is spawned by an \"svchost.exe\" process"
+severity: 11
+mitre: [T1218.005]
+match:
+  source: "sysmon"
+  message|contains: ["\\svchost.exe", "\\mshta.exe"]
+---
+id: SIGMA-03CC0C2538
+name: "Suspicious MSHTA Child Process"
+description: "Detects a suspicious process spawning from an \"mshta.exe\" process, which could be indicative of a malicious HTA script execution"
+severity: 11
+mitre: [T1218.005]
+match:
+  source: "sysmon"
+  message|contains: ["\\mshta.exe"]
+---
+id: SIGMA-CC7ABBD076
+name: "MSHTA Execution with Suspicious File Extensions"
+description: "Detects execution of mshta.exe with file types that looks like they do not typically represent HTA (HTML Application) content, such as .png, .jpg, .zip, .pdf, and others, which are often polyglots. MSHTA is a legitimate"
+severity: 11
+mitre: [T1140, T1218.005, T1059.007]
+match:
+  source: "sysmon"
+  message|contains: [".7z", ".avi", ".bat", ".bmp", ".conf", ".csv", ".dll", ".doc", ".gif", ".gz", ".ini", ".jpe"]
+---
+id: SIGMA-E32F92D152
+name: "Suspicious Mshta.EXE Execution Patterns"
+description: "Detects suspicious mshta process execution patterns"
+severity: 11
+mitre: [T1106]
+match:
+  source: "sysmon"
+  message|contains: ["\\cmd.exe", "\\cscript.exe", "\\powershell.exe", "\\pwsh.exe", "\\regsvr32.exe", "\\rundll32.exe", "\\wscript.exe", "\\appdata\\local\\", "c:\\programdata\\", "c:\\users\\public\\", "c:\\windows\\temp\\"]
+---
+id: SIGMA-84F5274188
+name: "DllUnregisterServer Function Call Via Msiexec.EXE"
+description: "Detects MsiExec loading a DLL and calling its DllUnregisterServer function"
+severity: 8
+mitre: [T1218.007]
+match:
+  source: "sysmon"
+  message|contains: ["-z", ".dll", "\\msiexec.exe\" /z \"c:\\windows\\ccm\\msihandler.dll\""]
+---
+id: SIGMA-4A2A2C3E20
+name: "Suspicious MsiExec Embedding Parent"
+description: "Adversaries may abuse msiexec.exe to proxy the execution of malicious payloads"
+severity: 8
+mitre: [T1218.007]
+match:
+  source: "sysmon"
+  message|contains: ["\\powershell.exe", "\\pwsh.exe", "\\cmd.exe", "msiexec.exe", "-embedding", ":\\windows\\system32\\cmd.exe", "c:\\program files\\splunkuniversalforwarder\\bin\\"]
+---
+id: SIGMA-6F4191BB91
+name: "Suspicious Msiexec Execute Arbitrary DLL"
+description: "Adversaries may abuse msiexec.exe to proxy execution of malicious payloads. Msiexec.exe is the command-line utility for the Windows Installer and is thus commonly associated with executing installation packages (.msi)"
+severity: 8
+mitre: [T1218.007]
+match:
+  source: "sysmon"
+  message|contains: ["\\msiexec.exe", "/y", "\\msiexec.exe\" /y \"c:\\program files\\", "\\msiexec.exe\" /y \"c:\\program files (x86)\\", "\\msiexec.exe\" /y \"c:\\windows\\system32\\", "\\msiexec.exe\" /y \"c:\\windows\\syswow64\\"]
+---
+id: SIGMA-79A87AA6E4
+name: "Msiexec Quiet Installation"
+description: "Adversaries may abuse msiexec.exe to proxy execution of malicious payloads. Msiexec.exe is the command-line utility for the Windows Installer and is thus commonly associated with executing installation packages (.msi)"
+severity: 8
+mitre: [T1218.007]
+match:
+  source: "sysmon"
+  message|contains: ["-i", "-package", "-a", "-j", "-q", "c:\\windows\\temp\\", "c:\\windows\\ccm\\ccm32bitlauncher.exe", "c:\\users\\", "\\appdata\\local\\temp\\", "c:\\windows\\system32\\wsl.exe", "c:\\windows\\system32\\msiexec.exe"]
+---
+id: SIGMA-8150732A0C
+name: "Suspicious Msiexec Quiet Install From Remote Location"
+description: "Detects usage of Msiexec.exe to install packages hosted remotely quietly"
+severity: 8
+mitre: [T1218.007]
+match:
+  source: "sysmon"
+  message|contains: ["-i", "-package", "-a", "-j", "-q", "http", "\\\\\\\\", "\\appdata\\local\\temp\\openoffice", "installation files\\openoffice"]
+---
+id: SIGMA-E22A6EB2F8
+name: "Potential MsiExec Masquerading"
+description: "Detects the execution of msiexec.exe from an uncommon directory"
+severity: 11
+mitre: [T1036.005]
+match:
+  source: "sysmon"
+  message|contains: ["c:\\windows\\system32\\", "c:\\windows\\syswow64\\", "c:\\windows\\winsxs\\"]
+---
+id: SIGMA-F7B5F842A6
+name: "MsiExec Web Install"
+description: "Detects suspicious msiexec process starts with web addresses as parameter"
+severity: 8
+mitre: [T1218.007, T1105]
+match:
+  source: "sysmon"
+  message|contains: ["msiexec", "://"]
+---
+id: SIGMA-AF5732ED76
+name: "Windows MSIX Package Support Framework AI_STUBS Execution"
+description: "Detects execution of Advanced Installer MSIX Package Support Framework (PSF) components, specifically AI_STUBS executables with original filename 'popupwrapper.exe'. This activity may indicate malicious MSIX packages bui"
+severity: 5
+mitre: [T1218, T1553.005, T1204.002]
+match:
+  source: "sysmon"
+  message|contains: ["\\ai_stubs\\aistubx64elevated.exe", "\\ai_stubs\\aistubx86elevated.exe", "\\ai_stubs\\aistubx64.exe", "\\ai_stubs\\aistubx86.exe"]
+---
+id: SIGMA-459F2F9839
+name: "Arbitrary File Download Via MSOHTMED.EXE"
+description: "Detects usage of \"MSOHTMED\" to download arbitrary files"
+severity: 8
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: ["ftp://", "http://", "https://"]
+---
+id: SIGMA-3B3C7F55F7
+name: "Arbitrary File Download Via MSPUB.EXE"
+description: "Detects usage of \"MSPUB\" (Microsoft Publisher) to download arbitrary files"
+severity: 8
+mitre: [T1218]
+match:
+  source: "sysmon"
+  message|contains: ["ftp://", "http://", "https://"]
+---
+id: SIGMA-744A188B04
+name: "Potential Process Injection Via Msra.EXE"
+description: "Detects potential process injection via Microsoft Remote Asssistance (Msra.exe) by looking at suspicious child processes spawned from the aforementioned process. It has been a target used by many threat actors and used f"
+severity: 11
+mitre: [T1055]
+match:
+  source: "sysmon"
+  message|contains: ["\\msra.exe", "msra.exe", "msra.exe\"", "\\arp.exe", "\\cmd.exe", "\\net.exe", "\\netstat.exe", "\\nslookup.exe", "\\route.exe", "\\schtasks.exe", "\\whoami.exe"]
+---
+id: SIGMA-0152550D3A
+name: "Detection of PowerShell Execution via Sqlps.exe"
+description: "This rule detects execution of a PowerShell code through the sqlps.exe utility, which is included in the standard set of utilities supplied with the MSSQL Server. Script blocks are not logged in this case, so this utilit"
+severity: 8
+mitre: [T1059.001, T1127]
+match:
+  source: "sysmon"
+  message|contains: ["\\sqlps.exe", "\\sqlagent.exe"]
+---
+id: SIGMA-A746C9B8A2
+name: "SQL Client Tools PowerShell Session Detection"
+description: "This rule detects execution of a PowerShell code through the sqltoolsps.exe utility, which is included in the standard set of utilities supplied with the Microsoft SQL Server Management studio. Script blocks are not logg"
+severity: 8
+mitre: [T1059.001, T1127]
+match:
+  source: "sysmon"
+  message|contains: ["\\smss.exe"]
+---
+id: SIGMA-869B9CA79E
+name: "Suspicious Child Process Of SQL Server"
+description: "Detects suspicious child processes of the SQLServer process. This could indicate potential RCE or SQL Injection."
+severity: 11
+mitre: [T1505.003, T1190]
+match:
+  source: "sysmon"
+  message|contains: ["\\sqlservr.exe", "\\bash.exe", "\\bitsadmin.exe", "\\cmd.exe", "\\netstat.exe", "\\nltest.exe", "\\ping.exe", "\\powershell.exe", "\\pwsh.exe", "\\regsvr32.exe", "\\rundll32.exe", "\\sh.exe"]
+---
+id: SIGMA-D55B793DF8
+name: "Suspicious Child Process Of Veeam Dabatase"
+description: "Detects suspicious child processes of the Veeam service process. This could indicate potential RCE or SQL Injection."
+severity: 14
+match:
+  source: "sysmon"
+  message|contains: ["\\sqlservr.exe", "veeamsql", "\\cmd.exe", "\\powershell.exe", "\\pwsh.exe", "\\wsl.exe", "\\wt.exe", "-ex", "bypass", "cscript", "downloadstring", "http://"]
+---
+id: SIGMA-6BA5A05FB0
+name: "Potential MSTSC Shadowing Activity"
+description: "Detects RDP session hijacking by using MSTSC shadowing"
+severity: 11
+mitre: [T1563.002]
+match:
+  source: "sysmon"
+  message|contains: ["noconsentprompt", "shadow:"]
+---
+id: SIGMA-954F0AF762
+name: "New Remote Desktop Connection Initiated Via Mstsc.EXE"
+description: "Detects the usage of \"mstsc.exe\" with the \"/v\" flag to initiate a connection to a remote server. Adversaries may use valid accounts to log into a computer using the Remote Desktop Protocol (RDP). The adversary may then p"
+severity: 8
+mitre: [T1021.001]
+match:
+  source: "sysmon"
+  message|contains: ["/v:", "c:\\windows\\system32\\lxss\\wslhost.exe", "c:\\programdata\\microsoft\\wsl\\wslg.rdp"]
+---
+id: SIGMA-5FDCE3ACE7
+name: "Mstsc.EXE Execution With Local RDP File"
+description: "Detects potential RDP connection via Mstsc using a local \".rdp\" file"
+severity: 5
+mitre: [T1219.002]
+match:
+  source: "sysmon"
+  message|contains: [".rdp", ".rdp\"", "c:\\windows\\system32\\lxss\\wslhost.exe", "c:\\programdata\\microsoft\\wsl\\wslg.rdp"]
+---
+id: SIGMA-6E22722BDF
+name: "Suspicious Mstsc.EXE Execution With Local RDP File"
+description: "Detects potential RDP connection via Mstsc using a local \".rdp\" file located in suspicious locations."
+severity: 11
+mitre: [T1219.002]
+match:
+  source: "sysmon"
+  message|contains: [".rdp", ".rdp\"", ":\\users\\public\\", ":\\windows\\system32\\spool\\drivers\\color", ":\\windows\\system32\\tasks_migrated", ":\\windows\\tasks\\", ":\\windows\\temp\\", ":\\windows\\tracing\\", "\\appdata\\local\\temp\\", "\\downloads\\"]

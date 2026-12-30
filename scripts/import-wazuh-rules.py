@@ -63,9 +63,40 @@ def convert_xml_text(xml_text: str, source_hint: str = "winevent", limit: int = 
         match_terms: list[str] = []
         for m_el in r.findall("match"):
             if m_el.text and m_el.text.strip():
-                match_terms.append(m_el.text.strip().lower()[:80])
+                t = m_el.text.strip().lower()[:80]
+                if t not in match_terms:
+                    match_terms.append(t)
+
+        # Extrai outros <field name="..."> (Sysmon, PowerShell, AWS CloudTrail, Auditd, etc.)
+        for f_el in r.findall("field"):
+            fname = f_el.attrib.get("name", "")
+            if fname == "win.system.eventID" or not f_el.text:
+                continue
+            raw_f = f_el.text.strip()
+            # Limpa ancoras e metacaracteres simples para virar substring util
+            cleaned_f = re.sub(r"[\^\$]|\\s\+|\\S\+|\\d\+", "", raw_f)
+            parts = [p.strip(" ()[]\"'\\") for p in re.split(r"\|", cleaned_f)]
+            for p in parts:
+                pl = p.lower()
+                if 3 <= len(pl) <= 80 and not any(c in pl for c in ("*", "?", "{", "}", "+", "\\")):
+                    if pl not in match_terms:
+                        match_terms.append(pl)
+
+        # Extrai termos literais seguros de <regex> quando nao ha <match>/<field>
+        if not match_terms:
+            for rx_el in r.findall("regex"):
+                if not rx_el.text:
+                    continue
+                cleaned_rx = re.sub(r"\\s\+|\\d\+|\\w\+|\\S\+|\.\*|\.\+|[\^\$]", " ", rx_el.text)
+                tokens = [t.strip(" ()[]\"'\\:|") for t in cleaned_rx.split() if len(t.strip(" ()[]\"'\\:|")) >= 5]
+                for tok in tokens[:2]:
+                    tl = tok.lower()
+                    if tl.isascii() and not any(c in tl for c in ("?", "{", "}", "+", "\\")):
+                        if tl not in match_terms:
+                            match_terms.append(tl)
+
         if match_terms:
-            match["message|contains"] = match_terms
+            match["message|contains"] = match_terms[:10]
 
         if len(match) == 1:
             # Sem filtro especifico alem da fonte; pula para evitar falsos positivos massivos

@@ -1,0 +1,95 @@
+id: WAZUH-80250
+name: "AWS Cloudtrail: $(aws.eventSource) - $(aws.eventName). Error: $(aws.errorCode)."
+description: "Convertida de regra oficial Wazuh ID 80250 (nivel original 5)."
+severity: 5
+match:
+  source: "cloudtrail"
+  message|contains: ["accessdenied"]
+---
+id: WAZUH-80254
+name: "AWS Cloudtrail: $(aws.eventSource) - $(aws.eventName) - User login failed."
+description: "Convertida de regra oficial Wazuh ID 80254 (nivel original 5)."
+severity: 5
+match:
+  source: "cloudtrail"
+  message|contains: ["failure"]
+---
+id: WAZUH-80306
+name: "AWS GuardDuty: $(aws.service.action.actionType) - $(aws.title) [IP: $(aws.service.action.portProbeAction.portProbeDetails.remoteIpDetails.ip"
+description: "Convertida de regra oficial Wazuh ID 80306 (nivel original 6)."
+severity: 6
+match:
+  source: "cloudtrail"
+  message|contains: ["port_probe"]
+---
+id: WAZUH-80307
+name: "AWS GuardDuty: $(aws.service.action.actionType) - $(aws.title) [IP: $(aws.service.action.portProbeAction.portProbeDetails.remoteIpDetails.ip"
+description: "Convertida de regra oficial Wazuh ID 80307 (nivel original 10)."
+severity: 10
+match:
+  source: "cloudtrail"
+  message|contains: ["port_probe"]
+---
+id: WAZUH-80328
+name: "AWS ALB: Status error: $(data.aws.error_reason) - $(aws.action_executed) - $(aws.user_agent) [ELB: $(aws.elb)]."
+description: "Convertida de regra oficial Wazuh ID 80328 (nivel original 5)."
+severity: 5
+match:
+  source: "cloudtrail"
+  message|contains: ["403"]
+---
+id: WAZUH-80352
+name: "AWS Macie $(aws.severity.description): $(aws.type) - $(aws.title)"
+description: "Convertida de regra oficial Wazuh ID 80352 (nivel original 6)."
+severity: 6
+match:
+  source: "cloudtrail"
+  message|contains: ["medium"]
+---
+id: WAZUH-80353
+name: "AWS Macie $(aws.severity.description): $(aws.type) - $(aws.title)"
+description: "Convertida de regra oficial Wazuh ID 80353 (nivel original 8)."
+severity: 8
+match:
+  source: "cloudtrail"
+  message|contains: ["high"]
+---
+id: WAZUH-80368
+name: "AWS S3 Error: $(aws.error_code), operation: $(aws.operation)."
+description: "Convertida de regra oficial Wazuh ID 80368 (nivel original 5)."
+severity: 5
+match:
+  source: "cloudtrail"
+  message|contains: ["lambdapermissionerror", "accountnotauthorized", "organizationaccessdenied", "unauthorizedaccess"]
+---
+id: WAZUH-80370
+name: "AWS S3 Authentication Failure: $(aws.error_code), from: $(aws.requester)."
+description: "Convertida de regra oficial Wazuh ID 80370 (nivel original 5)."
+severity: 5
+match:
+  source: "cloudtrail"
+  message|contains: ["invalidsecurity"]
+---
+id: WAZUH-80481
+name: "AWS trusted advisor - [$(aws.uuid)] [$(aws.check-name)]: $(aws.status)."
+description: "Convertida de regra oficial Wazuh ID 80481 (nivel original 5)."
+severity: 5
+match:
+  source: "cloudtrail"
+  message|contains: ["error"]
+---
+id: WAZUH-80496
+name: "AWS inspector - network assessment [$(aws.createdAt)]: $(aws.title) [$(aws.severity)]."
+description: "Convertida de regra oficial Wazuh ID 80496 (nivel original 10)."
+severity: 10
+match:
+  source: "cloudtrail"
+  message|contains: ["high"]
+---
+id: WAZUH-80497
+name: "AWS inspector - network assessment [$(aws.createdAt)]: $(aws.title) [$(aws.severity)]."
+description: "Convertida de regra oficial Wazuh ID 80497 (nivel original 7)."
+severity: 7
+match:
+  source: "cloudtrail"
+  message|contains: ["medium"]

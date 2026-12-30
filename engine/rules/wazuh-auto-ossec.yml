@@ -1,0 +1,91 @@
+id: WAZUH-513
+name: "Windows malware detected."
+description: "Convertida de regra oficial Wazuh ID 513 (nivel original 9)."
+severity: 9
+match:
+  source: "syslog"
+  message|contains: ["^windows malware"]
+---
+id: WAZUH-517
+name: "Syscheck Audit: $(extra_data)"
+description: "Convertida de regra oficial Wazuh ID 517 (nivel original 7)."
+severity: 7
+match:
+  source: "syslog"
+  message|contains: ["^ossec: audit:"]
+---
+id: WAZUH-518
+name: "Windows Adware/Spyware application found."
+description: "Convertida de regra oficial Wazuh ID 518 (nivel original 9)."
+severity: 9
+mitre: [T1072]
+match:
+  source: "syslog"
+  message|contains: ["adware|spyware"]
+---
+id: WAZUH-519
+name: "System Audit: Vulnerable web application found."
+description: "Convertida de regra oficial Wazuh ID 519 (nivel original 7)."
+severity: 7
+match:
+  source: "syslog"
+  message|contains: ["^system audit: web vulnerability"]
+---
+id: WAZUH-521
+name: "Possible kernel level rootkit"
+description: "Convertida de regra oficial Wazuh ID 521 (nivel original 11)."
+severity: 11
+mitre: [T1014]
+match:
+  source: "syslog"
+  message|contains: ["possible kernel level rootkit"]
+---
+id: WAZUH-531
+name: "Partition usage reached 100% (disk space monitor)."
+description: "Convertida de regra oficial Wazuh ID 531 (nivel original 7)."
+severity: 7
+match:
+  source: "syslog"
+  message|contains: ["ossec: output: 'df -p': /dev/"]
+---
+id: WAZUH-533
+name: "Listened ports status (netstat) changed (new port opened or closed)."
+description: "Convertida de regra oficial Wazuh ID 533 (nivel original 7)."
+severity: 7
+match:
+  source: "syslog"
+  message|contains: ["ossec: output: 'netstat listening ports"]
+---
+id: WAZUH-555
+name: "Integrity checksum for agentless device changed."
+description: "Convertida de regra oficial Wazuh ID 555 (nivel original 7)."
+severity: 7
+match:
+  source: "syslog"
+  message|contains: ["^ossec: agentless:"]
+---
+id: WAZUH-560
+name: "FIM real-time queue is full. Some real-time events may be lost."
+description: "Convertida de regra oficial Wazuh ID 560 (nivel original 7)."
+severity: 7
+match:
+  source: "syslog"
+  message|contains: ["^ossec: real-time inotify kernel queue is full."]
+---
+id: WAZUH-592
+name: "Log file size reduced."
+description: "Convertida de regra oficial Wazuh ID 592 (nivel original 8)."
+severity: 8
+mitre: [T1565.001]
+match:
+  source: "syslog"
+  message|contains: ["^ossec: file size reduced"]
+---
+id: WAZUH-593
+name: "Microsoft Event log cleared."
+description: "Convertida de regra oficial Wazuh ID 593 (nivel original 9)."
+severity: 9
+mitre: [T1070]
+match:
+  source: "syslog"
+  message|contains: ["^ossec: event log cleared"]
