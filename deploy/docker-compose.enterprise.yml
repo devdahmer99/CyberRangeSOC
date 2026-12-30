@@ -1,0 +1,72 @@
+# CorpSIEM Enterprise v2.2 — Stack Docker Compose (PostgreSQL + Rust Engine + .NET 10 Web + Prometheus)
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: corpsiem
+      POSTGRES_USER: corpsiem
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ChangeMe_Enterprise2026!}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U corpsiem"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  corpsiem-engine:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.engine
+    restart: unless-stopped
+    environment:
+      CORPSIEM_BIND: 0.0.0.0:9201
+      CORPSIEM_SYSLOG_BIND: 0.0.0.0:5514
+      CORPSIEM_DATA_DIR: /data
+      CORPSIEM_RULES_DIR: /rules
+      CORPSIEM_API_KEY: ${CORPSIEM_API_KEY:-ChangeMe_EngineKey!}
+      CORPSIEM_COMMAND_SECRET: ${CORPSIEM_COMMAND_SECRET:-ChangeMe_HmacSecret!}
+    ports:
+      - "9201:9201"
+      - "5514:5514/udp"
+      - "5514:5514/tcp"
+    volumes:
+      - engine_data:/data
+      - ../engine/rules:/rules
+
+  corpsiem-web:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.web
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      corpsiem-engine:
+        condition: service_started
+    environment:
+      ASPNETCORE_URLS: http://0.0.0.0:5090
+      Database__Provider: Postgres
+      ConnectionStrings__CorpSocDb: Host=postgres;Database=corpsiem;Username=corpsiem;Password=${POSTGRES_PASSWORD:-ChangeMe_Enterprise2026!}
+      SiemEngine__BaseUrl: http://corpsiem-engine:9201
+      SiemEngine__ApiKey: ${CORPSIEM_API_KEY:-ChangeMe_EngineKey!}
+      CORPSIEM_DISABLE_ENGINE_AUTOSPAWN: "true"
+    ports:
+      - "5090:5090"
+
+  prometheus:
+    image: prom/prometheus:latest
+    restart: unless-stopped
+    depends_on:
+      - corpsiem-engine
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prom_data:/prometheus
+    ports:
+      - "9090:9090"
+
+volumes:
+  pgdata:
+  engine_data:
+  prom_data:

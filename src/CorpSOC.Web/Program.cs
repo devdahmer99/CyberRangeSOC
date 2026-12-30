@@ -28,7 +28,8 @@ builder.Services.AddDbContext<CorpSocDbContext>(opts =>
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<IPasswordHasher<AppUser>, PasswordHasher<AppUser>>();
 builder.Services.AddSingleton<LdapAuthService>();
-builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+builder.Services.AddScoped<ComplianceService>();
+var authBuilder = builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(opts =>
     {
         opts.LoginPath = "/Account/Login";
@@ -39,6 +40,23 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         opts.Cookie.SameSite = SameSiteMode.Lax;
         opts.ExpireTimeSpan = TimeSpan.FromHours(8);
     });
+
+if (builder.Configuration.GetValue<bool>("Oidc:Enabled"))
+{
+    authBuilder.AddOpenIdConnect("oidc", opts =>
+    {
+        opts.Authority = builder.Configuration["Oidc:Authority"];
+        opts.ClientId = builder.Configuration["Oidc:ClientId"];
+        opts.ClientSecret = builder.Configuration["Oidc:ClientSecret"];
+        opts.CallbackPath = builder.Configuration["Oidc:CallbackPath"] ?? "/signin-oidc";
+        opts.ResponseType = "code";
+        opts.SaveTokens = false;
+        opts.GetClaimsFromUserInfoEndpoint = true;
+        opts.Scope.Add("openid");
+        opts.Scope.Add("profile");
+        opts.Scope.Add("email");
+    });
+}
 
 builder.Services.AddAuthorization(opts =>
 {
@@ -285,6 +303,14 @@ app.MapPost("/api/siem/forensics/to-case", async (
 
 app.MapGet("/api/siem/audit/verify", async (AuditTrailService audit, CancellationToken ct) =>
     Results.Ok(await audit.VerifyChainAsync(ct)))
+    .RequireAuthorization(new AuthorizeAttribute { Roles = AppRoles.CanViewAudit });
+
+app.MapGet("/api/siem/compliance/report", async (
+    ComplianceService compliance,
+    string? framework,
+    string? tenantId,
+    CancellationToken ct) =>
+    Results.Ok(await compliance.GenerateAsync(framework ?? "lgpd", tenantId ?? "default", ct)))
     .RequireAuthorization(new AuthorizeAttribute { Roles = AppRoles.CanViewAudit });
 
 app.MapPost("/api/siem/demo-seed", async (

@@ -1,0 +1,8 @@
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: "corpsiem-engine"
+    static_configs:
+      - targets: ["corpsiem-engine:9201"]
+    metrics_path: /metrics
