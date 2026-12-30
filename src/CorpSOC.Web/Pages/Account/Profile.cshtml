@@ -2,7 +2,30 @@
 @model CorpSOC.Web.Pages.Account.ProfileModel
 @{
     ViewData["Title"] = "Meu Perfil & MFA";
+    var disp = Model.CurrentUser?.DisplayName ?? Model.CurrentUser?.Username ?? "U";
+    var initials = disp[..Math.Min(2, disp.Length)].ToUpper();
 }
+
+<section class="page-hero">
+    <div style="display:flex;align-items:center;gap:14px;">
+        <span class="avatar avatar-lg">@initials</span>
+        <div>
+            <h1 class="page-hero-title">@(Model.CurrentUser?.DisplayName ?? Model.CurrentUser?.Username)</h1>
+            <div class="chip-row" style="margin-top:6px;">
+                <span class="chip">Usuário: <strong>@Model.CurrentUser?.Username</strong></span>
+                <span class="badge badge-mitre">@Model.CurrentUser?.Role</span>
+                @if (Model.CurrentUser?.TotpEnabled == true)
+                {
+                    <span class="badge badge-real">MFA ATIVO</span>
+                }
+                else
+                {
+                    <span class="badge badge-sim">MFA PENDENTE</span>
+                }
+            </div>
+        </div>
+    </div>
+</section>
 
 @if (Model.FirstLogin)
 {
@@ -18,13 +41,10 @@
 <div class="charts-grid" style="grid-template-columns: 1fr 1fr;">
     <section class="card panel">
         <div class="panel-header">
-            <h2>Meu Perfil &amp; Senha</h2>
-            <span class="badge badge-mitre">@Model.CurrentUser?.Role</span>
+            <h2>Segurança da Conta &amp; Senha</h2>
         </div>
         <p class="rule-desc">
-            Usuário: <strong>@Model.CurrentUser?.Username</strong> &middot;
-            Nome: <strong>@Model.CurrentUser?.DisplayName</strong> &middot;
-            Email: @Model.CurrentUser?.Email
+            Email: <strong>@(string.IsNullOrEmpty(Model.CurrentUser?.Email) ? "—" : Model.CurrentUser.Email)</strong>
         </p>
 
         <form method="post" asp-page-handler="ChangePassword" class="auth-form" style="margin-top:16px;">
@@ -63,7 +83,7 @@
                 Sua conta está protegida com TOTP (RFC 6238 — Google/Microsoft Authenticator, FreeOTP ou Authy).
             </p>
             <form method="post" asp-page-handler="DisableMfa" onsubmit="return confirm('Desativar o MFA da sua conta?');">
-                <button type="submit" class="btn btn-ghost" style="color:#f87171;">Desativar MFA</button>
+                <button type="submit" class="btn btn-danger">Desativar MFA</button>
             </form>
         }
         else if (!string.IsNullOrEmpty(Model.PendingTotpSecret))
@@ -71,11 +91,17 @@
             <p class="rule-desc">Adicione esta chave manual (ou URI <code>otpauth://</code>) ao seu app autenticador offline e confirme com o código de 6 dígitos:</p>
             <div class="field" style="margin-bottom:8px;">
                 <span>Chave secreta Base32</span>
-                <pre class="json-pre">@Model.PendingTotpSecret</pre>
+                <div class="code-box">
+                    <pre id="totpSecretCode" class="json-pre">@Model.PendingTotpSecret</pre>
+                    <button type="button" class="btn-copy" data-copy-target="totpSecretCode">Copiar</button>
+                </div>
             </div>
             <div class="field" style="margin-bottom:10px;">
                 <span>URI otpauth (compatível com apps QR/TOTP)</span>
-                <pre class="json-pre" style="font-size:11px;word-break:break-all;white-space:pre-wrap;">@Model.PendingTotpUri</pre>
+                <div class="code-box">
+                    <pre id="totpUriCode" class="json-pre" style="font-size:11px;word-break:break-all;white-space:pre-wrap;">@Model.PendingTotpUri</pre>
+                    <button type="button" class="btn-copy" data-copy-target="totpUriCode">Copiar</button>
+                </div>
             </div>
             <form method="post" asp-page-handler="EnableMfa" class="auth-form">
                 <input type="hidden" asp-for="PendingTotpSecret" />

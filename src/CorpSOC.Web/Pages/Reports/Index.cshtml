@@ -4,13 +4,13 @@
     ViewData["Title"] = "Relatórios Executivos & Técnicos";
 }
 
-<section class="card panel" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+<section class="page-hero">
     <div>
-        <h2 style="margin:0;">Relatório Consolidado — @Model.OrganizationName</h2>
-        <div class="panel-hint">Gerado em @Model.GeneratedAt.LocalDateTime.ToString("dd/MM/yyyy HH:mm:ss") &middot; Dados ao vivo do SQLite + Motor Rust</div>
+        <h1 class="page-hero-title">Relatório Consolidado — @Model.OrganizationName</h1>
+        <div class="page-hero-sub">Gerado em @Model.GeneratedAt.LocalDateTime.ToString("dd/MM/yyyy HH:mm:ss") &middot; Dados ao vivo do banco + Motor Rust Tantivy</div>
     </div>
-    <div style="display:flex;gap:8px;" class="no-print">
-        <a class="btn btn-ghost" asp-page-handler="ExportCasesCsv">Exportar Cases (CSV)</a>
+    <div class="page-hero-actions no-print">
+        <a class="btn btn-ghost" asp-page-handler="ExportCasesCsv" style="text-decoration:none;">Exportar Cases (CSV)</a>
         <button type="button" class="btn btn-primary" onclick="window.print()">Imprimir / Salvar PDF</button>
     </div>
 </section>
@@ -19,52 +19,15 @@
     <div class="card kpi"><div class="kpi-label">Cases Registrados</div><div class="kpi-value">@Model.Cases.Count</div><div class="kpi-sub">@Model.OpenCases abertos / em análise</div></div>
     <div class="card kpi kpi-alert"><div class="kpi-label">Alertas (24h)</div><div class="kpi-value">@(Model.Overview?.Stats?.TotalAlerts ?? 0)</div><div class="kpi-sub">@(Model.Overview?.EngineOnline == true ? "Rust Engine Online" : "Motor offline")</div></div>
     <div class="card kpi kpi-allow"><div class="kpi-label">Agentes Monitorados</div><div class="kpi-value">@(Model.Overview?.Health?.RegisteredAgents ?? 0)</div><div class="kpi-sub">@(Model.Overview?.Health?.OnlineAgents ?? 0) online</div></div>
-    <div class="card kpi kpi-drop"><div class="kpi-label">CVEs Abertas</div><div class="kpi-value">@(Model.Overview?.Health?.OpenVulnerabilities ?? 0)</div><div class="kpi-sub">Catálogo offline</div></div>
+    <div class="card kpi kpi-drop"><div class="kpi-label">CVEs Abertas</div><div class="kpi-value">@(Model.Overview?.Health?.OpenVulnerabilities ?? 0)</div><div class="kpi-sub">Catálogo KEV / NVD / OSV</div></div>
 </section>
-
-<section class="card panel">
-    <div class="panel-header"><h2>Resumo de Incidentes &amp; Cases</h2></div>
-    <div class="table-wrap">
-        <table class="events-table">
-            <thead>
-                <tr><th>Caso</th><th>Severidade</th><th>Status</th><th>Host / Ator</th><th>MITRE</th><th>Responsável</th><th>Título</th></tr>
-            </thead>
-            <tbody>
-                @foreach (var c in Model.Cases)
-                {
-                    <tr>
-                        <td><strong>@c.CaseNumber</strong></td>
-                        <td>@c.Severity</td>
-                        <td>@c.Status</td>
-                        <td>@(c.AffectedHost ?? "-") / @(c.PrimaryActor ?? "-")</td>
-                        <td>@c.MitreTags</td>
-                        <td>@(c.Assignee?.DisplayName ?? "—")</td>
-                        <td class="msg-cell">@c.Title</td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
-</section>
-
-@if (Model.Overview?.EngineOnline == true && Model.Overview.Stats is not null)
-{
-    <section class="card panel">
-        <div class="panel-header"><h2>Top Técnicas MITRE ATT&amp;CK (últimas 24h)</h2></div>
-        <div class="rank-list">
-            @foreach (var b in Model.Overview.Stats.AlertsByMitre)
-            {
-                <div class="rank-item">
-                    <div class="rank-top"><span>@b.Key</span><span>@b.Count alerta(s)</span></div>
-                </div>
-            }
-        </div>
-    </section>
-}
 
 <section class="card panel">
     <div class="panel-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-        <h2>Compliance ao Vivo (LGPD / ISO 27001 / PCI-DSS 4.0 / NIST / HIPAA / GDPR)</h2>
+        <div>
+            <h2>Compliance ao Vivo</h2>
+            <div class="panel-hint">LGPD &middot; ISO 27001 &middot; PCI-DSS 4.0 &middot; NIST CSF &middot; HIPAA &middot; GDPR</div>
+        </div>
         <div style="display:flex;gap:8px;align-items:center;" class="no-print">
             <select id="fwSelect">
                 <option value="lgpd">LGPD</option>
@@ -78,7 +41,16 @@
             <button id="btnExportComplianceCsv" type="button" class="btn btn-ghost btn-sm">Exportar CSV</button>
         </div>
     </div>
-    <div id="complianceSummary" class="panel-hint" style="margin-bottom:8px;">Clique em "Avaliar agora" para gerar as evidências vivas do framework selecionado.</div>
+    <div id="complianceMeterWrap" class="hidden" style="margin-bottom:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+            <span id="complianceSummary" style="font-size:13px;"></span>
+            <strong id="compliancePct" style="font-family:var(--mono);font-size:14px;"></strong>
+        </div>
+        <div class="meter-track" style="height:10px;">
+            <div id="complianceBar" class="meter-fill" style="width:0%;"></div>
+        </div>
+    </div>
+    <div id="complianceHint" class="panel-hint" style="margin-bottom:8px;">Clique em "Avaliar agora" para gerar as evidências vivas do framework selecionado.</div>
     <div class="table-wrap">
         <table class="events-table">
             <thead>
@@ -91,26 +63,84 @@
     </div>
 </section>
 
+<section class="card panel">
+    <div class="panel-header"><h2>Resumo de Incidentes &amp; Cases</h2></div>
+    <div class="table-wrap">
+        <table class="events-table">
+            <thead>
+                <tr><th>Caso</th><th>Severidade</th><th>Status</th><th>Host / Ator</th><th>MITRE</th><th>Responsável</th><th>Título</th></tr>
+            </thead>
+            <tbody>
+                @if (Model.Cases.Count == 0)
+                {
+                    <tr><td colspan="7" class="empty">Nenhum case registrado ainda.</td></tr>
+                }
+                @foreach (var c in Model.Cases)
+                {
+                    var sevClass = c.Severity is "Critical" or "High" ? "pill-drop" : (c.Severity == "Medium" ? "pill-warn" : "pill-allow");
+                    <tr>
+                        <td><strong>@c.CaseNumber</strong></td>
+                        <td><span class="@sevClass">@c.Severity</span></td>
+                        <td><span class="badge badge-neutral">@c.Status</span></td>
+                        <td>@(c.AffectedHost ?? "-") / @(c.PrimaryActor ?? "-")</td>
+                        <td>@c.MitreTags</td>
+                        <td>@(c.Assignee?.DisplayName ?? "—")</td>
+                        <td class="msg-cell">@c.Title</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+@if (Model.Overview?.EngineOnline == true && Model.Overview.Stats is not null)
+{
+    var mitreItems = Model.Overview.Stats.AlertsByMitre;
+    var maxMitre = mitreItems.Count > 0 ? mitreItems.Max(x => x.Count) : 1UL;
+    <section class="card panel">
+        <div class="panel-header"><h2>Top Técnicas MITRE ATT&amp;CK (últimas 24h)</h2></div>
+        <div class="rank-list">
+            @foreach (var b in mitreItems)
+            {
+                var pct = maxMitre > 0 ? (double)b.Count * 100.0 / maxMitre : 0;
+                <div class="rank-item">
+                    <div class="rank-top"><span><span class="badge badge-mitre">@b.Key</span></span><span class="rank-counts">@b.Count alerta(s)</span></div>
+                    <div class="rank-bar"><div class="rank-bar-accent" style="width:@pct.ToString("F0")%"></div></div>
+                </div>
+            }
+        </div>
+    </section>
+}
+
 <script>
 document.getElementById('btnLoadCompliance')?.addEventListener('click', async () => {
     const fw = document.getElementById('fwSelect').value;
+    const hint = document.getElementById('complianceHint');
+    const wrap = document.getElementById('complianceMeterWrap');
     const sum = document.getElementById('complianceSummary');
+    const pct = document.getElementById('compliancePct');
+    const bar = document.getElementById('complianceBar');
     const body = document.getElementById('complianceBody');
-    sum.textContent = 'Gerando relatório de conformidade...';
+    hint.textContent = 'Gerando relatório de conformidade...';
     try {
         const res = await fetch(`/api/siem/compliance/report?framework=${encodeURIComponent(fw)}`, { cache: 'no-store' });
         if (!res.ok) {
-            sum.textContent = `Acesso negado ou erro HTTP ${res.status} (requer perfil Admin/Auditor).`;
+            hint.textContent = `Acesso negado ou erro HTTP ${res.status} (requer perfil Admin/Auditor).`;
             return;
         }
         const d = await res.json();
-        sum.innerHTML = `Framework: <strong>${d.framework}</strong> &middot; Score: <strong>${d.scorePercent}%</strong> (${d.passedControls}/${d.totalControls} controles em PASS)`;
+        hint.classList.add('hidden');
+        wrap.classList.remove('hidden');
+        sum.innerHTML = `Framework: <strong>${d.framework}</strong> &middot; ${d.passedControls}/${d.totalControls} controles em PASS`;
+        pct.textContent = `${d.scorePercent}%`;
+        bar.style.width = `${d.scorePercent}%`;
+        bar.className = 'meter-fill ' + (d.scorePercent >= 80 ? 'ok' : (d.scorePercent >= 50 ? 'warn' : 'crit'));
         body.innerHTML = (d.controls || []).map(c => {
             const cls = c.status === 'PASS' ? 'badge-real' : (c.status === 'WARN' ? 'badge-sim' : 'badge-err');
             return `<tr><td><code>${c.id}</code></td><td>${c.title}</td><td><span class="badge ${cls}">${c.status}</span></td><td class="msg-cell">${c.evidence}</td></tr>`;
         }).join('');
     } catch (e) {
-        sum.textContent = 'Erro ao carregar compliance: ' + e.message;
+        hint.textContent = 'Erro ao carregar compliance: ' + e.message;
     }
 });
 document.getElementById('btnExportComplianceCsv')?.addEventListener('click', () => {

@@ -2,7 +2,24 @@
 @model CorpSOC.Web.Pages.Admin.UsersModel
 @{
     ViewData["Title"] = "Usuários & RBAC";
+    var activeCount = Model.Users.Count(u => u.IsActive);
+    var adminCount = Model.Users.Count(u => u.Role == CorpSOC.Web.Data.AppRoles.Admin);
+    var mfaCount = Model.Users.Count(u => u.TotpEnabled);
 }
+
+<section class="page-hero">
+    <div>
+        <h1 class="page-hero-title">Usuários &amp; Controle de Acesso (RBAC)</h1>
+        <div class="page-hero-sub">Gerencie contas locais, papéis granulares e adoção de MFA TOTP na plataforma CorpSIEM.</div>
+    </div>
+</section>
+
+<section class="kpi-grid">
+    <div class="card kpi"><div class="kpi-label">Total de Contas</div><div class="kpi-value">@Model.Users.Count</div><div class="kpi-sub">Cadastradas no console</div></div>
+    <div class="card kpi kpi-allow"><div class="kpi-label">Contas Ativas</div><div class="kpi-value">@activeCount</div><div class="kpi-sub">@(Model.Users.Count - activeCount) desativada(s)</div></div>
+    <div class="card kpi kpi-alert"><div class="kpi-label">Administradores</div><div class="kpi-value">@adminCount</div><div class="kpi-sub">Privilégio total</div></div>
+    <div class="card kpi"><div class="kpi-label">MFA Ativo</div><div class="kpi-value">@mfaCount</div><div class="kpi-sub">TOTP RFC 6238</div></div>
+</section>
 
 @if (!string.IsNullOrEmpty(Model.StatusMessage))
 {
@@ -11,7 +28,7 @@
 
 <section class="card panel">
     <div class="panel-header"><h2>Criar Novo Usuário</h2></div>
-    <form method="post" asp-page-handler="Create" class="filters" style="grid-template-columns:1fr 1.3fr 1.3fr 1fr 1fr auto;">
+    <form method="post" asp-page-handler="Create" class="filters" style="grid-template-columns:1fr 1.3fr 1.3fr 1fr 1fr auto;margin-bottom:0;">
         <input asp-for="NewUsername" placeholder="usuario (ex: maria.soc)" required />
         <input asp-for="NewDisplayName" placeholder="Nome completo" required />
         <input asp-for="NewEmail" type="email" placeholder="email@corp.local" />
@@ -22,7 +39,7 @@
             }
         </select>
         <input asp-for="NewPassword" type="password" minlength="8" placeholder="Senha (mín. 8)" required />
-        <button type="submit" class="btn btn-primary">Criar Usuário</button>
+        <button type="submit" class="btn btn-primary">+ Criar</button>
     </form>
 </section>
 
@@ -35,6 +52,7 @@
                     <th>Usuário</th>
                     <th>Nome</th>
                     <th>Perfil (RBAC)</th>
+                    <th>MFA</th>
                     <th>Status</th>
                     <th>Último Login</th>
                     <th>Ações</th>
@@ -43,8 +61,17 @@
             <tbody>
                 @foreach (var u in Model.Users)
                 {
+                    var initials = string.IsNullOrWhiteSpace(u.DisplayName) ? u.Username[..Math.Min(2, u.Username.Length)] : u.DisplayName[..Math.Min(2, u.DisplayName.Length)];
                     <tr>
-                        <td><strong>@u.Username</strong><div class="panel-hint">@u.Email</div></td>
+                        <td>
+                            <div class="user-cell">
+                                <span class="avatar">@initials.ToUpper()</span>
+                                <div>
+                                    <strong>@u.Username</strong>
+                                    <div class="panel-hint">@u.Email</div>
+                                </div>
+                            </div>
+                        </td>
                         <td>@u.DisplayName</td>
                         <td>
                             <form method="post" asp-page-handler="ChangeRole" style="display:flex;gap:6px;">
@@ -56,6 +83,16 @@
                                     }
                                 </select>
                             </form>
+                        </td>
+                        <td>
+                            @if (u.TotpEnabled)
+                            {
+                                <span class="badge badge-real">TOTP</span>
+                            }
+                            else
+                            {
+                                <span class="badge badge-neutral">OFF</span>
+                            }
                         </td>
                         <td>
                             @if (u.IsActive)
@@ -71,7 +108,7 @@
                         <td>
                             <form method="post" asp-page-handler="ToggleActive" style="display:inline;">
                                 <input type="hidden" name="userId" value="@u.Id" />
-                                <button type="submit" class="btn btn-ghost">@(u.IsActive ? "Desativar" : "Reativar")</button>
+                                <button type="submit" class="btn btn-ghost btn-sm">@(u.IsActive ? "Desativar" : "Reativar")</button>
                             </form>
                         </td>
                     </tr>

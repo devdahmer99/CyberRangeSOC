@@ -4,13 +4,26 @@
     ViewData["Title"] = "Gestão de Incidentes & Cases";
 }
 
+<section class="page-hero">
+    <div>
+        <h1 class="page-hero-title">Gestão de Incidentes &amp; Cases</h1>
+        <div class="page-hero-sub">Triagem com SLA automático, atribuição de analistas e vínculo direto com alertas Kill-Chain e coletas forenses.</div>
+    </div>
+    <div class="page-hero-actions chip-row">
+        <span class="chip">Critical: <strong>1h</strong></span>
+        <span class="chip">High: <strong>4h</strong></span>
+        <span class="chip">Medium: <strong>24h</strong></span>
+        <span class="chip">Low: <strong>72h</strong></span>
+    </div>
+</section>
+
 @if (!string.IsNullOrEmpty(Model.StatusMessage))
 {
     <div class="banner @(Model.IsError ? "banner-err" : "banner-info")">@Model.StatusMessage</div>
 }
 
 <section class="kpi-grid">
-    <div class="card kpi"><div class="kpi-label">Total de Cases</div><div class="kpi-value">@Model.Cases.Count</div><div class="kpi-sub">Persistidos em SQLite</div></div>
+    <div class="card kpi"><div class="kpi-label">Total de Cases</div><div class="kpi-value">@Model.Cases.Count</div><div class="kpi-sub">Persistidos no banco</div></div>
     <div class="card kpi kpi-drop"><div class="kpi-label">Abertos / Em Análise</div><div class="kpi-value">@Model.OpenCount</div><div class="kpi-sub">Open + Investigating</div></div>
     <div class="card kpi kpi-alert"><div class="kpi-label">SLA Vencido</div><div class="kpi-value">@Model.OverdueCount</div><div class="kpi-sub">Atenção imediata</div></div>
     <div class="card kpi kpi-allow"><div class="kpi-label">Contidos / Fechados</div><div class="kpi-value">@Model.ClosedCount</div><div class="kpi-sub">Resolvidos</div></div>
@@ -19,38 +32,40 @@
 <section class="card panel">
     <div class="panel-header">
         <h2>Abrir Novo Caso de Investigação</h2>
-        <span class="panel-hint">SLA automático: Critical 1h · High 4h · Medium 24h · Low 72h</span>
+        <span class="panel-hint">Preenchimento rápido com cálculo automático de SLA</span>
     </div>
-    <form method="post" asp-page-handler="Create" class="filters" style="grid-template-columns: 2fr 1fr 1fr 1fr;">
-        <input asp-for="NewTitle" placeholder="Título do incidente/caso..." required />
-        <select asp-for="NewSeverity">
-            <option value="Critical">Critical (1h SLA)</option>
-            <option value="High" selected>High (4h SLA)</option>
-            <option value="Medium">Medium (24h SLA)</option>
-            <option value="Low">Low (72h SLA)</option>
-        </select>
-        <input asp-for="NewAffectedHost" placeholder="Host afetado (ex: APP01)" />
-        <input asp-for="NewPrimaryActor" placeholder="Ator / IP origem" />
-        <input asp-for="NewMitreTags" placeholder="MITRE (ex: T1046,T1110)" />
-        <select asp-for="NewAssigneeId">
-            <option value="">Responsável: Não atribuído</option>
-            @foreach (var u in Model.Analysts)
-            {
-                <option value="@u.Id">@u.DisplayName (@u.Role)</option>
-            }
-        </select>
-        <input asp-for="NewSourceRefId" placeholder="Ref. Alerta/INC (opcional)" />
-        <button type="submit" class="btn btn-primary">Criar Caso</button>
+    <form method="post" asp-page-handler="Create" style="display:flex;flex-direction:column;gap:10px;">
+        <div class="filters" style="grid-template-columns: 2fr 1fr 1fr 1fr;margin-bottom:0;">
+            <input asp-for="NewTitle" placeholder="Título do incidente/caso..." required />
+            <select asp-for="NewSeverity">
+                <option value="Critical">Critical (1h SLA)</option>
+                <option value="High" selected>High (4h SLA)</option>
+                <option value="Medium">Medium (24h SLA)</option>
+                <option value="Low">Low (72h SLA)</option>
+            </select>
+            <input asp-for="NewAffectedHost" placeholder="Host afetado (ex: APP01)" />
+            <input asp-for="NewPrimaryActor" placeholder="Ator / IP origem" />
+        </div>
+        <div class="filters" style="grid-template-columns: 1.3fr 1.2fr 1fr auto;margin-bottom:0;">
+            <input asp-for="NewMitreTags" placeholder="MITRE (ex: T1046,T1110)" />
+            <select asp-for="NewAssigneeId">
+                <option value="">Responsável: Não atribuído</option>
+                @foreach (var u in Model.Analysts)
+                {
+                    <option value="@u.Id">@u.DisplayName (@u.Role)</option>
+                }
+            </select>
+            <input asp-for="NewSourceRefId" placeholder="Ref. Alerta/INC (opcional)" />
+            <button type="submit" class="btn btn-primary">+ Criar Caso</button>
+        </div>
+        <textarea asp-for="NewDescription" rows="2" placeholder="Descrição inicial, escopo ou evidências (opcional)..."></textarea>
     </form>
-    <div style="margin-top:8px;">
-        <textarea asp-for="NewDescription" form="createCaseDesc" hidden></textarea>
-    </div>
 </section>
 
 <section class="card panel">
-    <div class="panel-header">
+    <div class="panel-header" style="flex-wrap:wrap;">
         <h2>Fila de Incidentes &amp; Casos</h2>
-        <form method="get" class="ctrl-inline" style="gap:8px;">
+        <form method="get" class="ctrl-inline" style="gap:8px;flex-wrap:wrap;">
             <select name="statusFilter" onchange="this.form.submit()">
                 <option value="">Status: Todos</option>
                 @foreach (var s in CorpSOC.Web.Data.CaseStatuses.All)
@@ -65,6 +80,10 @@
                     <option value="@s" selected="@(Model.SeverityFilter == s)">@s</option>
                 }
             </select>
+            @if (!string.IsNullOrEmpty(Model.StatusFilter) || !string.IsNullOrEmpty(Model.SeverityFilter))
+            {
+                <a class="btn btn-ghost btn-sm" asp-page="/Cases/Index" style="text-decoration:none;">Limpar</a>
+            }
         </form>
     </div>
     <div class="table-wrap">
@@ -91,6 +110,7 @@
                     var isClosed = c.Status is "Resolved" or "Closed";
                     var overdue = !isClosed && c.SlaDueAt < DateTimeOffset.UtcNow;
                     var sevClass = c.Severity is "Critical" or "High" ? "pill-drop" : (c.Severity == "Medium" ? "pill-warn" : "pill-allow");
+                    var assigneeName = c.Assignee?.DisplayName;
                     <tr>
                         <td><strong>@c.CaseNumber</strong></td>
                         <td><span class="@sevClass">@c.Severity</span></td>
@@ -99,7 +119,7 @@
                             <a class="link-light" asp-page="/Cases/Detail" asp-route-id="@c.Id">@c.Title</a>
                             @if (!string.IsNullOrWhiteSpace(c.MitreTags))
                             {
-                                <div style="margin-top:3px;">
+                                <div style="margin-top:3px;display:flex;gap:4px;flex-wrap:wrap;">
                                     @foreach (var t in c.MitreTags.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
                                     {
                                         <span class="badge badge-mitre">@t</span>
@@ -108,7 +128,16 @@
                             }
                         </td>
                         <td>@(c.AffectedHost ?? "-") / @(c.PrimaryActor ?? "-")</td>
-                        <td>@(c.Assignee?.DisplayName ?? "—")</td>
+                        <td>
+                            @if (!string.IsNullOrEmpty(assigneeName))
+                            {
+                                <span class="user-cell"><span class="avatar" style="width:24px;height:24px;font-size:10px;">@assigneeName[..Math.Min(2, assigneeName.Length)].ToUpper()</span>@assigneeName</span>
+                            }
+                            else
+                            {
+                                <span class="panel-hint">—</span>
+                            }
+                        </td>
                         <td>
                             @if (isClosed)
                             {
@@ -123,7 +152,7 @@
                                 <span class="panel-hint">@c.SlaDueAt.LocalDateTime.ToString("dd/MM HH:mm")</span>
                             }
                         </td>
-                        <td><a class="btn btn-ghost" asp-page="/Cases/Detail" asp-route-id="@c.Id">Abrir</a></td>
+                        <td><a class="btn btn-ghost btn-sm" asp-page="/Cases/Detail" asp-route-id="@c.Id" style="text-decoration:none;">Abrir</a></td>
                     </tr>
                 }
             </tbody>

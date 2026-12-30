@@ -2,29 +2,50 @@
 @model CorpSOC.Web.Pages.Admin.AuditModel
 @{
     ViewData["Title"] = "Trilha de Auditoria da Plataforma";
+    var okCount = Model.Logs.Count(l => l.Outcome == "Success");
+    var failCount = Model.Logs.Count - okCount;
 }
 
-<section class="card panel">
-    <div class="panel-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-        <div>
-            <h2>Trilha de Auditoria da Plataforma (Imutável — Hash-Chain SHA-256)</h2>
-            <span class="panel-hint">Últimos @Model.Logs.Count registros administrativos e de autenticação</span>
-        </div>
-        <button id="btnVerifyChain" type="button" class="btn btn-primary btn-sm">Verificar Integridade (SHA-256)</button>
+<section class="page-hero">
+    <div>
+        <h1 class="page-hero-title">Trilha de Auditoria Imutável (SHA-256)</h1>
+        <div class="page-hero-sub">Cadeia criptográfica hash-chain para evidência pericial de todas as ações administrativas e de autenticação.</div>
     </div>
-    <div id="chainStatus" class="panel-hint" style="margin-bottom:10px;"></div>
+    <div class="page-hero-actions">
+        <button id="btnVerifyChain" type="button" class="btn btn-primary">Verificar Integridade (SHA-256)</button>
+    </div>
+</section>
+
+<section class="kpi-grid">
+    <div class="card kpi"><div class="kpi-label">Registros Exibidos</div><div class="kpi-value">@Model.Logs.Count</div><div class="kpi-sub">Eventos mais recentes</div></div>
+    <div class="card kpi kpi-allow"><div class="kpi-label">Sucessos</div><div class="kpi-value">@okCount</div><div class="kpi-sub">Operações autorizadas</div></div>
+    <div class="card kpi kpi-drop"><div class="kpi-label">Falhas / Negados</div><div class="kpi-value">@failCount</div><div class="kpi-sub">Monitoramento de abuso</div></div>
+    <div class="card kpi kpi-alert"><div class="kpi-label">Integridade</div><div id="chainKpi" class="kpi-value" style="font-size:20px;">PENDENTE</div><div class="kpi-sub">Clique em Verificar</div></div>
+</section>
+
+<div id="chainBanner" class="banner banner-info hidden"></div>
+
+<section class="card panel">
+    <div class="panel-header">
+        <h2>Registros da Cadeia Hash-Chain</h2>
+        <span class="panel-hint">Encadeamento SHA-256 ponta a ponta</span>
+    </div>
     <div class="table-wrap">
         <table class="events-table">
             <thead>
                 <tr><th>Data/Hora</th><th>Usuário</th><th>Ação</th><th>Alvo</th><th>Resultado</th><th>IP</th><th>Hash (início)</th><th>Detalhes</th></tr>
             </thead>
             <tbody>
+                @if (Model.Logs.Count == 0)
+                {
+                    <tr><td colspan="8" class="empty">Nenhum registro de auditoria ainda.</td></tr>
+                }
                 @foreach (var log in Model.Logs)
                 {
                     var pill = log.Outcome == "Success" ? "pill-allow" : "pill-drop";
                     var h = string.IsNullOrEmpty(log.EntryHash) ? "-" : log.EntryHash[..Math.Min(12, log.EntryHash.Length)];
                     <tr>
-                        <td>@log.Timestamp.LocalDateTime.ToString("dd/MM/yyyy HH:mm:ss")</td>
+                        <td style="white-space:nowrap;">@log.Timestamp.LocalDateTime.ToString("dd/MM/yyyy HH:mm:ss")</td>
                         <td><strong>@log.Actor</strong></td>
                         <td><code>@log.Action</code></td>
                         <td>@log.Target</td>
@@ -41,16 +62,29 @@
 
 <script>
 document.getElementById('btnVerifyChain')?.addEventListener('click', async () => {
-    const el = document.getElementById('chainStatus');
-    el.textContent = 'Verificando cadeia SHA-256...';
+    const banner = document.getElementById('chainBanner');
+    const kpi = document.getElementById('chainKpi');
+    banner.className = 'banner banner-info';
+    banner.textContent = 'Verificando cadeia SHA-256...';
     try {
         const res = await fetch('/api/siem/audit/verify', { cache: 'no-store' });
         const d = await res.json();
-        el.innerHTML = d.valid
-            ? `<span class="badge badge-real">ÍNTEGRA</span> ${d.message}`
-            : `<span class="badge badge-err">ADULTERAÇÃO DETECTADA</span> ${d.message}`;
+        if (d.valid) {
+            banner.className = 'banner banner-info';
+            banner.innerHTML = `<span class="badge badge-real">ÍNTEGRA</span> &nbsp; ${d.message}`;
+            kpi.textContent = 'ÍNTEGRA';
+            kpi.style.color = '#4ade80';
+            window.__corpToast?.('Cadeia de auditoria SHA-256 verificada com sucesso!', 'ok');
+        } else {
+            banner.className = 'banner banner-err';
+            banner.innerHTML = `<span class="badge badge-err">ADULTERAÇÃO DETECTADA</span> &nbsp; ${d.message}`;
+            kpi.textContent = 'ALERTA';
+            kpi.style.color = '#f87171';
+            window.__corpToast?.('Adulteração detectada na trilha de auditoria!', 'err');
+        }
     } catch (e) {
-        el.textContent = 'Erro ao verificar cadeia: ' + e.message;
+        banner.className = 'banner banner-err';
+        banner.textContent = 'Erro ao verificar cadeia: ' + e.message;
     }
 });
 </script>

@@ -72,6 +72,7 @@
             <button type="button" class="btn btn-ghost quick-hunt" data-hunt="mitre:T1190">Exploração Web</button>
             <button type="button" class="btn btn-ghost quick-hunt" data-hunt="source:fim">Mudanças FIM</button>
             <button type="button" class="btn btn-ghost quick-hunt" data-hunt="source:corpsiem-ioc">Matches IOC</button>
+            <button type="button" class="btn btn-ghost quick-hunt" data-hunt="source:ueba">UEBA (T1078)</button>
         </div>
     </section>
 
@@ -178,7 +179,70 @@
     </section>
 </div>
 
-<!-- ==================== ABA 2: AGENTES XDR (FLEET) ==================== -->
+<!-- ==================== ABA 2: UEBA LITE (COMPORTAMENTAL) ==================== -->
+<div id="viewUeba" class="tab-view hidden">
+    <section class="page-hero">
+        <div>
+            <h1 class="page-hero-title">UEBA Lite — Detecção Comportamental</h1>
+            <div class="page-hero-sub">Baseline em memória Rust por usuário (zero JVM) — detecta <code>UEBA-NEW-HOST</code> e <code>UEBA-NEW-IP</code> (MITRE <code>T1078</code>).</div>
+        </div>
+        <div class="page-hero-actions">
+            <button id="btnRefreshUeba" class="btn btn-primary" type="button">Atualizar Baselines</button>
+        </div>
+    </section>
+
+    <section class="kpi-grid">
+        <div class="card kpi">
+            <div class="kpi-label">Usuários Monitorados</div>
+            <div id="uebaTrackedUsers" class="kpi-value">0</div>
+            <div class="kpi-sub">Perfis com baseline ativo</div>
+        </div>
+        <div class="card kpi kpi-allow">
+            <div class="kpi-label">Logins Observados</div>
+            <div id="uebaTotalAuth" class="kpi-value">0</div>
+            <div class="kpi-sub">Autenticações com sucesso</div>
+        </div>
+        <div class="card kpi kpi-alert">
+            <div class="kpi-label">Alertas UEBA (Janela)</div>
+            <div id="uebaAlertsCount" class="kpi-value">0</div>
+            <div class="kpi-sub">NEW-HOST + NEW-IP</div>
+        </div>
+    </section>
+
+    <section class="card panel">
+        <div class="panel-header">
+            <h2>Alertas Comportamentais Recentes (T1078)</h2>
+            <span id="uebaAlertsHint" class="panel-hint">0 alertas</span>
+        </div>
+        <div id="uebaAlertsList" class="alerts-list">
+            <div class="empty">Nenhuma anomalia UEBA disparada na janela atual. Clique em "+ Demo XDR" para simular.</div>
+        </div>
+    </section>
+
+    <section class="card panel">
+        <div class="panel-header">
+            <h2>Baselines Aprendidos por Usuário</h2>
+            <span id="uebaUsersHint" class="panel-hint">0 usuários</span>
+        </div>
+        <div class="table-wrap">
+            <table class="events-table">
+                <thead>
+                    <tr>
+                        <th>Usuário</th>
+                        <th>Logins</th>
+                        <th>Hosts Conhecidos</th>
+                        <th>IPs de Origem Conhecidos</th>
+                    </tr>
+                </thead>
+                <tbody id="uebaBaselinesBody">
+                    <tr><td colspan="4" class="empty">Nenhum baseline aprendido ainda.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<!-- ==================== ABA 3: AGENTES XDR (FLEET) ==================== -->
 <div id="viewAgents" class="tab-view hidden">
     <section class="card panel">
         <div class="panel-header">
@@ -260,9 +324,16 @@
 <!-- ==================== ABA 5: VULNERABILIDADES (CVE) & PORTAS ==================== -->
 <div id="viewVulns" class="tab-view hidden">
     <section class="card panel">
-        <div class="panel-header">
-            <h2>Vulnerabilidades Detectadas (Catálogo CVE Offline)</h2>
-            <span id="vulnsCountHint" class="panel-hint">0 CVEs</span>
+        <div class="panel-header" style="flex-wrap:wrap;">
+            <div>
+                <h2>Vulnerabilidades Detectadas (Catálogo CVE Offline — CISA KEV + NVD/OSV)</h2>
+                <span id="vulnsCountHint" class="panel-hint">0 CVEs</span>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                <span id="cveCatalogBadge" class="badge badge-mitre">Catálogo: — CVEs</span>
+                <input id="vulnFilterInput" type="text" placeholder="Filtrar CVE, host ou pacote..." style="max-width:220px;" />
+                <button id="btnReloadCves" class="btn btn-primary btn-sm" type="button">Recarregar CVEs</button>
+            </div>
         </div>
         <div class="table-wrap">
             <table class="events-table">
@@ -368,9 +439,10 @@
     </section>
 
     <section class="card panel">
-        <div class="panel-header">
+        <div class="panel-header" style="flex-wrap:wrap;">
             <h2>Catálogo de Regras Ativas no Motor Rust (`engine/rules/*.yml`)</h2>
-            <div style="display:flex;gap:10px;align-items:center;">
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                <input id="rulesFilterInput" type="text" placeholder="Filtrar por ID, nome ou MITRE..." style="min-width:230px;" />
                 <span id="rulesCountHint" class="panel-hint">0 regras</span>
                 <button id="btnSyncRules" class="btn btn-primary" type="button">Sincronizar Regras Wazuh</button>
             </div>
@@ -498,5 +570,16 @@
             <button id="btnCloseModal" class="btn btn-ghost" type="button">Fechar</button>
         </div>
         <pre id="modalJson" class="json-pre"></pre>
+    </div>
+</div>
+
+<div id="diagModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+        <div class="panel-header">
+            <h2>Diagnóstico do Motor CorpSIEM (v4.2)</h2>
+            <button id="btnCloseDiagModal" class="btn btn-ghost" type="button">Fechar</button>
+        </div>
+        <div id="diagSummary" class="diag-grid"></div>
+        <pre id="diagJson" class="json-pre" style="max-height:42vh;"></pre>
     </div>
 </div>

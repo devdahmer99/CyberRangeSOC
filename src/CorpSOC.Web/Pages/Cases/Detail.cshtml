@@ -11,22 +11,34 @@
 else
 {
     var c = Model.Case;
-    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+    var isClosed = c.Status is "Resolved" or "Closed";
+    var overdue = !isClosed && c.SlaDueAt < DateTimeOffset.UtcNow;
+
+    <section class="page-hero">
         <div>
-            <a asp-page="/Cases/Index" class="panel-hint">&larr; Voltar para Incidentes &amp; Cases</a>
-            <h2 style="margin:4px 0;">@c.CaseNumber — @c.Title</h2>
-            <div class="panel-hint">
-                Aberto por <strong>@c.CreatedBy</strong> em @c.CreatedAt.LocalDateTime.ToString("dd/MM/yyyy HH:mm") &middot;
-                Host: <strong>@(c.AffectedHost ?? "-")</strong> &middot;
-                Ator/IP: <strong>@(c.PrimaryActor ?? "-")</strong> &middot;
-                SLA: <strong>@c.SlaDueAt.LocalDateTime.ToString("dd/MM/yyyy HH:mm")</strong>
+            <a asp-page="/Cases/Index" class="panel-hint" style="text-decoration:none;">&larr; Voltar para Incidentes &amp; Cases</a>
+            <h1 class="page-hero-title" style="margin-top:4px;">@c.CaseNumber — @c.Title</h1>
+            <div class="chip-row" style="margin-top:8px;">
+                <span class="chip">Aberto por: <strong>@c.CreatedBy</strong></span>
+                <span class="chip">Data: <strong>@c.CreatedAt.LocalDateTime.ToString("dd/MM/yyyy HH:mm")</strong></span>
+                <span class="chip">Host: <strong>@(c.AffectedHost ?? "-")</strong></span>
+                <span class="chip">Ator/IP: <strong>@(c.PrimaryActor ?? "-")</strong></span>
+                <span class="chip">SLA: <strong>@c.SlaDueAt.LocalDateTime.ToString("dd/MM/yyyy HH:mm")</strong></span>
             </div>
         </div>
-        <div style="display:flex;gap:8px;align-items:center;">
+        <div class="page-hero-actions">
             <span class="badge @(c.Severity is "Critical" or "High" ? "badge-err" : "badge-sim")">@c.Severity</span>
             <span class="badge badge-mitre">@c.Status</span>
+            @if (overdue)
+            {
+                <span class="badge badge-err">SLA VENCIDO</span>
+            }
+            else if (isClosed)
+            {
+                <span class="badge badge-real">CONCLUÍDO</span>
+            }
         </div>
-    </div>
+    </section>
 
     @if (!string.IsNullOrEmpty(Model.StatusMessage))
     {
@@ -37,7 +49,7 @@ else
         <section class="card panel">
             <div class="panel-header"><h2>Atualizar Triagem &amp; Atribuição</h2></div>
             <form method="post" asp-page-handler="Update" asp-route-id="@c.Id" class="auth-form">
-                <div class="filters" style="grid-template-columns:1fr 1fr 1fr;">
+                <div class="filters" style="grid-template-columns:1fr 1fr 1fr;margin-bottom:0;">
                     <label class="field">
                         <span>Status</span>
                         <select asp-for="Status">
@@ -69,32 +81,37 @@ else
                 </div>
                 <label class="field">
                     <span>Descrição / Escopo da investigação</span>
-                    <textarea asp-for="Description" rows="4"></textarea>
+                    <textarea asp-for="Description" rows="5"></textarea>
                 </label>
-                <div style="display:flex;gap:8px;">
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
                     <button type="submit" class="btn btn-primary">Salvar Alterações</button>
                     @if (!string.IsNullOrWhiteSpace(c.PrimaryActor) && !c.PrimaryActor.StartsWith("host:"))
                     {
-                        <a class="btn btn-ghost" asp-page="/Index">Ir ao SIEM p/ Buscar @c.PrimaryActor</a>
+                        <a class="btn btn-ghost" asp-page="/Index" style="text-decoration:none;">Ir ao SIEM p/ Buscar @c.PrimaryActor</a>
                     }
                 </div>
             </form>
         </section>
 
         <section class="card panel">
-            <div class="panel-header"><h2>Timeline de Auditoria do Caso</h2></div>
-            <div class="alerts-list" style="max-height:290px;overflow-y:auto;">
-                @foreach (var h in c.History.OrderByDescending(x => x.Timestamp))
-                {
-                    <div class="rule-card" style="padding:10px;">
-                        <div class="rule-head">
-                            <strong>@h.Action</strong>
-                            <span class="rule-id">@h.Timestamp.LocalDateTime.ToString("dd/MM HH:mm")</span>
+            <div class="panel-header">
+                <h2>Timeline de Auditoria</h2>
+                <span class="panel-hint">@c.History.Count evento(s)</span>
+            </div>
+            <div style="max-height:320px;overflow-y:auto;padding-right:4px;">
+                <div class="timeline-rail">
+                    @foreach (var h in c.History.OrderByDescending(x => x.Timestamp))
+                    {
+                        <div class="timeline-item">
+                            <div class="rule-head">
+                                <strong>@h.Action</strong>
+                                <span class="rule-id">@h.Timestamp.LocalDateTime.ToString("dd/MM HH:mm")</span>
+                            </div>
+                            <div class="rule-desc">@h.Details</div>
+                            <div class="rule-id" style="margin-top:3px;">por @h.Actor</div>
                         </div>
-                        <div class="rule-desc">@h.Details</div>
-                        <div class="rule-id">por @h.Actor</div>
-                    </div>
-                }
+                    }
+                </div>
             </div>
         </section>
     </div>
@@ -103,7 +120,7 @@ else
         <div class="panel-header">
             <h2>Notas de Investigação &amp; Evidências (@c.Comments.Count)</h2>
         </div>
-        <form method="post" asp-page-handler="Comment" asp-route-id="@c.Id" style="display:flex;gap:8px;margin-bottom:14px;">
+        <form method="post" asp-page-handler="Comment" asp-route-id="@c.Id" style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
             <input asp-for="NewComment" class="search-input" placeholder="Registre evidências, hashes, comandos executados ou conclusão..." required />
             <button type="submit" class="btn btn-primary">Adicionar Nota</button>
         </form>
@@ -117,10 +134,13 @@ else
             {
                 <div class="rule-card">
                     <div class="rule-head">
-                        <strong>@cm.Author</strong>
+                        <span class="user-cell">
+                            <span class="avatar" style="width:26px;height:26px;font-size:11px;">@cm.Author[..Math.Min(2, cm.Author.Length)].ToUpper()</span>
+                            <strong>@cm.Author</strong>
+                        </span>
                         <span class="rule-id">@cm.CreatedAt.LocalDateTime.ToString("dd/MM/yyyy HH:mm")</span>
                     </div>
-                    <div style="white-space:pre-wrap;">@cm.Content</div>
+                    <div style="white-space:pre-wrap;font-size:13px;">@cm.Content</div>
                 </div>
             }
         </div>

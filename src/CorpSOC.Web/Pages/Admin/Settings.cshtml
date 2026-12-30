@@ -4,6 +4,18 @@
     ViewData["Title"] = "Configurações, API Keys & Onboarding";
 }
 
+<section class="page-hero">
+    <div>
+        <h1 class="page-hero-title">Configurações, Active Directory &amp; API Keys</h1>
+        <div class="page-hero-sub">Gerencie parâmetros do motor Rust, integração híbrida AD/LDAP e onboarding seguro de agentes Windows/Linux.</div>
+    </div>
+    <div class="page-hero-actions chip-row">
+        <span class="chip">Engine: <strong>@Model.EnginePublicUrl</strong></span>
+        <span class="chip">Retenção: <strong>@Model.RetentionDays dias</strong></span>
+        <span class="chip">API Keys: <strong>@Model.ApiKeys.Count(k => !k.IsRevoked) ativas</strong></span>
+    </div>
+</section>
+
 @if (!string.IsNullOrEmpty(Model.StatusMessage))
 {
     <div class="banner @(Model.IsError ? "banner-err" : "banner-info")">@Model.StatusMessage</div>
@@ -12,7 +24,10 @@
 {
     <div class="banner banner-warn">
         <strong>Nova chave de API criada (copie agora — não será exibida novamente):</strong>
-        <div style="margin-top:6px;"><code>@Model.NewPlaintextKey</code></div>
+        <div class="code-box" style="margin-top:8px;">
+            <pre id="newApiKeyCode" class="json-pre">@Model.NewPlaintextKey</pre>
+            <button type="button" class="btn-copy" data-copy-target="newApiKeyCode">Copiar</button>
+        </div>
     </div>
 }
 
@@ -36,7 +51,7 @@
                 <input asp-for="AllowActiveDirectoryAuth" type="checkbox" />
                 <span>Habilitar mapeamento híbrido Active Directory (IIS / Windows Auth)</span>
             </label>
-            <div class="filters" style="grid-template-columns:1fr 1fr 1fr;">
+            <div class="filters" style="grid-template-columns:1fr 1fr 1fr;margin-bottom:0;">
                 <label class="field"><span>Domínio AD</span><input asp-for="AdDomainName" /></label>
                 <label class="field"><span>Grupo Admin</span><input asp-for="AdAdminGroup" /></label>
                 <label class="field"><span>Grupo Analista</span><input asp-for="AdAnalystGroup" /></label>
@@ -47,14 +62,20 @@
 
     <section class="card panel">
         <div class="panel-header"><h2>Onboarding de Agentes Windows (Copy &amp; Paste)</h2></div>
-        <p class="rule-desc">Execute este comando em um PowerShell como Administrador nas VMs <strong>DC01</strong>, <strong>APP01</strong> ou <strong>CORP1</strong>:</p>
-        <div class="field" style="margin-bottom:10px;">
+        <p class="rule-desc">Execute em um PowerShell como Administrador nas VMs <strong>DC01</strong>, <strong>APP01</strong> ou <strong>CORP1</strong>:</p>
+        <div class="field" style="margin-bottom:12px;">
             <span>Coleta completa (Heartbeat + Logs + FIM SHA-256 + SCA CIS + CVEs):</span>
-            <pre class="json-pre">powershell -ExecutionPolicy Bypass -File .\scripts\Start-CorpSiemShipper.ps1 -EngineUrl "@Model.EnginePublicUrl"</pre>
+            <div class="code-box">
+                <pre id="onboardCmd1" class="json-pre">powershell -ExecutionPolicy Bypass -File .\scripts\Start-CorpSiemShipper.ps1 -EngineUrl "@Model.EnginePublicUrl"</pre>
+                <button type="button" class="btn-copy" data-copy-target="onboardCmd1">Copiar</button>
+            </div>
         </div>
         <div class="field">
             <span>Instalar como Serviço / Tarefa Agendada (SYSTEM) + Active Response:</span>
-            <pre class="json-pre">powershell -ExecutionPolicy Bypass -File .\scripts\Start-CorpSiemShipper.ps1 -EngineUrl "@Model.EnginePublicUrl" -EnableActiveResponse -InstallScheduledTask</pre>
+            <div class="code-box">
+                <pre id="onboardCmd2" class="json-pre">powershell -ExecutionPolicy Bypass -File .\scripts\Start-CorpSiemShipper.ps1 -EngineUrl "@Model.EnginePublicUrl" -EnableActiveResponse -InstallScheduledTask</pre>
+                <button type="button" class="btn-copy" data-copy-target="onboardCmd2">Copiar</button>
+            </div>
         </div>
     </section>
 </div>
@@ -68,7 +89,7 @@
             <option value="rules:manage">rules:manage</option>
             <option value="readonly">readonly</option>
         </select>
-        <button type="submit" class="btn btn-primary">Gerar Nova Chave</button>
+        <button type="submit" class="btn btn-primary">+ Gerar Nova Chave</button>
     </form>
 
     <div class="table-wrap">
@@ -104,7 +125,7 @@
                             {
                                 <form method="post" asp-page-handler="RevokeKey">
                                     <input type="hidden" name="id" value="@k.Id" />
-                                    <button type="submit" class="btn btn-ghost">Revogar</button>
+                                    <button type="submit" class="btn btn-danger btn-sm">Revogar</button>
                                 </form>
                             }
                         </td>

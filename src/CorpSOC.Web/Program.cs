@@ -181,6 +181,18 @@ app.MapGet("/api/siem/vulnerabilities", (SiemEngineClient siem, string? host, Ca
     ProxyGet(siem, string.IsNullOrWhiteSpace(host) ? "/api/v1/vulnerabilities" : $"/api/v1/vulnerabilities?host={Uri.EscapeDataString(host)}", ct)).RequireAuthorization();
 app.MapGet("/api/siem/inventory", (SiemEngineClient siem, CancellationToken ct) => ProxyGet(siem, "/api/v1/inventory", ct)).RequireAuthorization();
 app.MapGet("/api/siem/active-response", (SiemEngineClient siem, CancellationToken ct) => ProxyGet(siem, "/api/v1/active-response", ct)).RequireAuthorization();
+app.MapGet("/api/siem/ueba/baselines", (SiemEngineClient siem, CancellationToken ct) => ProxyGet(siem, "/api/v1/ueba/baselines", ct)).RequireAuthorization();
+app.MapGet("/api/siem/diagnostics", (SiemEngineClient siem, CancellationToken ct) => ProxyGet(siem, "/api/v1/diagnostics", ct)).RequireAuthorization();
+app.MapPost("/api/siem/cves/reload", async (
+    SiemEngineClient siem,
+    AuditTrailService audit,
+    HttpContext http,
+    CancellationToken ct) =>
+{
+    var (code, body) = await siem.PostJsonRawAsync("/api/v1/cves/reload", new { }, ct);
+    await audit.LogAsync(http.User.Identity?.Name ?? "unknown", "cves.reload", "engine", code is >= 200 and < 300 ? "Success" : "Failure", body);
+    return Results.Content(body, "application/json", Encoding.UTF8, code);
+}).RequireAuthorization(new AuthorizeAttribute { Roles = AppRoles.CanManageRules });
 app.MapGet("/api/siem/suppressions", (SiemEngineClient siem, CancellationToken ct) => ProxyGet(siem, "/api/v1/suppressions", ct)).RequireAuthorization();
 
 app.MapPost("/api/siem/suppressions", async (

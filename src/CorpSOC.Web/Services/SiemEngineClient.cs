@@ -354,6 +354,30 @@ public sealed class SiemEngineClient(HttpClient http, IOptions<SiemEngineOptions
         winLines.AppendLine(JsonSerializer.Serialize(new
         {
             host = "CORP1-DEMO",
+            channel = "Security",
+            provider = "Microsoft-Windows-Security-Auditing",
+            event_id = 4624,
+            record_id = 9101,
+            time_created = DateTimeOffset.UtcNow.AddSeconds(-55).ToString("o"),
+            level = "Information",
+            message = "[SIMULADO] An account was successfully logged on.",
+            data = new { TargetUserName = "ana.souza", TargetDomainName = "CORP", IpAddress = "192.168.10.50", LogonType = "3" }
+        }));
+        winLines.AppendLine(JsonSerializer.Serialize(new
+        {
+            host = "DC01-DEMO",
+            channel = "Security",
+            provider = "Microsoft-Windows-Security-Auditing",
+            event_id = 4624,
+            record_id = 9102,
+            time_created = DateTimeOffset.UtcNow.AddSeconds(-15).ToString("o"),
+            level = "Information",
+            message = "[SIMULADO] An account was successfully logged on.",
+            data = new { TargetUserName = "ana.souza", TargetDomainName = "CORP", IpAddress = "10.99.99.1", LogonType = "3" }
+        }));
+        winLines.AppendLine(JsonSerializer.Serialize(new
+        {
+            host = "CORP1-DEMO",
             channel = "Microsoft-Windows-PowerShell/Operational",
             provider = "Microsoft-Windows-PowerShell",
             event_id = 4104,

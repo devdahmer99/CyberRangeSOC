@@ -9,52 +9,91 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Login — CorpSIEM XDR</title>
+    <title>Login — CorpSIEM XDR v4.2</title>
     <link rel="stylesheet" href="~/css/soc.css" asp-append-version="true" />
 </head>
 <body class="auth-body">
-    <div class="auth-card card">
-        <div class="auth-brand">
-            <span class="brand-dot"></span>
+    <div class="login-shell">
+        <aside class="login-showcase">
             <div>
-                <div class="brand-title">CorpSIEM <span class="brand-sub">XDR Platform</span></div>
-                <div class="brand-meta">Acesso autenticado &middot; RBAC &amp; Auditoria</div>
+                <div class="auth-brand" style="margin-bottom:18px;">
+                    <div class="brand-shield">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                            <path d="m9 12 2 2 4-4" />
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="brand-title">CorpSIEM <span class="brand-sub">XDR v4.2</span></div>
+                        <div class="brand-meta">Rust Tantivy Engine &middot; ASP.NET Core 10</div>
+                    </div>
+                </div>
+                <h1 style="margin:0 0 8px;font-size:22px;line-height:1.25;">Defesa corporativa ultraleve, 100% pronta para operação offline.</h1>
+                <p style="margin:0;color:var(--muted);font-size:13px;">Correlação MITRE ATT&amp;CK, resposta ativa com contenção de host, forense remota e compliance contínuo em 62 MB de RSS.</p>
             </div>
-        </div>
 
-        @if (!string.IsNullOrEmpty(Model.ErrorMessage))
-        {
-            <div class="banner banner-err">@Model.ErrorMessage</div>
-        }
-
-        <form method="post" class="auth-form">
-            <label class="field">
-                <span>Usuário</span>
-                <input asp-for="Username" type="text" autocomplete="username" placeholder="admin" autofocus required />
-            </label>
-            <label class="field">
-                <span>Senha</span>
-                <input asp-for="Password" type="password" autocomplete="current-password" placeholder="••••••••" required />
-            </label>
-            <label class="field">
-                <span>Código MFA (6 dígitos, se ativado)</span>
-                <input asp-for="TotpCode" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000" />
-            </label>
-            <label class="ctrl-inline" style="margin:4px 0;">
-                <input asp-for="RememberMe" type="checkbox" />
-                <span>Manter sessão ativa neste navegador (8h)</span>
-            </label>
-            <button type="submit" class="btn btn-primary" style="width:100%;padding:10px;">Entrar no CorpSIEM</button>
-        </form>
-
-        <div class="auth-hint">
-            <div><strong>Primeiro acesso (lab):</strong></div>
-            <div><code>admin</code> / <code>Admin@CorpSec2026!</code> (Admin)</div>
-            <div><code>analista</code> / <code>Soc@2026!</code> (Analista L2)</div>
-            <div class="panel-hint" style="margin-top:6px;">
-                Autenticação local híbrida (SQLite PBKDF2). Integração opcional com Active Directory configurável em <em>Configurações</em>.
+            <div class="login-features">
+                <div class="login-feat">
+                    <span class="login-feat-dot"></span>
+                    <div><strong>3.084+ Regras Ativas</strong><div class="panel-hint">Sigma HQ + Wazuh v4.9.0 + packs nativos (75.236 EPS)</div></div>
+                </div>
+                <div class="login-feat">
+                    <span class="login-feat-dot" style="background:var(--accent);box-shadow:0 0 8px var(--accent);"></span>
+                    <div><strong>1.889+ CVEs &amp; UEBA Lite</strong><div class="panel-hint">CISA KEV, FIRST EPSS, NVD/OSV e detecção T1078 em Rust</div></div>
+                </div>
+                <div class="login-feat">
+                    <span class="login-feat-dot" style="background:var(--warn);box-shadow:0 0 8px var(--warn);"></span>
+                    <div><strong>Auditoria Imutável &amp; Compliance</strong><div class="panel-hint">Hash-Chain SHA-256 &middot; LGPD, ISO 27001, PCI-DSS, NIST, HIPAA e GDPR</div></div>
+                </div>
             </div>
-        </div>
+
+            <div class="chip-row">
+                <span class="chip"><strong>RBAC</strong> granular</span>
+                <span class="chip"><strong>MFA</strong> TOTP</span>
+                <span class="chip"><strong>SSO</strong> LDAP/OIDC/SAML</span>
+            </div>
+        </aside>
+
+        <section class="login-form-pane">
+            <div>
+                <h2 style="margin:0 0 4px;font-size:19px;">Acessar Console SOC</h2>
+                <div class="panel-hint">Autentique-se para gerenciar alertas, agentes e incidentes.</div>
+            </div>
+
+            @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+            {
+                <div class="banner banner-err">@Model.ErrorMessage</div>
+            }
+
+            <form method="post" class="auth-form">
+                <label class="field">
+                    <span>Usuário</span>
+                    <input asp-for="Username" type="text" autocomplete="username" placeholder="admin" autofocus required />
+                </label>
+                <label class="field">
+                    <span>Senha</span>
+                    <input asp-for="Password" type="password" autocomplete="current-password" placeholder="••••••••" required />
+                </label>
+                <label class="field">
+                    <span>Código MFA (6 dígitos, se ativado)</span>
+                    <input asp-for="TotpCode" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000" />
+                </label>
+                <label class="ctrl-inline" style="margin:4px 0;">
+                    <input asp-for="RememberMe" type="checkbox" />
+                    <span>Manter sessão ativa neste navegador (8h)</span>
+                </label>
+                <button type="submit" class="btn btn-primary" style="width:100%;padding:11px;font-size:13.5px;">Entrar no CorpSIEM</button>
+            </form>
+
+            <div class="auth-hint">
+                <div><strong>Primeiro acesso (lab):</strong></div>
+                <div><code>admin</code> / <code>Admin@CorpSec2026!</code> (Admin)</div>
+                <div><code>analista</code> / <code>Soc@2026!</code> (Analista L2)</div>
+                <div class="panel-hint" style="margin-top:6px;">
+                    Autenticação local híbrida (PBKDF2). Integração opcional com Active Directory / OIDC / SAML em <em>Config</em>.
+                </div>
+            </div>
+        </section>
     </div>
 </body>
 </html>

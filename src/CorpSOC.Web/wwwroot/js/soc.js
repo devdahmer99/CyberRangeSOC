@@ -41,6 +41,7 @@
 
     const tabViews = {
         siem: 'viewSiem',
+        ueba: 'viewUeba',
         agents: 'viewAgents',
         fim: 'viewFim',
         sca: 'viewSca',
@@ -362,6 +363,9 @@
                     ? `<button class="btn btn-ghost btn-sm" type="button" onclick="window.__corpIso('${escapeHtml(a.host)}', false)">Liberar Host</button>`
                     : `<button class="btn btn-danger btn-sm" type="button" onclick="window.__corpIso('${escapeHtml(a.host)}', true)">Isolar Host</button>`;
                 const forBtn = `<button class="btn btn-ghost btn-sm" type="button" onclick="window.__corpForensics('${escapeHtml(a.host)}')">Forense</button>`;
+                const cpuPct = Math.min(100, Math.max(0, Math.round(Number(a.cpu_percent || 0))));
+                const cpuCls = cpuPct >= 85 ? 'crit' : (cpuPct >= 60 ? 'warn' : 'ok');
+                const ramCls = ramPct >= 85 ? 'crit' : (ramPct >= 65 ? 'warn' : '');
                 return `
                     <div class="rule-card"${a.isolated ? ' style="border-color:rgba(248,81,73,.7);box-shadow:0 0 0 1px rgba(248,81,73,.25);"' : ''}>
                         <div class="rule-head">
@@ -370,7 +374,19 @@
                         </div>
                         <div class="rule-desc">${escapeHtml(a.os || '-')} &middot; Papel: <strong>${escapeHtml(a.role || '-')}</strong></div>
                         ${a.isolated ? `<div class="rule-id" style="color:#ff7b72;">Quarentena ativa${a.isolation_reason ? ': ' + escapeHtml(a.isolation_reason) : ''}</div>` : ''}
-                        <div class="rule-id">CPU: ${a.cpu_percent ?? 0}% &middot; RAM: ${a.ram_used_mb ?? 0}/${a.ram_total_mb ?? 0} MB (${ramPct}%) &middot; Disco livre: ${a.disk_free_gb ?? 0} GB</div>
+                        <div class="meter-group">
+                            <div class="meter-row">
+                                <span class="meter-label">CPU</span>
+                                <div class="meter-track"><div class="meter-fill ${cpuCls}" style="width:${cpuPct}%"></div></div>
+                                <span>${cpuPct}%</span>
+                            </div>
+                            <div class="meter-row">
+                                <span class="meter-label">RAM</span>
+                                <div class="meter-track"><div class="meter-fill ${ramCls}" style="width:${ramPct}%"></div></div>
+                                <span>${ramPct}%</span>
+                            </div>
+                        </div>
+                        <div class="rule-id" style="margin-top:4px;">RAM: ${a.ram_used_mb ?? 0}/${a.ram_total_mb ?? 0} MB &middot; Disco livre: ${a.disk_free_gb ?? 0} GB</div>
                         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
                             ${scaBadge}
                             ${vulnBadge}
@@ -577,30 +593,45 @@
     }
 
     // ==================== ABA 5: VULNERABILIDADES & PORTAS ====================
+    let lastVulnsCache = [];
+    function renderVulnsTable() {
+        const tbody = $('vulnsBody');
+        const q = ($('vulnFilterInput')?.value || '').trim().toLowerCase();
+        const filtered = q
+            ? lastVulnsCache.filter((v) => `${v.host} ${v.cve} ${v.package_name} ${v.description}`.toLowerCase().includes(q))
+            : lastVulnsCache;
+        $('vulnsCountHint').textContent = `${filtered.length} de ${lastVulnsCache.length} vulnerabilidades`;
+        tbody.innerHTML = filtered.length === 0
+            ? '<tr><td colspan="6" class="empty">Nenhuma CVE encontrada com o filtro atual.</td></tr>'
+            : filtered.map((v) => `
+                <tr>
+                    <td><strong>${escapeHtml(v.host)}</strong></td>
+                    <td><span class="pill-drop">${escapeHtml(v.cve)}</span></td>
+                    <td>CVSS <strong>${v.cvss}</strong> (${escapeHtml(v.severity)}) ${v.kev ? '<span class="badge badge-err">CISA KEV</span>' : ''}</td>
+                    <td>${escapeHtml(v.package_name)}</td>
+                    <td><code>${escapeHtml(v.installed_version)} &lt; ${escapeHtml(v.fixed_version)}</code></td>
+                    <td class="msg-cell">${escapeHtml(v.description)}<div class="alert-response">Fix: ${escapeHtml(v.remediation)}</div></td>
+                </tr>`).join('');
+    }
+
     async function loadVulns() {
         const tbody = $('vulnsBody');
         const portsGrid = $('inventoryPortsGrid');
         try {
-            const [vRes, iRes] = await Promise.all([
+            const [vRes, iRes, dRes] = await Promise.all([
                 fetch('/api/siem/vulnerabilities', { cache: 'no-store' }),
-                fetch('/api/siem/inventory', { cache: 'no-store' })
+                fetch('/api/siem/inventory', { cache: 'no-store' }),
+                fetch('/api/siem/diagnostics', { cache: 'no-store' }).catch(() => null)
             ]);
             const vData = await vRes.json();
             const iData = await iRes.json();
+            if (dRes && dRes.ok && $('cveCatalogBadge')) {
+                const diag = await dRes.json();
+                $('cveCatalogBadge').textContent = `Catálogo: ${diag.cve_catalog_total ?? '—'} CVEs`;
+            }
 
-            const vulns = vData.vulnerabilities || [];
-            $('vulnsCountHint').textContent = `${vulns.length} vulnerabilidades ativas`;
-            tbody.innerHTML = vulns.length === 0
-                ? '<tr><td colspan="6" class="empty">Nenhuma CVE encontrada nos pacotes inventariados.</td></tr>'
-                : vulns.map((v) => `
-                    <tr>
-                        <td><strong>${escapeHtml(v.host)}</strong></td>
-                        <td><span class="pill-drop">${escapeHtml(v.cve)}</span></td>
-                        <td>CVSS <strong>${v.cvss}</strong> (${escapeHtml(v.severity)}) ${v.kev ? '<span class="badge badge-err">CISA KEV</span>' : ''}</td>
-                        <td>${escapeHtml(v.package_name)}</td>
-                        <td><code>${escapeHtml(v.installed_version)} &lt; ${escapeHtml(v.fixed_version)}</code></td>
-                        <td class="msg-cell">${escapeHtml(v.description)}<div class="alert-response">Fix: ${escapeHtml(v.remediation)}</div></td>
-                    </tr>`).join('');
+            lastVulnsCache = vData.vulnerabilities || [];
+            renderVulnsTable();
 
             const invs = iData.inventories || [];
             portsGrid.innerHTML = invs.length === 0
@@ -726,20 +757,18 @@
     });
 
     // ==================== ABA 7: REGRAS YAML, MITRE HEATMAP & IOCs ====================
-    async function loadRules() {
+    let lastRulesCache = [];
+    function renderRulesGrid() {
         const grid = $('rulesGrid');
-        const iocsBody = $('iocsBody');
-        const heatmap = $('mitreHeatmap');
-        try {
-            const [rRes, iRes, mRes] = await Promise.all([
-                fetch('/api/siem/rules', { cache: 'no-store' }),
-                fetch('/api/siem/iocs', { cache: 'no-store' }),
-                fetch('/api/siem/mitre-matrix', { cache: 'no-store' })
-            ]);
-            const data = await rRes.json();
-            const rules = data.rules || [];
-            $('rulesCountHint').textContent = `${rules.length} regras carregadas`;
-            grid.innerHTML = rules.map((r) => {
+        const q = ($('rulesFilterInput')?.value || '').trim().toLowerCase();
+        const filtered = q
+            ? lastRulesCache.filter((r) => `${r.id} ${r.name} ${r.description || ''} ${(r.mitre || []).join(' ')}`.toLowerCase().includes(q))
+            : lastRulesCache;
+        const shown = filtered.slice(0, 120);
+        $('rulesCountHint').textContent = `${filtered.length} de ${lastRulesCache.length} regras (exibindo ${shown.length})`;
+        grid.innerHTML = shown.length === 0
+            ? '<div class="empty">Nenhuma regra corresponde ao filtro.</div>'
+            : shown.map((r) => {
                 const mitre = (r.mitre || []).map((m) => `<span class="badge badge-mitre">${escapeHtml(m)}</span>`).join(' ');
                 const th = r.threshold
                     ? `<div class="rule-id">Threshold: ${r.threshold.count} ${escapeHtml(r.threshold.distinct ? 'distintos(' + r.threshold.distinct + ')' : 'eventos')} por ${escapeHtml(r.threshold.group_by)} em ${r.threshold.window_secs}s</div>`
@@ -756,6 +785,21 @@
                         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">${mitre}</div>
                     </div>`;
             }).join('');
+    }
+
+    async function loadRules() {
+        const grid = $('rulesGrid');
+        const iocsBody = $('iocsBody');
+        const heatmap = $('mitreHeatmap');
+        try {
+            const [rRes, iRes, mRes] = await Promise.all([
+                fetch('/api/siem/rules', { cache: 'no-store' }),
+                fetch('/api/siem/iocs', { cache: 'no-store' }),
+                fetch('/api/siem/mitre-matrix', { cache: 'no-store' })
+            ]);
+            const data = await rRes.json();
+            lastRulesCache = data.rules || [];
+            renderRulesGrid();
 
             const mData = await mRes.json();
             const techs = mData.techniques || [];
@@ -843,9 +887,63 @@
                 </tr>`).join('');
     }
 
+    // ==================== ABA 2: UEBA LITE ====================
+    async function loadUeba() {
+        const body = $('uebaBaselinesBody');
+        const alertsEl = $('uebaAlertsList');
+        try {
+            const win = $('siemWindow')?.value || '1440';
+            const [bRes, aRes] = await Promise.all([
+                fetch('/api/siem/ueba/baselines', { cache: 'no-store' }),
+                fetch(`/api/siem/overview?source=ueba&kind=alert&windowMinutes=${win}&limit=50`, { cache: 'no-store' })
+            ]);
+            const bData = await bRes.json();
+            const users = bData.users || [];
+            if ($('uebaTrackedUsers')) $('uebaTrackedUsers').textContent = bData.tracked_users ?? users.length;
+            if ($('uebaTotalAuth')) $('uebaTotalAuth').textContent = bData.total_auth_observed ?? 0;
+            if ($('uebaUsersHint')) $('uebaUsersHint').textContent = `${users.length} perfis com baseline`;
+
+            if (body) {
+                body.innerHTML = users.length === 0
+                    ? '<tr><td colspan="4" class="empty">Nenhum baseline aprendido ainda.</td></tr>'
+                    : users.map((u) => `
+                        <tr>
+                            <td><div class="user-cell"><span class="avatar">${escapeHtml((u.user || '?').slice(0, 2).toUpperCase())}</span><strong>${escapeHtml(u.user)}</strong></div></td>
+                            <td><span class="badge badge-real">${u.auth_count}</span></td>
+                            <td>${(u.known_hosts || []).map((h) => `<span class="badge badge-mitre">${escapeHtml(h)}</span>`).join(' ') || '—'}</td>
+                            <td>${(u.known_ips || []).map((ip) => `<span class="badge badge-neutral">${escapeHtml(ip)}</span>`).join(' ') || '—'}</td>
+                        </tr>`).join('');
+            }
+
+            if (aRes.ok && alertsEl) {
+                const ov = await aRes.json();
+                const alerts = (ov.events && ov.events.events) || [];
+                if ($('uebaAlertsCount')) $('uebaAlertsCount').textContent = alerts.length;
+                if ($('uebaAlertsHint')) $('uebaAlertsHint').textContent = `${alerts.length} anomalias T1078`;
+                alertsEl.innerHTML = alerts.length === 0
+                    ? '<div class="empty">Nenhuma anomalia UEBA disparada na janela atual. Clique em "+ Demo XDR" para simular.</div>'
+                    : alerts.map((a, idx) => `
+                        <div class="alert-card sev-high" data-ueba-idx="${idx}">
+                            <div>
+                                <div class="alert-title">${sevPill(a.severity)} &nbsp; ${escapeHtml(a.rule_id || 'UEBA')} — ${escapeHtml(a.rule_name || a.message)}</div>
+                                <div class="alert-meta">Usuário: <strong>${escapeHtml(a.user || '-')}</strong> &middot; Host: <strong>${escapeHtml(a.host || '-')}</strong> &middot; IP: <strong>${escapeHtml(a.src_ip || '-')}</strong> &middot; ${escapeHtml(formatTime(a.timestamp))}</div>
+                                <div class="alert-meta">${escapeHtml(a.message)}</div>
+                            </div>
+                            <span class="badge badge-mitre">T1078</span>
+                        </div>`).join('');
+                alertsEl.querySelectorAll('[data-ueba-idx]').forEach((card) => {
+                    card.addEventListener('click', () => openModal('Alerta UEBA', alerts[Number(card.getAttribute('data-ueba-idx'))]));
+                });
+            }
+        } catch (err) {
+            if (body) body.innerHTML = `<tr><td colspan="4" class="empty">Erro ao carregar UEBA: ${escapeHtml(err.message)}</td></tr>`;
+        }
+    }
+
     // -------------------- REFRESH & EVENTOS --------------------
     function refreshActiveTab() {
         if (activeTab === 'siem') loadSiemOverview();
+        else if (activeTab === 'ueba') loadUeba();
         else if (activeTab === 'agents') loadAgents();
         else if (activeTab === 'fim') loadFim();
         else if (activeTab === 'sca') loadSca();
@@ -862,6 +960,63 @@
     }
 
     $('btnRefresh').addEventListener('click', refreshActiveTab);
+    if ($('btnRefreshUeba')) $('btnRefreshUeba').addEventListener('click', loadUeba);
+    if ($('vulnFilterInput')) $('vulnFilterInput').addEventListener('input', renderVulnsTable);
+    if ($('rulesFilterInput')) $('rulesFilterInput').addEventListener('input', renderRulesGrid);
+
+    if ($('btnReloadCves')) {
+        $('btnReloadCves').addEventListener('click', async () => {
+            const btn = $('btnReloadCves');
+            btn.disabled = true;
+            try {
+                const res = await fetch('/api/siem/cves/reload', { method: 'POST' });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+                if ($('cveCatalogBadge')) $('cveCatalogBadge').textContent = `Catálogo: ${data.cve_catalog_total} CVEs`;
+                window.__corpToast?.(`Catálogo CVE recarregado: ${data.cve_catalog_total} CVEs ativas!`, 'ok');
+                loadVulns();
+            } catch (err) {
+                window.__corpToast?.(`Erro ao recarregar CVEs: ${err.message}`, 'err');
+            } finally {
+                btn.disabled = false;
+            }
+        });
+    }
+
+    if ($('btnDiagnostics')) {
+        $('btnDiagnostics').addEventListener('click', async () => {
+            const modal = $('diagModal');
+            const sum = $('diagSummary');
+            const pre = $('diagJson');
+            modal.classList.remove('hidden');
+            sum.innerHTML = '';
+            pre.textContent = 'Consultando diagnóstico do motor Rust...';
+            try {
+                const res = await fetch('/api/siem/diagnostics', { cache: 'no-store' });
+                const d = await res.json();
+                const hl = d.health || {};
+                const ueba = d.ueba || {};
+                sum.innerHTML = `
+                    <div class="diag-stat"><div class="diag-stat-label">Versão Motor</div><div class="diag-stat-value">${escapeHtml(hl.version || '—')}</div></div>
+                    <div class="diag-stat"><div class="diag-stat-label">Regras Ativas</div><div class="diag-stat-value">${hl.active_rules ?? 0}</div></div>
+                    <div class="diag-stat"><div class="diag-stat-label">Catálogo CVE</div><div class="diag-stat-value">${d.cve_catalog_total ?? 0}</div></div>
+                    <div class="diag-stat"><div class="diag-stat-label">Usuários UEBA</div><div class="diag-stat-value">${ueba.tracked_users ?? 0}</div></div>
+                    <div class="diag-stat"><div class="diag-stat-label">Docs Tantivy</div><div class="diag-stat-value">${hl.indexed_docs ?? 0}</div></div>
+                    <div class="diag-stat"><div class="diag-stat-label">Hosts Isolados</div><div class="diag-stat-value">${(d.isolated_hosts || []).length}</div></div>`;
+                pre.textContent = JSON.stringify(d, null, 2);
+            } catch (err) {
+                pre.textContent = 'Erro ao obter diagnóstico: ' + err.message;
+            }
+        });
+    }
+    if ($('btnCloseDiagModal')) {
+        $('btnCloseDiagModal').addEventListener('click', () => $('diagModal').classList.add('hidden'));
+    }
+    if ($('diagModal')) {
+        $('diagModal').addEventListener('click', (e) => {
+            if (e.target === $('diagModal')) $('diagModal').classList.add('hidden');
+        });
+    }
     $('refreshInterval').addEventListener('change', setupTimer);
     $('siemWindow').addEventListener('change', refreshActiveTab);
 

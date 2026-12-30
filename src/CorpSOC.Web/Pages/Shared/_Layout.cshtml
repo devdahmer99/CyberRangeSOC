@@ -17,29 +17,58 @@
 <body>
     <header class="topbar no-print">
         <div class="brand">
-            <span id="brandDot" class="brand-dot"></span>
+            <div class="brand-shield" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                    <path d="m9 12 2 2 4-4" />
+                </svg>
+            </div>
             <div>
-                <div class="brand-title">CorpSIEM <span class="brand-sub">XDR Platform</span></div>
-                <div class="brand-meta">Rust Tantivy Engine &middot; ASP.NET Core 10 &middot; SQLite</div>
+                <div class="brand-title" style="display:flex;align-items:center;gap:8px;">
+                    <span>CorpSIEM <span class="brand-sub">XDR v4.2</span></span>
+                    <span id="brandDot" class="brand-dot" title="Status do motor Rust"></span>
+                </div>
+                <div class="brand-meta">Rust Tantivy Engine &middot; UEBA Lite &middot; ASP.NET Core 10</div>
             </div>
         </div>
 
         <nav class="app-nav">
-            <a class="nav-link @(isDashboard ? "active" : "")" asp-page="/Index">Dashboard XDR</a>
-            <a class="nav-link @(currentPath.StartsWith("/Cases", StringComparison.OrdinalIgnoreCase) ? "active" : "")" asp-page="/Cases/Index">Cases &amp; SLA</a>
+            <a class="nav-link @(isDashboard ? "active" : "")" asp-page="/Index">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                Dashboard
+            </a>
+            <a class="nav-link @(currentPath.StartsWith("/Cases", StringComparison.OrdinalIgnoreCase) ? "active" : "")" asp-page="/Cases/Index">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                Cases
+            </a>
             @if (canRules)
             {
-                <a class="nav-link @(currentPath.StartsWith("/RulesEditor", StringComparison.OrdinalIgnoreCase) ? "active" : "")" asp-page="/RulesEditor/Index">Regras YAML</a>
+                <a class="nav-link @(currentPath.StartsWith("/RulesEditor", StringComparison.OrdinalIgnoreCase) ? "active" : "")" asp-page="/RulesEditor/Index">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                    Regras
+                </a>
             }
-            <a class="nav-link @(currentPath.StartsWith("/Reports", StringComparison.OrdinalIgnoreCase) ? "active" : "")" asp-page="/Reports/Index">Relatórios</a>
+            <a class="nav-link @(currentPath.StartsWith("/Reports", StringComparison.OrdinalIgnoreCase) ? "active" : "")" asp-page="/Reports/Index">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                Relatórios
+            </a>
             @if (isAdmin)
             {
-                <a class="nav-link @(currentPath.StartsWith("/Admin/Users", StringComparison.OrdinalIgnoreCase) ? "active" : "")" asp-page="/Admin/Users">Usuários</a>
-                <a class="nav-link @(currentPath.StartsWith("/Admin/Settings", StringComparison.OrdinalIgnoreCase) ? "active" : "")" asp-page="/Admin/Settings">Configurações</a>
+                <a class="nav-link @(currentPath.StartsWith("/Admin/Users", StringComparison.OrdinalIgnoreCase) ? "active" : "")" asp-page="/Admin/Users">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    Usuários
+                </a>
+                <a class="nav-link @(currentPath.StartsWith("/Admin/Settings", StringComparison.OrdinalIgnoreCase) ? "active" : "")" asp-page="/Admin/Settings">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                    Config
+                </a>
             }
             @if (canAudit)
             {
-                <a class="nav-link @(currentPath.StartsWith("/Admin/Audit", StringComparison.OrdinalIgnoreCase) ? "active" : "")" asp-page="/Admin/Audit">Auditoria</a>
+                <a class="nav-link @(currentPath.StartsWith("/Admin/Audit", StringComparison.OrdinalIgnoreCase) ? "active" : "")" asp-page="/Admin/Audit">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                    Auditoria
+                </a>
             }
         </nav>
 
@@ -60,6 +89,7 @@
                     <option value="30000">30s</option>
                     <option value="0">Off</option>
                 </select>
+                <button id="btnDiagnostics" class="btn btn-ghost" type="button" title="Snapshot de diagnóstico do motor">Diagnóstico</button>
                 @if (canRules)
                 {
                     <button id="btnSeedDemo" class="btn btn-ghost" type="button">+ Demo XDR</button>
@@ -81,12 +111,13 @@
         <div class="subbar no-print">
             <nav class="mode-tabs" role="tablist">
                 <button class="tab-btn active" type="button" data-tab="siem">SIEM &amp; Kill-Chain</button>
+                <button class="tab-btn" type="button" data-tab="ueba">UEBA Lite</button>
                 <button class="tab-btn" type="button" data-tab="agents">Agentes</button>
-                <button class="tab-btn" type="button" data-tab="fim">FIM (Integridade)</button>
-                <button class="tab-btn" type="button" data-tab="sca">SCA (Hardening)</button>
+                <button class="tab-btn" type="button" data-tab="fim">FIM</button>
+                <button class="tab-btn" type="button" data-tab="sca">SCA</button>
                 <button class="tab-btn" type="button" data-tab="vulns">CVEs &amp; Portas</button>
                 <button class="tab-btn" type="button" data-tab="ar">Active Response</button>
-                <button class="tab-btn" type="button" data-tab="rules">Catálogo YAML</button>
+                <button class="tab-btn" type="button" data-tab="rules">Regras &amp; MITRE</button>
                 <button class="tab-btn" type="button" data-tab="firewall">Firewall Local</button>
             </nav>
         </div>
@@ -102,14 +133,36 @@
         </div>
     </div>
 
+    <div id="uiToast" class="ui-toast hidden no-print" role="status" aria-live="polite"></div>
+
     <main class="container">
         @RenderBody()
     </main>
 
     <footer class="footer no-print">
-        <span>CorpSec Cyber Range &middot; CorpSIEM XDR (Tantivy Rust + ASP.NET Core 10 + SQLite &middot; 100% offline)</span>
+        <span>CorpSec Cyber Range &middot; CorpSIEM XDR v4.2 (Tantivy Rust + UEBA Lite + ASP.NET Core 10 &middot; Offline-Ready)</span>
         <span id="lastUpdated">—</span>
     </footer>
+
+    <script>
+        window.__corpToast = function (msg, kind = '') {
+            const el = document.getElementById('uiToast');
+            if (!el) return;
+            el.className = 'ui-toast' + (kind ? ' ' + kind : '');
+            el.textContent = msg;
+            clearTimeout(window.__corpToastTimer);
+            window.__corpToastTimer = setTimeout(() => el.classList.add('hidden'), 4200);
+        };
+        document.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-copy-target]');
+            if (!btn) return;
+            const target = document.getElementById(btn.getAttribute('data-copy-target'));
+            if (!target) return;
+            navigator.clipboard?.writeText(target.textContent.trim()).then(() => {
+                window.__corpToast('Copiado para a área de transferência!', 'ok');
+            });
+        });
+    </script>
 
     @if (isDashboard)
     {
