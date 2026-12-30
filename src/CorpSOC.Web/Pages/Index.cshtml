@@ -275,10 +275,38 @@
             </table>
         </div>
     </section>
+
+    <section class="card panel">
+        <div class="panel-header">
+            <h2>Playbooks SOAR Automáticos (`playbooks.yml`)</h2>
+            <span id="pbCountHint" class="panel-hint">0 playbooks</span>
+        </div>
+        <div id="playbooksGrid" class="rules-grid" style="margin-bottom:12px;"></div>
+        <div class="table-wrap">
+            <table class="events-table">
+                <thead>
+                    <tr><th>Horário</th><th>Playbook</th><th>Alerta</th><th>Host / IP</th><th>Status</th><th>Ação Executada</th></tr>
+                </thead>
+                <tbody id="pbHistoryBody">
+                    <tr><td colspan="6" class="empty">Nenhuma execução de playbook ainda.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
 </div>
 
 <!-- ==================== ABA 7: REGRAS YAML & IOCs ==================== -->
 <div id="viewRules" class="tab-view hidden">
+    <section class="card panel">
+        <div class="panel-header">
+            <h2>Heatmap de Cobertura MITRE ATT&amp;CK (Regras Ativas + Alertas 7d)</h2>
+            <span id="mitreCountHint" class="panel-hint">0 técnicas cobertas</span>
+        </div>
+        <div id="mitreHeatmap" class="mitre-grid">
+            <div class="empty">Carregando matriz MITRE...</div>
+        </div>
+    </section>
+
     <section class="card panel">
         <div class="panel-header">
             <h2>Catálogo de Regras Ativas no Motor Rust (`engine/rules/*.yml`)</h2>

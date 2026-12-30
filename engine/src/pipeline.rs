@@ -17,6 +17,7 @@ use crate::event::Event;
 use crate::index::{SearchParams, Store};
 use crate::ioc::{IocEntry, IocMatcher};
 use crate::parsers::{parse_line, IngestContext, SourceKind};
+use crate::playbooks::PlaybookEngine;
 use crate::xdr::{
     correlate_incidents, CorrelatedIncident, FimReportResponse, FimSnapshotRequest,
     HostInventorySubmission, ScaHostReport, ScaSubmission, VulnerabilityFinding, XdrManager,
@@ -33,6 +34,7 @@ pub struct IngestReport {
 pub struct EngineHealth {
     pub status: &'static str,
     pub version: &'static str,
+    pub tls_enabled: bool,
     pub started_at: DateTime<Utc>,
     pub uptime_secs: i64,
     pub indexed_docs: u64,
@@ -41,6 +43,7 @@ pub struct EngineHealth {
     pub skipped_lines_total: u64,
     pub active_rules: usize,
     pub active_iocs: usize,
+    pub active_playbooks: usize,
     pub registered_agents: usize,
     pub online_agents: usize,
     pub open_vulnerabilities: usize,
@@ -50,6 +53,7 @@ pub struct EngineHealth {
 pub struct Pipeline {
     pub store: Store,
     pub xdr: XdrManager,
+    pub playbooks: PlaybookEngine,
     detector: Mutex<Detector>,
     ioc: Mutex<IocMatcher>,
     rules_dir: PathBuf,
@@ -63,6 +67,7 @@ pub struct Pipeline {
     pub alert_tx: broadcast::Sender<Event>,
     webhook_url: Option<String>,
     webhook_min_severity: u64,
+    tls_enabled: bool,
 }
 
 impl Pipeline {
@@ -70,6 +75,7 @@ impl Pipeline {
     pub fn new(
         store: Store,
         xdr: XdrManager,
+        playbooks: PlaybookEngine,
         detector: Detector,
         ioc: IocMatcher,
         rules_dir: PathBuf,
@@ -77,6 +83,7 @@ impl Pipeline {
         api_key: Option<String>,
         webhook_url: Option<String>,
         webhook_min_severity: u64,
+        tls_enabled: bool,
     ) -> Self {
         let api_keys_file = data_dir.join("api-keys.json");
         let saved_hashes: HashSet<String> = std::fs::read_to_string(&api_keys_file)
@@ -89,6 +96,7 @@ impl Pipeline {
         Self {
             store,
             xdr,
+            playbooks,
             detector: Mutex::new(detector),
             ioc: Mutex::new(ioc),
             rules_dir,
@@ -102,6 +110,7 @@ impl Pipeline {
             alert_tx,
             webhook_url,
             webhook_min_severity,
+            tls_enabled,
         }
     }
 
@@ -212,6 +221,7 @@ impl Pipeline {
         let count = alerts.len();
         for alert in alerts {
             self.store.add(&alert)?;
+            self.playbooks.evaluate_alert(&alert, &self.xdr);
             let _ = self.alert_tx.send(alert.clone());
             if let Some(url) = &self.webhook_url {
                 if alert.severity >= self.webhook_min_severity {
@@ -330,6 +340,7 @@ impl Pipeline {
         *self.detector.lock().expect("detector lock") = new_det;
 
         let _ = self.xdr.reload_cves(&self.rules_dir)?;
+        let _ = self.playbooks.reload(&self.rules_dir)?;
         let new_ioc = IocMatcher::load_dir(&self.rules_dir)?;
         let ioc_count = new_ioc.len();
         *self.ioc.lock().expect("ioc lock") = new_ioc;
@@ -340,6 +351,7 @@ impl Pipeline {
     pub fn health(&self) -> EngineHealth {
         let rules_len = self.detector.lock().expect("detector lock").rules().len();
         let ioc_len = self.ioc.lock().expect("ioc lock").len();
+        let pb_len = self.playbooks.list().len();
         let key_len = self.synced_key_hashes.lock().expect("keys lock").len();
         let agents = self.xdr.list_agents();
         let online = agents.iter().filter(|a| a.status == "online").count();
@@ -347,6 +359,7 @@ impl Pipeline {
         EngineHealth {
             status: "ok",
             version: env!("CARGO_PKG_VERSION"),
+            tls_enabled: self.tls_enabled,
             started_at: self.started_at,
             uptime_secs: (Utc::now() - self.started_at).num_seconds(),
             indexed_docs: self.store.doc_count(),
@@ -355,6 +368,7 @@ impl Pipeline {
             skipped_lines_total: self.skipped_total.load(Ordering::Relaxed),
             active_rules: rules_len,
             active_iocs: ioc_len,
+            active_playbooks: pb_len,
             registered_agents: agents.len(),
             online_agents: online,
             open_vulnerabilities: vulns,

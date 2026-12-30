@@ -53,6 +53,11 @@ pub struct EngineConfig {
     pub webhook_url: Option<String>,
     #[serde(default = "default_webhook_sev")]
     pub webhook_min_severity: u64,
+    /// Caminhos opcionais para certificado/chave PEM para ativar HTTPS/TLS nativo (rustls)
+    #[serde(default)]
+    pub tls_cert_path: Option<PathBuf>,
+    #[serde(default)]
+    pub tls_key_path: Option<PathBuf>,
     #[serde(default)]
     pub tail: Vec<TailSource>,
 }
@@ -89,6 +94,8 @@ impl Default for EngineConfig {
             syslog_bind: None,
             webhook_url: None,
             webhook_min_severity: default_webhook_sev(),
+            tls_cert_path: None,
+            tls_key_path: None,
             tail: Vec::new(),
         }
     }
@@ -134,6 +141,16 @@ impl EngineConfig {
         if let Ok(v) = std::env::var("CORPSIEM_WEBHOOK_URL") {
             if !v.trim().is_empty() {
                 cfg.webhook_url = Some(v);
+            }
+        }
+        if let Ok(v) = std::env::var("CORPSIEM_TLS_CERT") {
+            if !v.trim().is_empty() {
+                cfg.tls_cert_path = Some(PathBuf::from(v));
+            }
+        }
+        if let Ok(v) = std::env::var("CORPSIEM_TLS_KEY") {
+            if !v.trim().is_empty() {
+                cfg.tls_key_path = Some(PathBuf::from(v));
             }
         }
         Ok(cfg)

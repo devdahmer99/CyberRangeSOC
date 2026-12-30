@@ -179,7 +179,7 @@ impl Detector {
             .filter(|p| {
                 let is_yaml = matches!(p.extension().and_then(|x| x.to_str()), Some("yml" | "yaml"));
                 let fname = p.file_name().and_then(|n| n.to_str()).unwrap_or("");
-                let is_catalog = fname.starts_with("cve-") || fname.starts_with("iocs");
+                let is_catalog = fname.starts_with("cve-") || fname.starts_with("iocs") || fname.starts_with("playbooks");
                 is_yaml && !is_catalog
             })
             .collect();

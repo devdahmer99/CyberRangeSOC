@@ -1,0 +1,40 @@
+# Regras de deteccao para IIS W3C (C:\inetpub\logs\LogFiles\W3SVC*\u_ex*.log)
+id: CSIEM-IIS-001
+name: Tentativa de SQL Injection em requisicao IIS
+description: Query string ou URI contem padroes tipicos de SQLi (union select, or 1=1, xp_cmdshell, waitfor delay).
+severity: 10
+mitre: [T1190]
+match:
+  source: iis
+  message|contains: ["union select", "union%20select", "or 1=1", "or%201=1", "' or '", "waitfor delay", "xp_cmdshell", "information_schema"]
+response: Revise os logs do IIS ao redor do horario, valide se o endpoint usa queries parametrizadas e bloqueie o IP se nao for exercicio autorizado.
+---
+id: CSIEM-IIS-002
+name: Tentativa de Path Traversal / LFI em requisicao IIS
+description: Padrao de travessia de diretorios (../, ..\ ou %2e%2e) detectado em requisicao HTTP.
+severity: 9
+mitre: [T1190]
+match:
+  source: iis
+  message|contains: ["../", "..\\", "%2e%2e", "win.ini", "web.config"]
+response: Confirme que o handler HTTP retornou 400/404/403 e valide permissoes NTFS da pasta da aplicacao.
+---
+id: CSIEM-IIS-003
+name: Scanner web automatizado detectado no IIS
+description: User-Agent conhecido de ferramentas de varredura (sqlmap, nikto, gobuster, dirb, wfuzz, nuclei).
+severity: 8
+mitre: [T1595.002]
+match:
+  source: iis
+  message|contains: ["sqlmap", "nikto", "gobuster", "dirbuster", "wfuzz", "nuclei", "acunetix"]
+response: Correlacione com eventos do Windows Firewall (pfirewall.log) para identificar o vetor completo de reconhecimento.
+---
+id: CSIEM-IIS-004
+name: Tentativa de XSS em requisicao IIS
+description: Requisicao HTTP contem padroes de script injection (<script, onerror=, javascript:).
+severity: 8
+mitre: [T1189]
+match:
+  source: iis
+  message|contains: ["<script", "%3cscript", "onerror=", "onload=", "javascript:"]
+response: Verifique se o Razor/HTML encoding bloqueou a reflexao e sanitize o parametro afetado.

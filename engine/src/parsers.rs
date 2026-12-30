@@ -12,6 +12,7 @@ use crate::event::Event;
 pub enum SourceKind {
     Auto,
     PFirewall,
+    Iis,
     WinEvent,
     Wazuh,
     AppAudit,
@@ -22,6 +23,7 @@ impl SourceKind {
     pub fn parse(s: Option<&str>) -> Self {
         match s.map(|v| v.trim().to_ascii_lowercase()).as_deref() {
             Some("pfirewall") | Some("firewall") => Self::PFirewall,
+            Some("iis") | Some("w3c") | Some("web") => Self::Iis,
             Some("winevent") | Some("windows") => Self::WinEvent,
             Some("wazuh") => Self::Wazuh,
             Some("app_audit") | Some("audit") => Self::AppAudit,
@@ -49,6 +51,7 @@ pub fn parse_line(line: &str, kind: SourceKind, ctx: &IngestContext) -> Option<E
 
     match kind {
         SourceKind::PFirewall => parse_pfirewall(line, ctx),
+        SourceKind::Iis => parse_iis_w3c(line, ctx),
         SourceKind::WinEvent => json(line).and_then(|v| parse_winevent(&v, ctx)),
         SourceKind::Wazuh => json(line).and_then(|v| parse_wazuh(&v)),
         SourceKind::AppAudit => json(line).and_then(|v| parse_app_audit(&v, ctx)),
@@ -60,7 +63,9 @@ pub fn parse_line(line: &str, kind: SourceKind, ctx: &IngestContext) -> Option<E
             } else if line.starts_with('#') {
                 None
             } else {
-                parse_pfirewall(line, ctx).or_else(|| Some(raw_event(line, ctx)))
+                parse_pfirewall(line, ctx)
+                    .or_else(|| parse_iis_w3c(line, ctx))
+                    .or_else(|| Some(raw_event(line, ctx)))
             }
         }
     }
@@ -179,6 +184,53 @@ pub fn parse_pfirewall(line: &str, ctx: &IngestContext) -> Option<Event> {
         p[7],
         path.as_deref().unwrap_or("-")
     );
+    e.raw = Some(Value::String(line.to_string()));
+    Some(e)
+}
+
+// ------------------------------------------------------------------ IIS W3C Extended Log
+
+/// Formato padrao IIS W3C:
+/// date time s-ip cs-method cs-uri-stem cs-uri-query s-port cs-username c-ip cs(User-Agent) cs(Referer) sc-status sc-substatus sc-win32-status time-taken
+pub fn parse_iis_w3c(line: &str, ctx: &IngestContext) -> Option<Event> {
+    let p: Vec<&str> = line.split_whitespace().collect();
+    if p.len() < 12 {
+        return None;
+    }
+    let method = p[3].to_ascii_uppercase();
+    if !matches!(method.as_str(), "GET" | "POST" | "PUT" | "DELETE" | "PATCH" | "HEAD" | "OPTIONS") {
+        return None;
+    }
+    let naive = NaiveDateTime::parse_from_str(&format!("{} {}", p[0], p[1]), "%Y-%m-%d %H:%M:%S").ok()?;
+    let ts = Utc.from_utc_datetime(&naive);
+
+    let s_ip = p[2];
+    let uri_stem = p[4];
+    let uri_query = p[5];
+    let s_port = p[6].parse::<u64>().ok();
+    let user = (p[7] != "-").then(|| p[7].to_string());
+    let c_ip = (p[8] != "-").then(|| p[8].to_string());
+    let user_agent = p.get(9).copied().unwrap_or("-");
+    let status = p.get(11).and_then(|s| s.parse::<u16>().ok()).unwrap_or(0);
+
+    let mut e = Event::new("iis", ts);
+    e.host = ctx.host.clone();
+    e.category = Some("web".into());
+    e.action = Some(method.to_ascii_lowercase());
+    e.outcome = Some(if status >= 400 { "failure" } else { "success" }.into());
+    e.severity = match status {
+        401 | 403 => 4,
+        500..=599 => 5,
+        _ => 1,
+    };
+    e.src_ip = c_ip;
+    e.dst_ip = (s_ip != "-").then(|| s_ip.to_string());
+    e.dst_port = s_port;
+    e.user = user;
+    e.event_code = (status > 0).then(|| status.to_string());
+    e.protocol = Some("HTTP".into());
+    let full_uri = if uri_query != "-" { format!("{uri_stem}?{uri_query}") } else { uri_stem.to_string() };
+    e.message = format!("{method} {full_uri} status={status} ua={user_agent}");
     e.raw = Some(Value::String(line.to_string()));
     Some(e)
 }

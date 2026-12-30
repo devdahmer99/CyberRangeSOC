@@ -264,3 +264,14 @@ textarea:focus { outline: none; border-color: var(--accent); }
     body { background: #fff; color: #111; }
     .card { border-color: #ccc; background: #fff; }
 }
+
+.mitre-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 8px; }
+.mitre-cell {
+    border: 1px solid var(--border); border-radius: 7px; padding: 10px;
+    background: var(--panel-alt); display: flex; flex-direction: column; gap: 3px;
+}
+.mitre-cell.hot { border-color: var(--drop); background: var(--drop-soft); }
+.mitre-cell.warm { border-color: var(--warn); background: var(--warn-soft); }
+.mitre-cell.covered { border-color: rgba(59,130,246,0.5); background: var(--accent-soft); }
+.mitre-code { font-family: var(--mono); font-weight: 700; font-size: 13px; }
+.mitre-meta { font-size: 11px; color: var(--muted); }

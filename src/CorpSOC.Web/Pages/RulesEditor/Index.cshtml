@@ -91,3 +91,17 @@
         }
     </section>
 </div>
+
+<section class="card panel">
+    <div class="panel-header">
+        <h2>Importador de Regras Sigma (Comunitário &rarr; CorpSIEM YAML)</h2>
+        <span class="panel-hint">Cole uma regra Sigma padrão e converta direto para o editor acima</span>
+    </div>
+    <form method="post" asp-page-handler="ImportSigma" class="auth-form">
+        <input type="hidden" asp-for="SelectedFileName" />
+        <textarea asp-for="SigmaInput" class="yaml-editor" rows="7" placeholder="title: Suspicious Certutil&#10;level: high&#10;tags: [attack.t1105]&#10;logsource: { product: windows, service: security }&#10;detection: { selection: { EventID: 4688, CommandLine|contains: urlcache }, condition: selection }"></textarea>
+        <div style="display:flex;justify-content:flex-end;">
+            <button type="submit" class="btn btn-primary">Converter Sigma &amp; Carregar no Editor</button>
+        </div>
+    </form>
+</section>

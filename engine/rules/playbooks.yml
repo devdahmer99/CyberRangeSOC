@@ -1,0 +1,31 @@
+# Playbooks SOAR leves do CorpSIEM XDR
+# Acoes suportadas:
+#   - queue_block_ip: enfileira bloqueio no Windows Firewall (sempre respeitando guardrail de DC01/APP01)
+#   - log_only: registra o acionamento na trilha de playbooks
+
+- id: PB-SPRAY-01
+  name: Contencao de Password Spraying / Forca Bruta
+  enabled: true
+  min_severity: 9
+  mitre_any: [T1110]
+  action: queue_block_ip
+  auto_approve: false
+  ttl_minutes: 30
+
+- id: PB-IOC-01
+  name: Resposta a Threat Intel / IOC Match
+  enabled: true
+  min_severity: 10
+  mitre_any: [T1071, T1505]
+  action: queue_block_ip
+  auto_approve: false
+  ttl_minutes: 60
+
+- id: PB-WEB-01
+  name: Triagem de SQLi / Exploracao Web no IIS
+  enabled: true
+  min_severity: 9
+  mitre_any: [T1190]
+  action: log_only
+  auto_approve: false
+  ttl_minutes: 15

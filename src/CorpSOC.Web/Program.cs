@@ -106,6 +106,13 @@ static async Task<IResult> ProxyGet(SiemEngineClient siem, string path, Cancella
 
 app.MapGet("/api/siem/rules", (SiemEngineClient siem, CancellationToken ct) => ProxyGet(siem, "/api/v1/rules", ct)).RequireAuthorization();
 app.MapGet("/api/siem/iocs", (SiemEngineClient siem, CancellationToken ct) => ProxyGet(siem, "/api/v1/iocs", ct)).RequireAuthorization();
+app.MapGet("/api/siem/mitre-matrix", (SiemEngineClient siem, CancellationToken ct) => ProxyGet(siem, "/api/v1/mitre-matrix", ct)).RequireAuthorization();
+app.MapGet("/api/siem/playbooks", (SiemEngineClient siem, CancellationToken ct) => ProxyGet(siem, "/api/v1/playbooks", ct)).RequireAuthorization();
+app.MapPost("/api/siem/rules/import-sigma", async (SiemEngineClient siem, System.Text.Json.JsonElement payload, CancellationToken ct) =>
+{
+    var (code, body) = await siem.PostJsonRawAsync("/api/v1/rules/import-sigma", payload, ct);
+    return Results.Content(body, "application/json", Encoding.UTF8, code);
+}).RequireAuthorization(new AuthorizeAttribute { Roles = AppRoles.CanManageRules });
 app.MapGet("/api/siem/stream", async (HttpContext ctx, SiemEngineClient siem, IHttpClientFactory httpFactory, CancellationToken ct) =>
 {
     ctx.Response.Headers.ContentType = "text/event-stream";

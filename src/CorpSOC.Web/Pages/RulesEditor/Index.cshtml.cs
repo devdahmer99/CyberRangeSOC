@@ -17,6 +17,7 @@ public sealed class IndexModel(RuleCatalogService rules, SiemEngineClient siem, 
     [BindProperty] public string NewFileName { get; set; } = string.Empty;
     [BindProperty] public string SampleLogLine { get; set; } = string.Empty;
     [BindProperty] public string SampleSource { get; set; } = "auto";
+    [BindProperty] public string SigmaInput { get; set; } = string.Empty;
 
     public string? StatusMessage { get; set; }
     public string? TestResultJson { get; set; }
@@ -112,6 +113,34 @@ public sealed class IndexModel(RuleCatalogService rules, SiemEngineClient siem, 
         {
             IsError = true;
             StatusMessage = $"Motor Rust offline para testar regra: {ex.Message}";
+        }
+        return Page();
+    }
+
+    public async Task<IActionResult> OnPostImportSigmaAsync()
+    {
+        Files = rules.ListFiles();
+        try
+        {
+            var (code, body) = await siem.PostJsonRawAsync("/api/v1/rules/import-sigma", new { sigma_yaml = SigmaInput });
+            if (code is >= 200 and < 300)
+            {
+                using var doc = System.Text.Json.JsonDocument.Parse(body);
+                EditorContent = doc.RootElement.GetProperty("corpsiem_yaml").GetString() ?? "";
+                if (string.IsNullOrWhiteSpace(SelectedFileName)) SelectedFileName = "sigma-imported.yml";
+                StatusMessage = "Regra Sigma convertida e carregada no editor! Revise e clique em 'Validar YAML, Salvar e Recarregar Motor'.";
+                IsError = false;
+            }
+            else
+            {
+                IsError = true;
+                StatusMessage = $"Falha ao converter Sigma (HTTP {code}): {body}";
+            }
+        }
+        catch (Exception ex)
+        {
+            IsError = true;
+            StatusMessage = $"Motor Rust offline para converter Sigma: {ex.Message}";
         }
         return Page();
     }

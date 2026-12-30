@@ -1,4 +1,5 @@
-//! CorpSIEM Engine — motor SIEM & XDR em Rust (Tantivy + Axum + Sigma YAML + IOC + Syslog + SSE + FIM/SCA/CVE/Kill-Chain).
+//! CorpSIEM Engine — motor SIEM & XDR em Rust
+//! (Tantivy + Axum/Rustls HTTPS + Sigma Importer + IOC + Syslog + SSE + SOAR Playbooks + FIM/SCA/CVE/Kill-Chain).
 
 mod api;
 mod config;
@@ -8,15 +9,19 @@ mod index;
 mod ioc;
 mod parsers;
 mod pipeline;
+mod playbooks;
+mod sigma;
 mod syslog;
 mod tailer;
 mod xdr;
 
+use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
-use anyhow::Result;
+use anyhow::{Context, Result};
+use axum_server::tls_rustls::RustlsConfig;
 use tracing::{error, info};
 
 use crate::config::EngineConfig;
@@ -24,6 +29,7 @@ use crate::detection::Detector;
 use crate::index::Store;
 use crate::ioc::IocMatcher;
 use crate::pipeline::Pipeline;
+use crate::playbooks::PlaybookEngine;
 use crate::xdr::XdrManager;
 
 #[tokio::main]
@@ -48,6 +54,8 @@ async fn main() -> Result<()> {
     let index_dir = cfg.data_dir.join("index");
     let store = Store::open(&index_dir)?;
     let xdr = XdrManager::open(&cfg.data_dir, &cfg.rules_dir)?;
+    let playbooks = PlaybookEngine::load_dir(&cfg.rules_dir)?;
+    let pb_count = playbooks.list().len();
 
     let rules = Detector::load_dir(&cfg.rules_dir)?;
     let rule_count = rules.len();
@@ -56,9 +64,12 @@ async fn main() -> Result<()> {
     let ioc_matcher = IocMatcher::load_dir(&cfg.rules_dir)?;
     let ioc_count = ioc_matcher.len();
 
+    let tls_enabled = cfg.tls_cert_path.is_some() && cfg.tls_key_path.is_some();
+
     let pipeline = Arc::new(Pipeline::new(
         store,
         xdr,
+        playbooks,
         detector,
         ioc_matcher,
         cfg.rules_dir.clone(),
@@ -66,6 +77,7 @@ async fn main() -> Result<()> {
         cfg.api_key.clone(),
         cfg.webhook_url.clone(),
         cfg.webhook_min_severity,
+        tls_enabled,
     ));
 
     {
@@ -102,20 +114,30 @@ async fn main() -> Result<()> {
 
     info!(
         bind = %cfg.bind,
-        data_dir = %cfg.data_dir.display(),
-        rules_dir = %cfg.rules_dir.display(),
+        tls = tls_enabled,
         rules = rule_count,
         iocs = ioc_count,
+        playbooks = pb_count,
         syslog = ?cfg.syslog_bind,
-        webhook = cfg.webhook_url.is_some(),
         "CorpSIEM XDR Engine online"
     );
 
     let app = api::router(Arc::clone(&pipeline));
-    let listener = tokio::net::TcpListener::bind(&cfg.bind).await?;
-    axum::serve(listener, app)
-        .with_graceful_shutdown(shutdown_signal(Arc::clone(&pipeline)))
-        .await?;
+    if let (Some(cert), Some(key)) = (cfg.tls_cert_path, cfg.tls_key_path) {
+        let addr: SocketAddr = cfg.bind.parse().context("Endereco bind invalido")?;
+        let tls_cfg = RustlsConfig::from_pem_file(&cert, &key)
+            .await
+            .with_context(|| format!("Carregando certificado TLS {} / {}", cert.display(), key.display()))?;
+        info!(cert = %cert.display(), "HTTPS/TLS nativo (rustls) ativado");
+        axum_server::bind_rustls(addr, tls_cfg)
+            .serve(app.into_make_service())
+            .await?;
+    } else {
+        let listener = tokio::net::TcpListener::bind(&cfg.bind).await?;
+        axum::serve(listener, app)
+            .with_graceful_shutdown(shutdown_signal(Arc::clone(&pipeline)))
+            .await?;
+    }
 
     Ok(())
 }

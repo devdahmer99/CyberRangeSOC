@@ -544,6 +544,37 @@
                     loadAr();
                 });
             });
+
+            // Carrega Playbooks SOAR e historico
+            const pbRes = await fetch('/api/siem/playbooks', { cache: 'no-store' });
+            const pbData = await pbRes.json();
+            const pbs = pbData.playbooks || [];
+            const hist = pbData.history || [];
+            if ($('pbCountHint')) $('pbCountHint').textContent = `${pbs.length} playbook(s) ativo(s)`;
+            if ($('playbooksGrid')) {
+                $('playbooksGrid').innerHTML = pbs.map((p) => `
+                    <div class="rule-card">
+                        <div class="rule-head">
+                            <span class="rule-id">${escapeHtml(p.id)}</span>
+                            <span class="badge ${p.enabled ? 'badge-real' : 'badge-neutral'}">${p.enabled ? 'ON' : 'OFF'}</span>
+                        </div>
+                        <strong>${escapeHtml(p.name)}</strong>
+                        <div class="rule-id">Sev >= ${p.min_severity} · Ação: ${escapeHtml(p.action)} · Auto: ${p.auto_approve ? 'SIM' : 'Aprovação'}</div>
+                    </div>`).join('');
+            }
+            if ($('pbHistoryBody')) {
+                $('pbHistoryBody').innerHTML = hist.length === 0
+                    ? '<tr><td colspan="6" class="empty">Nenhuma execução de playbook ainda.</td></tr>'
+                    : hist.map((h) => `
+                        <tr>
+                            <td>${escapeHtml(formatTime(h.timestamp))}</td>
+                            <td><code>${escapeHtml(h.playbook_id)}</code></td>
+                            <td>${escapeHtml(h.alert_rule)}</td>
+                            <td>${escapeHtml(h.host || '-')} / ${escapeHtml(h.target_ip || '-')}</td>
+                            <td><span class="badge badge-neutral">${escapeHtml(h.status)}</span></td>
+                            <td class="msg-cell">${escapeHtml(h.action_taken)}</td>
+                        </tr>`).join('');
+            }
         } catch (err) {
             tbody.innerHTML = `<tr><td colspan="7" class="empty">Erro: ${escapeHtml(err.message)}</td></tr>`;
         }
@@ -574,14 +605,16 @@
         }
     });
 
-    // ==================== ABA 7: REGRAS YAML & IOCs ====================
+    // ==================== ABA 7: REGRAS YAML, MITRE HEATMAP & IOCs ====================
     async function loadRules() {
         const grid = $('rulesGrid');
         const iocsBody = $('iocsBody');
+        const heatmap = $('mitreHeatmap');
         try {
-            const [rRes, iRes] = await Promise.all([
+            const [rRes, iRes, mRes] = await Promise.all([
                 fetch('/api/siem/rules', { cache: 'no-store' }),
-                fetch('/api/siem/iocs', { cache: 'no-store' })
+                fetch('/api/siem/iocs', { cache: 'no-store' }),
+                fetch('/api/siem/mitre-matrix', { cache: 'no-store' })
             ]);
             const data = await rRes.json();
             const rules = data.rules || [];
@@ -603,6 +636,23 @@
                         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">${mitre}</div>
                     </div>`;
             }).join('');
+
+            const mData = await mRes.json();
+            const techs = mData.techniques || [];
+            if ($('mitreCountHint')) $('mitreCountHint').textContent = `${techs.length} técnicas cobertas`;
+            if (heatmap) {
+                heatmap.innerHTML = techs.length === 0
+                    ? '<div class="empty">Nenhuma técnica MITRE mapeada.</div>'
+                    : techs.map((t) => {
+                        const cls = t.alert_count_7d >= 3 ? 'hot' : (t.alert_count_7d >= 1 ? 'warm' : 'covered');
+                        return `
+                            <div class="mitre-cell ${cls}" title="Regras: ${escapeHtml((t.rule_ids || []).join(', '))}">
+                                <span class="mitre-code">${escapeHtml(t.technique)}</span>
+                                <span class="mitre-meta">${t.rule_count} regra(s)</span>
+                                <span class="mitre-meta">${t.alert_count_7d} alerta(s) / 7d</span>
+                            </div>`;
+                    }).join('');
+            }
 
             const iData = await iRes.json();
             const iocs = iData.iocs || [];

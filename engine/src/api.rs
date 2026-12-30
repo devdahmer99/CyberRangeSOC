@@ -36,6 +36,9 @@ pub fn router(pipeline: Arc<Pipeline>) -> Router {
         .route("/api/v1/rules", get(list_rules))
         .route("/api/v1/rules/reload", post(reload_rules))
         .route("/api/v1/rules/test", post(test_rule))
+        .route("/api/v1/rules/import-sigma", post(import_sigma))
+        .route("/api/v1/mitre-matrix", get(mitre_matrix))
+        .route("/api/v1/playbooks", get(list_playbooks))
         .route("/api/v1/iocs", get(list_iocs))
         .route("/api/v1/internal/api-keys", post(sync_api_keys))
         // ---------------- Endpoints XDR ----------------
@@ -264,6 +267,69 @@ async fn test_rule(
         "matched": matched,
         "alerts": alerts,
         "parsed_event": parsed_event
+    })))
+}
+
+#[derive(Debug, Deserialize)]
+struct ImportSigmaBody {
+    sigma_yaml: String,
+}
+
+async fn import_sigma(
+    Json(body): Json<ImportSigmaBody>,
+) -> Result<impl IntoResponse, (StatusCode, Json<serde_json::Value>)> {
+    let rule = crate::sigma::convert_sigma_to_rule(&body.sigma_yaml).map_err(bad_req)?;
+    let yaml = serde_yaml::to_string(&rule).map_err(|e| bad_req(anyhow::anyhow!(e)))?;
+    Ok(Json(json!({ "rule": rule, "corpsiem_yaml": yaml })))
+}
+
+async fn list_playbooks(State(pipe): State<Arc<Pipeline>>) -> impl IntoResponse {
+    let playbooks = pipe.playbooks.list();
+    let history = pipe.playbooks.history();
+    Json(json!({
+        "total": playbooks.len(),
+        "playbooks": playbooks,
+        "history": history
+    }))
+}
+
+async fn mitre_matrix(State(pipe): State<Arc<Pipeline>>) -> Result<impl IntoResponse, (StatusCode, Json<serde_json::Value>)> {
+    let rules = pipe.rules();
+    let to = Utc::now();
+    let from = to - Duration::days(7);
+    let stats = pipe.store.stats(from, to).map_err(internal_err)?;
+
+    let mut alert_counts: std::collections::HashMap<String, u64> = std::collections::HashMap::new();
+    for b in &stats.alerts_by_mitre {
+        alert_counts.insert(b.key.to_ascii_uppercase(), b.count);
+    }
+
+    let mut tech_map: std::collections::BTreeMap<String, (usize, u64, Vec<String>)> = std::collections::BTreeMap::new();
+    for r in &rules {
+        for m in &r.mitre {
+            let key = m.to_ascii_uppercase();
+            let entry = tech_map.entry(key.clone()).or_insert((0, 0, Vec::new()));
+            entry.0 += 1;
+            entry.1 = *alert_counts.get(&key).unwrap_or(&0);
+            entry.2.push(r.id.clone());
+        }
+    }
+
+    let items: Vec<serde_json::Value> = tech_map
+        .into_iter()
+        .map(|(technique, (rule_count, alerts, rule_ids))| {
+            json!({
+                "technique": technique,
+                "rule_count": rule_count,
+                "alert_count_7d": alerts,
+                "rule_ids": rule_ids
+            })
+        })
+        .collect();
+
+    Ok(Json(json!({
+        "covered_techniques": items.len(),
+        "techniques": items
     })))
 }
 
