@@ -1,0 +1,34 @@
+@page
+@model CorpSOC.Web.Pages.Admin.AuditModel
+@{
+    ViewData["Title"] = "Trilha de Auditoria da Plataforma";
+}
+
+<section class="card panel">
+    <div class="panel-header">
+        <h2>Trilha de Auditoria da Plataforma (SQLite)</h2>
+        <span class="panel-hint">Últimos @Model.Logs.Count registros administrativos e de autenticação</span>
+    </div>
+    <div class="table-wrap">
+        <table class="events-table">
+            <thead>
+                <tr><th>Data/Hora</th><th>Usuário</th><th>Ação</th><th>Alvo</th><th>Resultado</th><th>IP</th><th>Detalhes</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var log in Model.Logs)
+                {
+                    var pill = log.Outcome == "Success" ? "pill-allow" : "pill-drop";
+                    <tr>
+                        <td>@log.Timestamp.LocalDateTime.ToString("dd/MM/yyyy HH:mm:ss")</td>
+                        <td><strong>@log.Actor</strong></td>
+                        <td><code>@log.Action</code></td>
+                        <td>@log.Target</td>
+                        <td><span class="@pill">@log.Outcome</span></td>
+                        <td>@(log.IpAddress ?? "-")</td>
+                        <td class="msg-cell">@log.Details</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

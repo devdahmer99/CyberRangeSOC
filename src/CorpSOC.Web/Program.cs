@@ -1,5 +1,10 @@
 using System.Text;
+using CorpSOC.Web.Data;
 using CorpSOC.Web.Services;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -8,6 +13,35 @@ builder.Services.Configure<FirewallLogOptions>(
 builder.Services.Configure<SiemEngineOptions>(
     builder.Configuration.GetSection(SiemEngineOptions.SectionName));
 
+// Banco SQLite embarcado (EF Core)
+var connStr = builder.Configuration.GetConnectionString("CorpSocDb") ?? "Data Source=corpsoc.db";
+builder.Services.AddDbContext<CorpSocDbContext>(opts => opts.UseSqlite(connStr));
+
+// Autenticacao Hibrida (Cookie local com PBKDF2 + suporte futuro a Windows/AD)
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddSingleton<IPasswordHasher<AppUser>, PasswordHasher<AppUser>>();
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(opts =>
+    {
+        opts.LoginPath = "/Account/Login";
+        opts.LogoutPath = "/Account/Logout";
+        opts.AccessDeniedPath = "/Account/AccessDenied";
+        opts.Cookie.Name = "CorpSIEM.Auth";
+        opts.Cookie.HttpOnly = true;
+        opts.Cookie.SameSite = SameSiteMode.Lax;
+        opts.ExpireTimeSpan = TimeSpan.FromHours(8);
+    });
+
+builder.Services.AddAuthorization(opts =>
+{
+    opts.FallbackPolicy = new AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .Build();
+});
+
+builder.Services.AddScoped<AuditTrailService>();
+builder.Services.AddScoped<ApiKeyService>();
+builder.Services.AddScoped<RuleCatalogService>();
 builder.Services.AddSingleton<FirewallLogService>();
 builder.Services.AddHttpClient<SiemEngineClient>(client =>
 {
@@ -17,14 +51,20 @@ builder.Services.AddRazorPages();
 
 var app = builder.Build();
 
+await DbInitializer.InitializeAsync(app.Services, app.Configuration);
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error");
 }
 
-app.UseRouting();
 app.UseStaticFiles();
+app.UseRouting();
+app.UseAuthentication();
 app.UseAuthorization();
+
+// ---------------- Health (publico apenas status basico) ----------------
+app.MapGet("/health", () => Results.Ok(new { status = "ok", app = "CorpSIEM.Web" })).AllowAnonymous();
 
 // ---------------- CorpSIEM & XDR Engine (Rust) BFF Endpoints ----------------
 
@@ -49,7 +89,7 @@ app.MapGet("/api/siem/overview", async (
         limit: limit ?? 200,
         ct: ct);
     return Results.Ok(res);
-});
+}).RequireAuthorization();
 
 static async Task<IResult> ProxyGet(SiemEngineClient siem, string path, CancellationToken ct)
 {
@@ -63,40 +103,58 @@ static async Task<IResult> ProxyGet(SiemEngineClient siem, string path, Cancella
     }
 }
 
-app.MapGet("/api/siem/rules", (SiemEngineClient siem, CancellationToken ct) => ProxyGet(siem, "/api/v1/rules", ct));
-app.MapGet("/api/siem/agents", (SiemEngineClient siem, CancellationToken ct) => ProxyGet(siem, "/api/v1/agents", ct));
+app.MapGet("/api/siem/rules", (SiemEngineClient siem, CancellationToken ct) => ProxyGet(siem, "/api/v1/rules", ct)).RequireAuthorization();
+app.MapGet("/api/siem/agents", (SiemEngineClient siem, CancellationToken ct) => ProxyGet(siem, "/api/v1/agents", ct)).RequireAuthorization();
 app.MapGet("/api/siem/fim", (SiemEngineClient siem, string? host, CancellationToken ct) =>
-    ProxyGet(siem, string.IsNullOrWhiteSpace(host) ? "/api/v1/fim" : $"/api/v1/fim?host={Uri.EscapeDataString(host)}", ct));
-app.MapGet("/api/siem/sca", (SiemEngineClient siem, CancellationToken ct) => ProxyGet(siem, "/api/v1/sca", ct));
+    ProxyGet(siem, string.IsNullOrWhiteSpace(host) ? "/api/v1/fim" : $"/api/v1/fim?host={Uri.EscapeDataString(host)}", ct)).RequireAuthorization();
+app.MapGet("/api/siem/sca", (SiemEngineClient siem, CancellationToken ct) => ProxyGet(siem, "/api/v1/sca", ct)).RequireAuthorization();
 app.MapGet("/api/siem/vulnerabilities", (SiemEngineClient siem, string? host, CancellationToken ct) =>
-    ProxyGet(siem, string.IsNullOrWhiteSpace(host) ? "/api/v1/vulnerabilities" : $"/api/v1/vulnerabilities?host={Uri.EscapeDataString(host)}", ct));
-app.MapGet("/api/siem/inventory", (SiemEngineClient siem, CancellationToken ct) => ProxyGet(siem, "/api/v1/inventory", ct));
-app.MapGet("/api/siem/active-response", (SiemEngineClient siem, CancellationToken ct) => ProxyGet(siem, "/api/v1/active-response", ct));
+    ProxyGet(siem, string.IsNullOrWhiteSpace(host) ? "/api/v1/vulnerabilities" : $"/api/v1/vulnerabilities?host={Uri.EscapeDataString(host)}", ct)).RequireAuthorization();
+app.MapGet("/api/siem/inventory", (SiemEngineClient siem, CancellationToken ct) => ProxyGet(siem, "/api/v1/inventory", ct)).RequireAuthorization();
+app.MapGet("/api/siem/active-response", (SiemEngineClient siem, CancellationToken ct) => ProxyGet(siem, "/api/v1/active-response", ct)).RequireAuthorization();
 
-app.MapPost("/api/siem/active-response", async (SiemEngineClient siem, System.Text.Json.JsonElement payload, CancellationToken ct) =>
+app.MapPost("/api/siem/active-response", async (
+    SiemEngineClient siem,
+    AuditTrailService audit,
+    HttpContext http,
+    System.Text.Json.JsonElement payload,
+    CancellationToken ct) =>
 {
     var (code, body) = await siem.PostJsonRawAsync("/api/v1/active-response", payload, ct);
+    await audit.LogAsync(http.User.Identity?.Name ?? "unknown", "active_response.create", "engine", code is >= 200 and < 300 ? "Success" : "Denied", body);
     return Results.Content(body, "application/json", Encoding.UTF8, code);
-});
+}).RequireAuthorization(new AuthorizeAttribute { Roles = AppRoles.CanManageRules });
 
-app.MapPost("/api/siem/active-response/{id}/decision", async (SiemEngineClient siem, string id, System.Text.Json.JsonElement payload, CancellationToken ct) =>
+app.MapPost("/api/siem/active-response/{id}/decision", async (
+    SiemEngineClient siem,
+    AuditTrailService audit,
+    HttpContext http,
+    string id,
+    System.Text.Json.JsonElement payload,
+    CancellationToken ct) =>
 {
     var (code, body) = await siem.PostJsonRawAsync($"/api/v1/active-response/{Uri.EscapeDataString(id)}/decision", payload, ct);
+    await audit.LogAsync(http.User.Identity?.Name ?? "unknown", "active_response.decision", id, code is >= 200 and < 300 ? "Success" : "Failure", body);
     return Results.Content(body, "application/json", Encoding.UTF8, code);
-});
+}).RequireAuthorization(new AuthorizeAttribute { Roles = AppRoles.CanManageRules });
 
-app.MapPost("/api/siem/demo-seed", async (SiemEngineClient siem, CancellationToken ct) =>
+app.MapPost("/api/siem/demo-seed", async (
+    SiemEngineClient siem,
+    AuditTrailService audit,
+    HttpContext http,
+    CancellationToken ct) =>
 {
     try
     {
         await siem.SeedDemoScenarioAsync(ct);
+        await audit.LogAsync(http.User.Identity?.Name ?? "unknown", "demo.seed", "engine", "Success", "Cenário XDR [SIMULADO] injetado.");
         return Results.Ok(new { seeded = true, note = "Cenário XDR completo rotulado [SIMULADO] enviado ao CorpSIEM Engine." });
     }
     catch (Exception ex)
     {
         return Results.Problem(detail: ex.Message, statusCode: 503);
     }
-});
+}).RequireAuthorization(new AuthorizeAttribute { Roles = AppRoles.CanManageRules });
 
 // ---------------- Leitor Local Direto do pfirewall.log ----------------
 
@@ -122,7 +180,7 @@ app.MapGet("/api/firewall/snapshot", (
         Simulate: simulate ?? false);
 
     return Results.Ok(svc.GetSnapshot(filter));
-});
+}).RequireAuthorization();
 
 app.MapGet("/api/firewall/export", (
     FirewallLogService svc,
@@ -147,7 +205,7 @@ app.MapGet("/api/firewall/export", (
     var csv = svc.ExportCsv(filter);
     var fileName = $"corpsoc-firewall-{DateTime.Now:yyyyMMdd-HHmmss}.csv";
     return Results.File(Encoding.UTF8.GetBytes(csv), "text/csv; charset=utf-8", fileName);
-});
+}).RequireAuthorization();
 
 app.MapRazorPages();
 

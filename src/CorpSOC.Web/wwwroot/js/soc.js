@@ -93,6 +93,8 @@
             const blockBtn = canBlock
                 ? `<button class="btn btn-warn" type="button" data-ar-ip="${escapeHtml(inc.primary_actor)}" data-ar-host="${escapeHtml(hostTarget)}" data-ar-inc="${escapeHtml(inc.id)}">Bloquear IP (${escapeHtml(inc.primary_actor)})</button>`
                 : '';
+            const mitreParam = encodeURIComponent((inc.mitre_techniques || []).join(','));
+            const caseUrl = `/Cases?newTitle=${encodeURIComponent(inc.title)}&severity=${inc.severity >= 12 ? 'Critical' : 'High'}&host=${encodeURIComponent(hostTarget)}&actor=${encodeURIComponent(inc.primary_actor || '')}&mitre=${mitreParam}&refId=${encodeURIComponent(inc.id || '')}`;
             return `
                 <div class="alert-card sev-high" data-inc-idx="${idx}">
                     <div style="flex:1 1 520px;">
@@ -106,7 +108,10 @@
                     </div>
                     <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end;">
                         <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;">${mitre}</div>
-                        ${blockBtn}
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
+                            <a class="btn btn-primary" href="${caseUrl}" onclick="event.stopPropagation();" style="text-decoration:none;">Abrir Case</a>
+                            ${blockBtn}
+                        </div>
                     </div>
                 </div>`;
         }).join('');

@@ -1,0 +1,128 @@
+@page
+@model CorpSOC.Web.Pages.Cases.DetailModel
+@{
+    ViewData["Title"] = Model.Case?.CaseNumber ?? "Caso";
+}
+
+@if (Model.Case is null)
+{
+    <section class="card panel"><div class="empty">Caso não encontrado.</div></section>
+}
+else
+{
+    var c = Model.Case;
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <div>
+            <a asp-page="/Cases/Index" class="panel-hint">&larr; Voltar para Incidentes &amp; Cases</a>
+            <h2 style="margin:4px 0;">@c.CaseNumber — @c.Title</h2>
+            <div class="panel-hint">
+                Aberto por <strong>@c.CreatedBy</strong> em @c.CreatedAt.LocalDateTime.ToString("dd/MM/yyyy HH:mm") &middot;
+                Host: <strong>@(c.AffectedHost ?? "-")</strong> &middot;
+                Ator/IP: <strong>@(c.PrimaryActor ?? "-")</strong> &middot;
+                SLA: <strong>@c.SlaDueAt.LocalDateTime.ToString("dd/MM/yyyy HH:mm")</strong>
+            </div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+            <span class="badge @(c.Severity is "Critical" or "High" ? "badge-err" : "badge-sim")">@c.Severity</span>
+            <span class="badge badge-mitre">@c.Status</span>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.StatusMessage))
+    {
+        <div class="banner @(Model.IsError ? "banner-err" : "banner-info")">@Model.StatusMessage</div>
+    }
+
+    <div class="charts-grid" style="grid-template-columns: 1.4fr 1fr;">
+        <section class="card panel">
+            <div class="panel-header"><h2>Atualizar Triagem &amp; Atribuição</h2></div>
+            <form method="post" asp-page-handler="Update" asp-route-id="@c.Id" class="auth-form">
+                <div class="filters" style="grid-template-columns:1fr 1fr 1fr;">
+                    <label class="field">
+                        <span>Status</span>
+                        <select asp-for="Status">
+                            @foreach (var s in CorpSOC.Web.Data.CaseStatuses.All)
+                            {
+                                <option value="@s">@s</option>
+                            }
+                        </select>
+                    </label>
+                    <label class="field">
+                        <span>Severidade</span>
+                        <select asp-for="Severity">
+                            @foreach (var s in CorpSOC.Web.Data.CaseSeverities.All)
+                            {
+                                <option value="@s">@s</option>
+                            }
+                        </select>
+                    </label>
+                    <label class="field">
+                        <span>Analista responsável</span>
+                        <select asp-for="AssigneeUserId">
+                            <option value="">— Não atribuído —</option>
+                            @foreach (var u in Model.Analysts)
+                            {
+                                <option value="@u.Id">@u.DisplayName</option>
+                            }
+                        </select>
+                    </label>
+                </div>
+                <label class="field">
+                    <span>Descrição / Escopo da investigação</span>
+                    <textarea asp-for="Description" rows="4"></textarea>
+                </label>
+                <div style="display:flex;gap:8px;">
+                    <button type="submit" class="btn btn-primary">Salvar Alterações</button>
+                    @if (!string.IsNullOrWhiteSpace(c.PrimaryActor) && !c.PrimaryActor.StartsWith("host:"))
+                    {
+                        <a class="btn btn-ghost" asp-page="/Index">Ir ao SIEM p/ Buscar @c.PrimaryActor</a>
+                    }
+                </div>
+            </form>
+        </section>
+
+        <section class="card panel">
+            <div class="panel-header"><h2>Timeline de Auditoria do Caso</h2></div>
+            <div class="alerts-list" style="max-height:290px;overflow-y:auto;">
+                @foreach (var h in c.History.OrderByDescending(x => x.Timestamp))
+                {
+                    <div class="rule-card" style="padding:10px;">
+                        <div class="rule-head">
+                            <strong>@h.Action</strong>
+                            <span class="rule-id">@h.Timestamp.LocalDateTime.ToString("dd/MM HH:mm")</span>
+                        </div>
+                        <div class="rule-desc">@h.Details</div>
+                        <div class="rule-id">por @h.Actor</div>
+                    </div>
+                }
+            </div>
+        </section>
+    </div>
+
+    <section class="card panel">
+        <div class="panel-header">
+            <h2>Notas de Investigação &amp; Evidências (@c.Comments.Count)</h2>
+        </div>
+        <form method="post" asp-page-handler="Comment" asp-route-id="@c.Id" style="display:flex;gap:8px;margin-bottom:14px;">
+            <input asp-for="NewComment" class="search-input" placeholder="Registre evidências, hashes, comandos executados ou conclusão..." required />
+            <button type="submit" class="btn btn-primary">Adicionar Nota</button>
+        </form>
+
+        <div class="alerts-list">
+            @if (c.Comments.Count == 0)
+            {
+                <div class="empty">Nenhuma nota registrada ainda.</div>
+            }
+            @foreach (var cm in c.Comments.OrderByDescending(x => x.CreatedAt))
+            {
+                <div class="rule-card">
+                    <div class="rule-head">
+                        <strong>@cm.Author</strong>
+                        <span class="rule-id">@cm.CreatedAt.LocalDateTime.ToString("dd/MM/yyyy HH:mm")</span>
+                    </div>
+                    <div style="white-space:pre-wrap;">@cm.Content</div>
+                </div>
+            }
+        </div>
+    </section>
+}

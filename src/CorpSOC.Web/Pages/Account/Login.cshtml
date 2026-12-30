@@ -1,0 +1,56 @@
+@page
+@model CorpSOC.Web.Pages.Account.LoginModel
+@{
+    Layout = null;
+    ViewData["Title"] = "Entrar";
+}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Login — CorpSIEM XDR</title>
+    <link rel="stylesheet" href="~/css/soc.css" asp-append-version="true" />
+</head>
+<body class="auth-body">
+    <div class="auth-card card">
+        <div class="auth-brand">
+            <span class="brand-dot"></span>
+            <div>
+                <div class="brand-title">CorpSIEM <span class="brand-sub">XDR Platform</span></div>
+                <div class="brand-meta">Acesso autenticado &middot; RBAC &amp; Auditoria</div>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+        {
+            <div class="banner banner-err">@Model.ErrorMessage</div>
+        }
+
+        <form method="post" class="auth-form">
+            <label class="field">
+                <span>Usuário</span>
+                <input asp-for="Username" type="text" autocomplete="username" placeholder="admin" autofocus required />
+            </label>
+            <label class="field">
+                <span>Senha</span>
+                <input asp-for="Password" type="password" autocomplete="current-password" placeholder="••••••••" required />
+            </label>
+            <label class="ctrl-inline" style="margin:4px 0;">
+                <input asp-for="RememberMe" type="checkbox" />
+                <span>Manter sessão ativa neste navegador (8h)</span>
+            </label>
+            <button type="submit" class="btn btn-primary" style="width:100%;padding:10px;">Entrar no CorpSIEM</button>
+        </form>
+
+        <div class="auth-hint">
+            <div><strong>Primeiro acesso (lab):</strong></div>
+            <div><code>admin</code> / <code>Admin@CorpSec2026!</code> (Admin)</div>
+            <div><code>analista</code> / <code>Soc@2026!</code> (Analista L2)</div>
+            <div class="panel-hint" style="margin-top:6px;">
+                Autenticação local híbrida (SQLite PBKDF2). Integração opcional com Active Directory configurável em <em>Configurações</em>.
+            </div>
+        </div>
+    </div>
+</body>
+</html>

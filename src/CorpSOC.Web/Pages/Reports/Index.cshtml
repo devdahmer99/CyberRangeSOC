@@ -1,0 +1,63 @@
+@page
+@model CorpSOC.Web.Pages.Reports.IndexModel
+@{
+    ViewData["Title"] = "Relatórios Executivos & Técnicos";
+}
+
+<section class="card panel" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+    <div>
+        <h2 style="margin:0;">Relatório Consolidado — @Model.OrganizationName</h2>
+        <div class="panel-hint">Gerado em @Model.GeneratedAt.LocalDateTime.ToString("dd/MM/yyyy HH:mm:ss") &middot; Dados ao vivo do SQLite + Motor Rust</div>
+    </div>
+    <div style="display:flex;gap:8px;" class="no-print">
+        <a class="btn btn-ghost" asp-page-handler="ExportCasesCsv">Exportar Cases (CSV)</a>
+        <button type="button" class="btn btn-primary" onclick="window.print()">Imprimir / Salvar PDF</button>
+    </div>
+</section>
+
+<section class="kpi-grid">
+    <div class="card kpi"><div class="kpi-label">Cases Registrados</div><div class="kpi-value">@Model.Cases.Count</div><div class="kpi-sub">@Model.OpenCases abertos / em análise</div></div>
+    <div class="card kpi kpi-alert"><div class="kpi-label">Alertas (24h)</div><div class="kpi-value">@(Model.Overview?.Stats?.TotalAlerts ?? 0)</div><div class="kpi-sub">@(Model.Overview?.EngineOnline == true ? "Rust Engine Online" : "Motor offline")</div></div>
+    <div class="card kpi kpi-allow"><div class="kpi-label">Agentes Monitorados</div><div class="kpi-value">@(Model.Overview?.Health?.RegisteredAgents ?? 0)</div><div class="kpi-sub">@(Model.Overview?.Health?.OnlineAgents ?? 0) online</div></div>
+    <div class="card kpi kpi-drop"><div class="kpi-label">CVEs Abertas</div><div class="kpi-value">@(Model.Overview?.Health?.OpenVulnerabilities ?? 0)</div><div class="kpi-sub">Catálogo offline</div></div>
+</section>
+
+<section class="card panel">
+    <div class="panel-header"><h2>Resumo de Incidentes &amp; Cases</h2></div>
+    <div class="table-wrap">
+        <table class="events-table">
+            <thead>
+                <tr><th>Caso</th><th>Severidade</th><th>Status</th><th>Host / Ator</th><th>MITRE</th><th>Responsável</th><th>Título</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var c in Model.Cases)
+                {
+                    <tr>
+                        <td><strong>@c.CaseNumber</strong></td>
+                        <td>@c.Severity</td>
+                        <td>@c.Status</td>
+                        <td>@(c.AffectedHost ?? "-") / @(c.PrimaryActor ?? "-")</td>
+                        <td>@c.MitreTags</td>
+                        <td>@(c.Assignee?.DisplayName ?? "—")</td>
+                        <td class="msg-cell">@c.Title</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+@if (Model.Overview?.EngineOnline == true && Model.Overview.Stats is not null)
+{
+    <section class="card panel">
+        <div class="panel-header"><h2>Top Técnicas MITRE ATT&amp;CK (últimas 24h)</h2></div>
+        <div class="rank-list">
+            @foreach (var b in Model.Overview.Stats.AlertsByMitre)
+            {
+                <div class="rank-item">
+                    <div class="rank-top"><span>@b.Key</span><span>@b.Count alerta(s)</span></div>
+                </div>
+            }
+        </div>
+    </section>
+}

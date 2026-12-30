@@ -1,0 +1,82 @@
+@page
+@model CorpSOC.Web.Pages.Admin.UsersModel
+@{
+    ViewData["Title"] = "Usuários & RBAC";
+}
+
+@if (!string.IsNullOrEmpty(Model.StatusMessage))
+{
+    <div class="banner @(Model.IsError ? "banner-err" : "banner-info")">@Model.StatusMessage</div>
+}
+
+<section class="card panel">
+    <div class="panel-header"><h2>Criar Novo Usuário</h2></div>
+    <form method="post" asp-page-handler="Create" class="filters" style="grid-template-columns:1fr 1.3fr 1.3fr 1fr 1fr auto;">
+        <input asp-for="NewUsername" placeholder="usuario (ex: maria.soc)" required />
+        <input asp-for="NewDisplayName" placeholder="Nome completo" required />
+        <input asp-for="NewEmail" type="email" placeholder="email@corp.local" />
+        <select asp-for="NewRole">
+            @foreach (var r in CorpSOC.Web.Data.AppRoles.All)
+            {
+                <option value="@r">@r</option>
+            }
+        </select>
+        <input asp-for="NewPassword" type="password" minlength="8" placeholder="Senha (mín. 8)" required />
+        <button type="submit" class="btn btn-primary">Criar Usuário</button>
+    </form>
+</section>
+
+<section class="card panel">
+    <div class="panel-header"><h2>Usuários Cadastrados (@Model.Users.Count)</h2></div>
+    <div class="table-wrap">
+        <table class="events-table">
+            <thead>
+                <tr>
+                    <th>Usuário</th>
+                    <th>Nome</th>
+                    <th>Perfil (RBAC)</th>
+                    <th>Status</th>
+                    <th>Último Login</th>
+                    <th>Ações</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var u in Model.Users)
+                {
+                    <tr>
+                        <td><strong>@u.Username</strong><div class="panel-hint">@u.Email</div></td>
+                        <td>@u.DisplayName</td>
+                        <td>
+                            <form method="post" asp-page-handler="ChangeRole" style="display:flex;gap:6px;">
+                                <input type="hidden" name="userId" value="@u.Id" />
+                                <select name="role" onchange="this.form.submit()">
+                                    @foreach (var r in CorpSOC.Web.Data.AppRoles.All)
+                                    {
+                                        <option value="@r" selected="@(u.Role == r)">@r</option>
+                                    }
+                                </select>
+                            </form>
+                        </td>
+                        <td>
+                            @if (u.IsActive)
+                            {
+                                <span class="badge badge-real">ATIVO</span>
+                            }
+                            else
+                            {
+                                <span class="badge badge-err">INATIVO</span>
+                            }
+                        </td>
+                        <td>@(u.LastLoginAt?.LocalDateTime.ToString("dd/MM/yyyy HH:mm") ?? "—")</td>
+                        <td>
+                            <form method="post" asp-page-handler="ToggleActive" style="display:inline;">
+                                <input type="hidden" name="userId" value="@u.Id" />
+                                <button type="submit" class="btn btn-ghost">@(u.IsActive ? "Desativar" : "Reativar")</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

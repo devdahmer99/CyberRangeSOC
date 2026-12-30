@@ -1,0 +1,116 @@
+@page
+@model CorpSOC.Web.Pages.Admin.SettingsModel
+@{
+    ViewData["Title"] = "Configurações, API Keys & Onboarding";
+}
+
+@if (!string.IsNullOrEmpty(Model.StatusMessage))
+{
+    <div class="banner @(Model.IsError ? "banner-err" : "banner-info")">@Model.StatusMessage</div>
+}
+@if (!string.IsNullOrEmpty(Model.NewPlaintextKey))
+{
+    <div class="banner banner-warn">
+        <strong>Nova chave de API criada (copie agora — não será exibida novamente):</strong>
+        <div style="margin-top:6px;"><code>@Model.NewPlaintextKey</code></div>
+    </div>
+}
+
+<div class="charts-grid" style="grid-template-columns: 1fr 1fr;">
+    <section class="card panel">
+        <div class="panel-header"><h2>Configurações Gerais &amp; Active Directory</h2></div>
+        <form method="post" asp-page-handler="SaveSettings" class="auth-form">
+            <label class="field">
+                <span>Nome da Organização / Lab</span>
+                <input asp-for="OrganizationName" required />
+            </label>
+            <label class="field">
+                <span>URL pública do Motor Rust (para onboarding de agentes)</span>
+                <input asp-for="EnginePublicUrl" placeholder="http://192.168.10.1:9201" required />
+            </label>
+            <label class="field">
+                <span>Retenção de Logs (dias)</span>
+                <input asp-for="RetentionDays" type="number" min="1" max="365" />
+            </label>
+            <label class="ctrl-inline" style="margin:6px 0;">
+                <input asp-for="AllowActiveDirectoryAuth" type="checkbox" />
+                <span>Habilitar mapeamento híbrido Active Directory (IIS / Windows Auth)</span>
+            </label>
+            <div class="filters" style="grid-template-columns:1fr 1fr 1fr;">
+                <label class="field"><span>Domínio AD</span><input asp-for="AdDomainName" /></label>
+                <label class="field"><span>Grupo Admin</span><input asp-for="AdAdminGroup" /></label>
+                <label class="field"><span>Grupo Analista</span><input asp-for="AdAnalystGroup" /></label>
+            </div>
+            <button type="submit" class="btn btn-primary">Salvar Configurações</button>
+        </form>
+    </section>
+
+    <section class="card panel">
+        <div class="panel-header"><h2>Onboarding de Agentes Windows (Copy &amp; Paste)</h2></div>
+        <p class="rule-desc">Execute este comando em um PowerShell como Administrador nas VMs <strong>DC01</strong>, <strong>APP01</strong> ou <strong>CORP1</strong>:</p>
+        <div class="field" style="margin-bottom:10px;">
+            <span>Coleta completa (Heartbeat + Logs + FIM SHA-256 + SCA CIS + CVEs):</span>
+            <pre class="json-pre">powershell -ExecutionPolicy Bypass -File .\scripts\Start-CorpSiemShipper.ps1 -EngineUrl "@Model.EnginePublicUrl"</pre>
+        </div>
+        <div class="field">
+            <span>Instalar como Serviço / Tarefa Agendada (SYSTEM) + Active Response:</span>
+            <pre class="json-pre">powershell -ExecutionPolicy Bypass -File .\scripts\Start-CorpSiemShipper.ps1 -EngineUrl "@Model.EnginePublicUrl" -EnableActiveResponse -InstallScheduledTask</pre>
+        </div>
+    </section>
+</div>
+
+<section class="card panel">
+    <div class="panel-header"><h2>Chaves de API (Ingestão &amp; Automação)</h2></div>
+    <form method="post" asp-page-handler="CreateKey" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+        <input asp-for="NewKeyName" placeholder="Nome (ex: Agente-APP01)" required style="min-width:240px;" />
+        <select asp-for="NewKeyScope">
+            <option value="agent:ingest">agent:ingest</option>
+            <option value="rules:manage">rules:manage</option>
+            <option value="readonly">readonly</option>
+        </select>
+        <button type="submit" class="btn btn-primary">Gerar Nova Chave</button>
+    </form>
+
+    <div class="table-wrap">
+        <table class="events-table">
+            <thead>
+                <tr><th>Nome</th><th>Prefixo</th><th>Escopo</th><th>Criada por</th><th>Criada em</th><th>Status</th><th></th></tr>
+            </thead>
+            <tbody>
+                @if (Model.ApiKeys.Count == 0)
+                {
+                    <tr><td colspan="7" class="empty">Nenhuma chave gerada ainda.</td></tr>
+                }
+                @foreach (var k in Model.ApiKeys)
+                {
+                    <tr>
+                        <td><strong>@k.Name</strong></td>
+                        <td><code>@k.KeyPrefix…</code></td>
+                        <td><span class="badge badge-mitre">@k.Scope</span></td>
+                        <td>@k.CreatedBy</td>
+                        <td>@k.CreatedAt.LocalDateTime.ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>
+                            @if (k.IsRevoked)
+                            {
+                                <span class="badge badge-err">REVOGADA</span>
+                            }
+                            else
+                            {
+                                <span class="badge badge-real">ATIVA</span>
+                            }
+                        </td>
+                        <td>
+                            @if (!k.IsRevoked)
+                            {
+                                <form method="post" asp-page-handler="RevokeKey">
+                                    <input type="hidden" name="id" value="@k.Id" />
+                                    <button type="submit" class="btn btn-ghost">Revogar</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

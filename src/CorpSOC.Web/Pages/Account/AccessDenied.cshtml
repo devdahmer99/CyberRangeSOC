@@ -1,0 +1,9 @@
+@page
+@{
+    ViewData["Title"] = "Acesso Negado";
+}
+<section class="card panel" style="max-width:560px;margin:40px auto;text-align:center;">
+    <h2>Acesso Negado (403)</h2>
+    <p class="rule-desc">Seu perfil (<strong>@User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value</strong>) não possui permissão para acessar este módulo.</p>
+    <a class="btn btn-primary" asp-page="/Index">Voltar ao Painel Principal</a>
+</section>

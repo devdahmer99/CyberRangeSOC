@@ -1,3 +1,11 @@
+@{
+    var currentPath = Context.Request.Path.Value ?? "/";
+    var isDashboard = currentPath == "/" || currentPath.Equals("/Index", StringComparison.OrdinalIgnoreCase);
+    var role = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value ?? "";
+    var isAdmin = role == CorpSOC.Web.Data.AppRoles.Admin;
+    var canRules = role is CorpSOC.Web.Data.AppRoles.Admin or CorpSOC.Web.Data.AppRoles.AnalystL2;
+    var canAudit = role is CorpSOC.Web.Data.AppRoles.Admin or CorpSOC.Web.Data.AppRoles.Auditor;
+}
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -7,63 +15,95 @@
     <link rel="stylesheet" href="~/css/soc.css" asp-append-version="true" />
 </head>
 <body>
-    <header class="topbar">
+    <header class="topbar no-print">
         <div class="brand">
             <span id="brandDot" class="brand-dot"></span>
             <div>
-                <div class="brand-title">CorpSIEM <span class="brand-sub">XDR &amp; SIEM Platform (Rust + .NET 10)</span></div>
-                <div class="brand-meta">Tantivy &middot; Kill-Chain Correlation &middot; FIM &middot; SCA CIS &middot; CVE &middot; Active Response</div>
+                <div class="brand-title">CorpSIEM <span class="brand-sub">XDR Platform</span></div>
+                <div class="brand-meta">Rust Tantivy Engine &middot; ASP.NET Core 10 &middot; SQLite</div>
             </div>
         </div>
 
-        <nav class="mode-tabs" role="tablist">
-            <button class="tab-btn active" type="button" data-tab="siem">SIEM &amp; Kill-Chain</button>
-            <button class="tab-btn" type="button" data-tab="agents">Agentes</button>
-            <button class="tab-btn" type="button" data-tab="fim">FIM (Integridade)</button>
-            <button class="tab-btn" type="button" data-tab="sca">SCA (Hardening)</button>
-            <button class="tab-btn" type="button" data-tab="vulns">CVEs &amp; Portas</button>
-            <button class="tab-btn" type="button" data-tab="ar">Active Response</button>
-            <button class="tab-btn" type="button" data-tab="rules">Regras YAML</button>
-            <button class="tab-btn" type="button" data-tab="firewall">Firewall Local</button>
+        <nav class="app-nav">
+            <a class="nav-link @(isDashboard ? "active" : "")" asp-page="/Index">Dashboard XDR</a>
+            <a class="nav-link @(currentPath.StartsWith("/Cases", StringComparison.OrdinalIgnoreCase) ? "active" : "")" asp-page="/Cases/Index">Cases &amp; SLA</a>
+            @if (canRules)
+            {
+                <a class="nav-link @(currentPath.StartsWith("/RulesEditor", StringComparison.OrdinalIgnoreCase) ? "active" : "")" asp-page="/RulesEditor/Index">Regras YAML</a>
+            }
+            <a class="nav-link @(currentPath.StartsWith("/Reports", StringComparison.OrdinalIgnoreCase) ? "active" : "")" asp-page="/Reports/Index">Relatórios</a>
+            @if (isAdmin)
+            {
+                <a class="nav-link @(currentPath.StartsWith("/Admin/Users", StringComparison.OrdinalIgnoreCase) ? "active" : "")" asp-page="/Admin/Users">Usuários</a>
+                <a class="nav-link @(currentPath.StartsWith("/Admin/Settings", StringComparison.OrdinalIgnoreCase) ? "active" : "")" asp-page="/Admin/Settings">Configurações</a>
+            }
+            @if (canAudit)
+            {
+                <a class="nav-link @(currentPath.StartsWith("/Admin/Audit", StringComparison.OrdinalIgnoreCase) ? "active" : "")" asp-page="/Admin/Audit">Auditoria</a>
+            }
         </nav>
 
         <div class="topbar-actions">
-            <span id="sourceBadge" class="badge badge-neutral">Conectando...</span>
-            <label class="ctrl-inline">
-                <span>Janela</span>
-                <select id="siemWindow">
+            @if (isDashboard)
+            {
+                <span id="sourceBadge" class="badge badge-neutral">Conectando...</span>
+                <select id="siemWindow" title="Janela temporal">
                     <option value="15">15m</option>
                     <option value="60">1h</option>
                     <option value="360">6h</option>
                     <option value="1440" selected>24h</option>
                     <option value="10080">7d</option>
                 </select>
-            </label>
-            <label class="ctrl-inline">
-                <span>Refresh</span>
-                <select id="refreshInterval">
+                <select id="refreshInterval" title="Auto-refresh">
                     <option value="5000" selected>5s</option>
                     <option value="10000">10s</option>
                     <option value="30000">30s</option>
                     <option value="0">Off</option>
                 </select>
-            </label>
-            <button id="btnSeedDemo" class="btn btn-ghost" type="button" title="Injetar cenario XDR completo rotulado [SIMULADO]">
-                + Injetar Demo XDR
-            </button>
-            <button id="btnRefresh" class="btn btn-primary" type="button">Atualizar</button>
+                @if (canRules)
+                {
+                    <button id="btnSeedDemo" class="btn btn-ghost" type="button">+ Demo XDR</button>
+                }
+                <button id="btnRefresh" class="btn btn-primary" type="button">Atualizar</button>
+            }
+
+            <a class="badge badge-mitre" asp-page="/Account/Profile" style="text-decoration:none;">
+                @User.Identity?.Name (@role)
+            </a>
+            <form method="post" asp-page="/Account/Logout" style="display:inline;">
+                <button type="submit" class="btn btn-ghost">Sair</button>
+            </form>
         </div>
     </header>
+
+    @if (isDashboard)
+    {
+        <div class="subbar no-print">
+            <nav class="mode-tabs" role="tablist">
+                <button class="tab-btn active" type="button" data-tab="siem">SIEM &amp; Kill-Chain</button>
+                <button class="tab-btn" type="button" data-tab="agents">Agentes</button>
+                <button class="tab-btn" type="button" data-tab="fim">FIM (Integridade)</button>
+                <button class="tab-btn" type="button" data-tab="sca">SCA (Hardening)</button>
+                <button class="tab-btn" type="button" data-tab="vulns">CVEs &amp; Portas</button>
+                <button class="tab-btn" type="button" data-tab="ar">Active Response</button>
+                <button class="tab-btn" type="button" data-tab="rules">Catálogo YAML</button>
+                <button class="tab-btn" type="button" data-tab="firewall">Firewall Local</button>
+            </nav>
+        </div>
+    }
 
     <main class="container">
         @RenderBody()
     </main>
 
-    <footer class="footer">
-        <span>CorpSec Cyber Range &middot; CorpSIEM v0.2 XDR (Tantivy Rust Engine + ASP.NET Core 10 &middot; 100% offline)</span>
+    <footer class="footer no-print">
+        <span>CorpSec Cyber Range &middot; CorpSIEM XDR (Tantivy Rust + ASP.NET Core 10 + SQLite &middot; 100% offline)</span>
         <span id="lastUpdated">—</span>
     </footer>
 
-    <script src="~/js/soc.js" asp-append-version="true"></script>
+    @if (isDashboard)
+    {
+        <script src="~/js/soc.js" asp-append-version="true"></script>
+    }
 </body>
 </html>

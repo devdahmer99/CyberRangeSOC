@@ -1,0 +1,44 @@
+@page
+@model CorpSOC.Web.Pages.Account.ProfileModel
+@{
+    ViewData["Title"] = "Meu Perfil";
+}
+
+@if (Model.FirstLogin)
+{
+    <div class="banner banner-warn">
+        Por segurança, recomendamos alterar a senha padrão inicial da sua conta agora.
+    </div>
+}
+@if (!string.IsNullOrEmpty(Model.StatusMessage))
+{
+    <div class="banner @(Model.IsError ? "banner-err" : "banner-info")">@Model.StatusMessage</div>
+}
+
+<section class="card panel" style="max-width:620px;">
+    <div class="panel-header">
+        <h2>Meu Perfil &amp; Segurança da Conta</h2>
+        <span class="badge badge-mitre">@Model.CurrentUser?.Role</span>
+    </div>
+    <p class="rule-desc">
+        Usuário: <strong>@Model.CurrentUser?.Username</strong> &middot;
+        Nome: <strong>@Model.CurrentUser?.DisplayName</strong> &middot;
+        Email: @Model.CurrentUser?.Email
+    </p>
+
+    <form method="post" class="auth-form" style="margin-top:16px;">
+        <label class="field">
+            <span>Senha atual</span>
+            <input asp-for="CurrentPassword" type="password" required />
+        </label>
+        <label class="field">
+            <span>Nova senha (mínimo 8 caracteres)</span>
+            <input asp-for="NewPassword" type="password" minlength="8" required />
+        </label>
+        <label class="field">
+            <span>Confirmar nova senha</span>
+            <input asp-for="ConfirmPassword" type="password" minlength="8" required />
+        </label>
+        <button type="submit" class="btn btn-primary">Atualizar Senha</button>
+    </form>
+</section>

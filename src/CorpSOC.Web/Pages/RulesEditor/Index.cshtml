@@ -1,0 +1,73 @@
+@page
+@model CorpSOC.Web.Pages.RulesEditor.IndexModel
+@{
+    ViewData["Title"] = "Editor de Regras YAML & CVE";
+}
+
+@if (!string.IsNullOrEmpty(Model.StatusMessage))
+{
+    <div class="banner @(Model.IsError ? "banner-err" : "banner-info")">@Model.StatusMessage</div>
+}
+
+<section class="card panel" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+    <div>
+        <h2 style="margin:0;">Editor de Regras Sigma YAML &amp; Catálogo CVE Offline</h2>
+        <div class="panel-hint">Diretório ativo: <code>@Model.RulesDirectory</code></div>
+    </div>
+    <form method="post" asp-page-handler="Reload">
+        <button type="submit" class="btn btn-primary">Recarregar no Motor Rust (Hot-Reload)</button>
+    </form>
+</section>
+
+<div class="charts-grid" style="grid-template-columns: 310px 1fr;">
+    <section class="card panel">
+        <div class="panel-header"><h2>Arquivos (@Model.Files.Count)</h2></div>
+        <div class="rank-list">
+            @foreach (var f in Model.Files)
+            {
+                var active = string.Equals(Model.SelectedFileName, f.FileName, StringComparison.OrdinalIgnoreCase);
+                <a class="rank-item @(active ? "rank-active" : "")"
+                   asp-page="/RulesEditor/Index" asp-route-file="@f.FileName" style="text-decoration:none;color:inherit;">
+                    <div class="rank-top">
+                        <span>@f.FileName</span>
+                        <span class="badge @(f.IsCveCatalog ? "badge-sim" : "badge-mitre")">@(f.IsCveCatalog ? "CVE" : "SIGMA")</span>
+                    </div>
+                    <div class="rank-counts">@f.SizeBytes bytes &middot; @f.LastModified.LocalDateTime.ToString("dd/MM HH:mm")</div>
+                </a>
+            }
+        </div>
+
+        <hr style="border-color:var(--border);margin:14px 0;" />
+        <form method="post" asp-page-handler="Create" class="auth-form">
+            <label class="field">
+                <span>Novo arquivo de regras</span>
+                <input asp-for="NewFileName" placeholder="custom-ad.yml" required />
+            </label>
+            <button type="submit" class="btn btn-ghost">Criar Template YAML</button>
+        </form>
+    </section>
+
+    <section class="card panel">
+        <div class="panel-header">
+            <h2>@(string.IsNullOrEmpty(Model.SelectedFileName) ? "Selecione um arquivo" : $"Editando: {Model.SelectedFileName}")</h2>
+            @if (!string.IsNullOrEmpty(Model.SelectedFileName))
+            {
+                <form method="post" asp-page-handler="Delete" onsubmit="return confirm('Excluir este arquivo de regras?');">
+                    <input type="hidden" name="fileName" value="@Model.SelectedFileName" />
+                    <button type="submit" class="btn btn-ghost" style="color:#f87171;">Excluir Arquivo</button>
+                </form>
+            }
+        </div>
+
+        @if (!string.IsNullOrEmpty(Model.SelectedFileName))
+        {
+            <form method="post" asp-page-handler="Save" class="auth-form">
+                <input type="hidden" asp-for="SelectedFileName" />
+                <textarea asp-for="EditorContent" class="yaml-editor" rows="24" spellcheck="false"></textarea>
+                <div style="display:flex;gap:8px;justify-content:flex-end;">
+                    <button type="submit" class="btn btn-primary">Validar YAML, Salvar e Recarregar Motor</button>
+                </div>
+            </form>
+        }
+    </section>
+</div>

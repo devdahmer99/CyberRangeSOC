@@ -486,3 +486,8 @@ engine/target/
 engine/data/
 engine/corpsiem.toml
 publish-*/
+
+# SQLite runtime DB
+*.db
+*.db-shm
+*.db-wal
