@@ -1,0 +1,17 @@
+{
+  "engine_url": "http://SIEM-SERVER-IP:9201",
+  "api_key": "SUBSTITUA_PELA_API_KEY_GERADA_NO_CORPSIEM",
+  "host": "",
+  "role": "Endpoint",
+  "state_dir": "",
+  "poll_secs": 5,
+  "enable_response": false,
+  "dry_run": false,
+  "watch_logs": [
+    "/var/log/auth.log:syslog",
+    "/var/log/nginx/access.log:nginx"
+  ],
+  "fim_dirs": [
+    "/etc/ssh"
+  ]
+}

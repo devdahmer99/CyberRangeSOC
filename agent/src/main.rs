@@ -17,13 +17,70 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
 use tracing::{info, warn};
 
-const AGENT_VERSION: &str = "0.2.0-native-rust";
+const AGENT_VERSION: &str = "0.3.0-native-rust";
+
+#[derive(Debug, Default, Serialize, Deserialize)]
+struct AgentFileConfig {
+    #[serde(default)]
+    engine_url: Option<String>,
+    #[serde(default)]
+    api_key: Option<String>,
+    #[serde(default)]
+    host: Option<String>,
+    #[serde(default)]
+    role: Option<String>,
+    #[serde(default)]
+    state_dir: Option<String>,
+    #[serde(default)]
+    poll_secs: Option<u64>,
+    #[serde(default)]
+    enable_response: Option<bool>,
+    #[serde(default)]
+    dry_run: Option<bool>,
+    /// Formato: "/caminho/do/log:source" ou objeto { path, source }
+    #[serde(default)]
+    watch_logs: Vec<String>,
+    #[serde(default)]
+    fim_dirs: Vec<String>,
+}
+
+fn default_config_path() -> PathBuf {
+    #[cfg(target_os = "windows")]
+    {
+        return PathBuf::from(r"C:\ProgramData\CorpSIEM\Agent\config.json");
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let etc_path = PathBuf::from("/etc/corpsiem-agent/config.json");
+        if etc_path.exists() {
+            return etc_path;
+        }
+        if let Ok(home) = std::env::var("HOME") {
+            let user_cfg = PathBuf::from(home).join(".config/corpsiem-agent/config.json");
+            if user_cfg.exists() {
+                return user_cfg;
+            }
+        }
+        etc_path
+    }
+}
+
+fn parse_log_spec(spec: &str) -> (PathBuf, String) {
+    // Trata caminhos Windows como C:\logs\app.log:iis sem quebrar no ':' do drive
+    if let Some((path, src)) = spec.rsplit_once(':') {
+        if path.len() > 2 && !src.contains('\\') && !src.contains('/') {
+            return (PathBuf::from(path), src.to_string());
+        }
+    }
+    (PathBuf::from(spec), "auto".to_string())
+}
 
 #[derive(Debug, Clone)]
 struct AgentConfig {
     engine_url: String,
     api_key: Option<String>,
     host: String,
+    role: String,
     state_dir: PathBuf,
     watch_logs: Vec<(PathBuf, String)>, // (path, source)
     fim_dirs: Vec<PathBuf>,
@@ -31,6 +88,8 @@ struct AgentConfig {
     once: bool,
     enable_response: bool,
     dry_run: bool,
+    test_connection: bool,
+    config_path: PathBuf,
 }
 
 #[derive(Debug, Default, Serialize, Deserialize)]
@@ -62,35 +121,76 @@ impl AgentConfig {
                 .and_then(|i| args.get(i + 1).cloned())
         };
 
+        let config_path = get_arg("--config")
+            .or_else(|| std::env::var("CORPSIEM_CONFIG").ok())
+            .map(PathBuf::from)
+            .unwrap_or_else(default_config_path);
+
+        let file_cfg: AgentFileConfig = std::fs::read_to_string(&config_path)
+            .ok()
+            .and_then(|raw| serde_json::from_str(&raw).ok())
+            .unwrap_or_default();
+
         let engine_url = get_arg("--engine")
             .or_else(|| std::env::var("CORPSIEM_ENGINE_URL").ok())
+            .or(file_cfg.engine_url)
             .unwrap_or_else(|| "http://127.0.0.1:9201".into());
-        let api_key = get_arg("--api-key").or_else(|| std::env::var("CORPSIEM_API_KEY").ok());
-        let host = get_arg("--host").unwrap_or_else(detect_hostname);
+        let api_key = get_arg("--api-key")
+            .or_else(|| std::env::var("CORPSIEM_API_KEY").ok())
+            .or(file_cfg.api_key)
+            .filter(|k| !k.trim().is_empty());
+        let host = get_arg("--host")
+            .or(file_cfg.host)
+            .filter(|h| !h.trim().is_empty())
+            .unwrap_or_else(detect_hostname);
+        let role = get_arg("--role")
+            .or(file_cfg.role)
+            .filter(|r| !r.trim().is_empty())
+            .unwrap_or_else(|| "Endpoint".into());
         let state_dir = get_arg("--state-dir")
+            .or(file_cfg.state_dir)
             .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from("./corpsiem-agent-state"));
+            .unwrap_or_else(|| {
+                #[cfg(target_os = "windows")]
+                {
+                    PathBuf::from(r"C:\ProgramData\CorpSIEM\Agent\state")
+                }
+                #[cfg(not(target_os = "windows"))]
+                {
+                    PathBuf::from("./corpsiem-agent-state")
+                }
+            });
         let poll_secs = get_arg("--poll")
             .and_then(|v| v.parse().ok())
+            .or(file_cfg.poll_secs)
             .unwrap_or(5);
         let once = args.iter().any(|a| a == "--once");
-        let dry_run = args.iter().any(|a| a == "--dry-run");
-        let enable_response = dry_run || args.iter().any(|a| a == "--enable-response");
+        let test_connection = args.iter().any(|a| a == "--test-connection");
+        let dry_run = args.iter().any(|a| a == "--dry-run") || file_cfg.dry_run.unwrap_or(false);
+        let enable_response = dry_run
+            || args.iter().any(|a| a == "--enable-response")
+            || file_cfg.enable_response.unwrap_or(false);
 
-        let mut watch_logs = Vec::new();
+        let mut watch_logs: Vec<(PathBuf, String)> = file_cfg
+            .watch_logs
+            .iter()
+            .filter(|s| !s.trim().is_empty())
+            .map(|s| parse_log_spec(s))
+            .collect();
         for i in 0..args.len() {
             if args[i] == "--log" {
                 if let Some(spec) = args.get(i + 1) {
-                    if let Some((path, src)) = spec.rsplit_once(':') {
-                        watch_logs.push((PathBuf::from(path), src.to_string()));
-                    } else {
-                        watch_logs.push((PathBuf::from(spec), "auto".to_string()));
-                    }
+                    watch_logs.push(parse_log_spec(spec));
                 }
             }
         }
 
-        let mut fim_dirs = Vec::new();
+        let mut fim_dirs: Vec<PathBuf> = file_cfg
+            .fim_dirs
+            .iter()
+            .filter(|s| !s.trim().is_empty())
+            .map(PathBuf::from)
+            .collect();
         for i in 0..args.len() {
             if args[i] == "--fim-dir" {
                 if let Some(d) = args.get(i + 1) {
@@ -103,6 +203,7 @@ impl AgentConfig {
             engine_url,
             api_key,
             host,
+            role,
             state_dir,
             watch_logs,
             fim_dirs,
@@ -110,6 +211,8 @@ impl AgentConfig {
             once,
             enable_response,
             dry_run,
+            test_connection,
+            config_path,
         }
     }
 }
@@ -843,6 +946,42 @@ async fn main() -> Result<()> {
         .init();
 
     let cfg = AgentConfig::from_args();
+
+    if cfg.test_connection {
+        let health = http_get(&cfg.engine_url, "/health", None, &cfg.host).await;
+        if let Err(e) = health {
+            eprintln!("FAIL health: {e}");
+            std::process::exit(1);
+        }
+        let hb = serde_json::json!({
+            "host": cfg.host,
+            "os": std::env::consts::OS,
+            "role": cfg.role,
+            "agent_version": AGENT_VERSION,
+            "active_response_enabled": cfg.enable_response
+        })
+        .to_string();
+        match http_post(
+            &cfg.engine_url,
+            "/api/v1/agents/heartbeat",
+            "application/json",
+            &hb,
+            cfg.api_key.as_deref(),
+            &cfg.host,
+        )
+        .await
+        {
+            Ok(()) => {
+                println!("OK: conectado a {} como {} ({})", cfg.engine_url, cfg.host, cfg.role);
+                return Ok(());
+            }
+            Err(e) => {
+                eprintln!("FAIL auth/heartbeat: {e}");
+                std::process::exit(1);
+            }
+        }
+    }
+
     std::fs::create_dir_all(&cfg.state_dir)?;
     let cp_file = cfg.state_dir.join("checkpoints.json");
     let mut cps: Checkpoints = std::fs::read_to_string(&cp_file)
@@ -852,8 +991,12 @@ async fn main() -> Result<()> {
 
     info!(
         host = %cfg.host,
+        role = %cfg.role,
         engine = %cfg.engine_url,
+        config = %cfg.config_path.display(),
         version = AGENT_VERSION,
+        enable_response = cfg.enable_response,
+        dry_run = cfg.dry_run,
         "CorpSIEM Native Agent (Rust) iniciado"
     );
 
@@ -864,7 +1007,7 @@ async fn main() -> Result<()> {
         let hb = serde_json::json!({
             "host": cfg.host,
             "os": std::env::consts::OS,
-            "role": "NativeAgent",
+            "role": cfg.role,
             "agent_version": AGENT_VERSION,
             "active_response_enabled": cfg.enable_response
         });
@@ -1036,5 +1179,33 @@ mod tests {
 
         let procs = collect_processes();
         assert!(procs["count"].as_u64().unwrap_or(0) > 0);
+    }
+
+    #[test]
+    fn config_file_and_log_spec_parsing_work() {
+        let (win_p, win_s) = parse_log_spec(r"C:\inetpub\logs\u_ex.log:iis");
+        assert_eq!(win_p, PathBuf::from(r"C:\inetpub\logs\u_ex.log"));
+        assert_eq!(win_s, "iis");
+
+        let (lnx_p, lnx_s) = parse_log_spec("/var/log/auth.log:syslog");
+        assert_eq!(lnx_p, PathBuf::from("/var/log/auth.log"));
+        assert_eq!(lnx_s, "syslog");
+
+        let raw = r#"{
+            "engine_url": "http://10.0.0.50:9201",
+            "api_key": "ck_corp_123",
+            "host": "SRV-PROD-01",
+            "role": "WebServer",
+            "poll_secs": 10,
+            "enable_response": true,
+            "dry_run": false,
+            "watch_logs": ["/var/log/nginx/access.log:nginx"],
+            "fim_dirs": ["/etc/nginx"]
+        }"#;
+        let cfg: AgentFileConfig = serde_json::from_str(raw).unwrap();
+        assert_eq!(cfg.engine_url.as_deref(), Some("http://10.0.0.50:9201"));
+        assert_eq!(cfg.role.as_deref(), Some("WebServer"));
+        assert_eq!(cfg.enable_response, Some(true));
+        assert_eq!(cfg.watch_logs.len(), 1);
     }
 }
