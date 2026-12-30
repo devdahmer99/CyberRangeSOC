@@ -1,0 +1,170 @@
+id: SIGMA-B1BD3A59C1
+name: "HackTool - HandleKatz Duplicating LSASS Handle"
+description: "Detects HandleKatz opening LSASS to duplicate its handle to later dump the memory without opening any new handles"
+severity: 11
+mitre: [T1106, T1003.001]
+match:
+  source: "sysmon"
+  message|contains: ["\\lsass.exe"]
+---
+id: SIGMA-7BDDE3BF2A
+name: "HackTool - LittleCorporal Generated Maldoc Injection"
+description: "Detects the process injection of a LittleCorporal generated Maldoc."
+severity: 11
+mitre: [T1204.002, T1055.003]
+match:
+  source: "sysmon"
+  message|contains: ["\\winword.exe"]
+---
+id: SIGMA-D29ADA0FAF
+name: "HackTool - SysmonEnte Execution"
+description: "Detects the use of SysmonEnte, a tool to attack the integrity of Sysmon"
+severity: 11
+mitre: [T1685.001]
+match:
+  source: "sysmon"
+  message|contains: [":\\windows\\sysmon.exe", ":\\windows\\sysmon64.exe", ":\\windows\\sysmon64a.exe", ":\\program files (x86)\\", ":\\program files\\", ":\\windows\\system32\\", ":\\windows\\syswow64\\", ":\\programdata\\microsoft\\windows defender\\platform\\", "\\msmpeng.exe"]
+---
+id: SIGMA-A49FA4D511
+name: "Lsass Memory Dump via Comsvcs DLL"
+description: "Detects adversaries leveraging the MiniDump export function from comsvcs.dll via rundll32 to perform a memory dump from lsass."
+severity: 11
+mitre: [T1003.001]
+match:
+  source: "sysmon"
+  message|contains: ["\\lsass.exe", "\\rundll32.exe"]
+---
+id: SIGMA-9BD012EE0D
+name: "LSASS Memory Access by Tool With Dump Keyword In Name"
+description: "Detects LSASS process access requests from a source process with the \"dump\" keyword in its image name."
+severity: 11
+mitre: [T1003.001]
+match:
+  source: "sysmon"
+  message|contains: ["\\lsass.exe", "dump"]
+---
+id: SIGMA-5EF9853E4D
+name: "Potential Credential Dumping Activity Via LSASS"
+description: "Detects process access requests to the LSASS process with specific call trace calls and access masks. This behaviour is expressed by many credential dumping tools such as Mimikatz, NanoDump, Invoke-Mimikatz, Procdump and"
+severity: 8
+mitre: [T1003.001]
+match:
+  source: "sysmon"
+  message|contains: ["\\lsass.exe", ":\\windows\\sysmon64.exe", ":\\windows\\sysmon64a.exe"]
+---
+id: SIGMA-F8BE3E8246
+name: "Credential Dumping Activity By Python Based Tool"
+description: "Detects LSASS process access for potential credential dumping by a Python-like tool such as LaZagne or Pypykatz."
+severity: 11
+mitre: [T1003.001]
+match:
+  source: "sysmon"
+  message|contains: ["\\lsass.exe"]
+---
+id: SIGMA-AA35A62733
+name: "Remote LSASS Process Access Through Windows Remote Management"
+description: "Detects remote access to the LSASS process via WinRM. This could be a sign of credential dumping from tools like mimikatz."
+severity: 11
+mitre: [T1003.001, T1059.001, T1021.006]
+match:
+  source: "sysmon"
+  message|contains: ["\\lsass.exe", ":\\windows\\system32\\wsmprovhost.exe"]
+---
+id: SIGMA-472159C531
+name: "Suspicious LSASS Access Via MalSecLogon"
+description: "Detects suspicious access to LSASS handle via a call trace to \"seclogon.dll\" with a suspicious access right."
+severity: 11
+mitre: [T1003.001]
+match:
+  source: "sysmon"
+  message|contains: ["\\lsass.exe", "\\svchost.exe"]
+---
+id: SIGMA-A18DD26B64
+name: "Potentially Suspicious GrantedAccess Flags On LSASS"
+description: "Detects process access requests to LSASS process with potentially suspicious access flags"
+severity: 8
+mitre: [T1003.001]
+match:
+  source: "sysmon"
+  message|contains: ["\\lsass.exe", ":\\program files (x86)\\", ":\\program files\\", ":\\windows\\system32\\", ":\\windows\\syswow64\\", ":\\programdata\\malwarebytes\\mbamservice\\ctlrupdate\\mbupdatr.exe", "\\appdata\\local\\programs\\microsoft vs code\\code.exe", ":\\programdata\\microsoft\\windows defender\\", "\\msmpeng.exe", ":\\programdata\\vmware\\vmware tools\\", "\\vmtoolsd.exe", "\\procexp64.exe"]
+---
+id: SIGMA-E5B33F7DEB
+name: "Credential Dumping Attempt Via WerFault"
+description: "Detects process LSASS memory dump using Mimikatz, NanoDump, Invoke-Mimikatz, Procdump or Taskmgr based on the CallTrace pointing to ntdll.dll, dbghelp.dll or dbgcore.dll for win10, server2016 and up."
+severity: 11
+mitre: [T1003.001]
+match:
+  source: "sysmon"
+  message|contains: ["\\werfault.exe", "\\lsass.exe"]
+---
+id: SIGMA-4BE8B6540C
+name: "LSASS Access From Potentially White-Listed Processes"
+description: "Detects a possible process memory dump that uses a white-listed filename like TrolleyExpress.exe as a way to dump the LSASS process memory without Microsoft Defender interference"
+severity: 11
+mitre: [T1003.001]
+match:
+  source: "sysmon"
+  message|contains: ["\\lsass.exe", "\\trolleyexpress.exe", "\\processdump.exe", "\\dump64.exe"]
+---
+id: SIGMA-A24E5861C6
+name: "Uncommon Process Access Rights For Target Image"
+description: "Detects process access request to uncommon target images with a \"PROCESS_ALL_ACCESS\" access mask."
+severity: 5
+mitre: [T1055.011]
+match:
+  source: "sysmon"
+  message|contains: ["\\calc.exe", "\\calculator.exe", "\\mspaint.exe", "\\notepad.exe", "\\ping.exe", "\\wordpad.exe", "\\write.exe"]
+---
+id: SIGMA-9F5C1D5933
+name: "Suspicious Process Access to LSASS with Dbgcore/Dbghelp DLLs"
+description: "Detects suspicious process access to LSASS.exe from processes located in uncommon locations with dbgcore.dll or dbghelp.dll in the call trace. These DLLs contain functions like MiniDumpWriteDump that can be abused for cr"
+severity: 11
+mitre: [T1003.001, T1685]
+match:
+  source: "sysmon"
+  message|contains: ["\\lsass.exe", ":\\perflogs\\", ":\\temp\\", ":\\users\\public\\", "\\$recycle.bin\\", "\\appdata\\roaming\\", "\\contacts\\", "\\desktop\\", "\\documents\\", "\\downloads\\", "\\favorites\\", "\\favourites\\"]
+---
+id: SIGMA-3F3F350618
+name: "Potential Direct Syscall of NtOpenProcess"
+description: "Detects potential calls to NtOpenProcess directly from NTDLL."
+severity: 8
+mitre: [T1106]
+match:
+  source: "sysmon"
+  message|contains: ["vcredist_x64.exe", ":\\program files (x86)\\", ":\\program files\\", ":\\windows\\system32\\", ":\\windows\\syswow64\\", ":\\windows\\winsxs\\", ":\\windows\\system32\\systeminfo.exe", "setup64.exe", ":\\windows\\explorer.exe", ":\\program files\\cylance\\desktop\\cylanceui.exe", "amazonssmagentsetup.exe", "\\appdata\\local\\programs\\microsoft vs code\\code.exe"]
+---
+id: SIGMA-174AFCFA6E
+name: "Credential Dumping Attempt Via Svchost"
+description: "Detects when a process tries to access the memory of svchost to potentially dump credentials."
+severity: 11
+mitre: [T1548]
+match:
+  source: "sysmon"
+  message|contains: ["\\svchost.exe", "\\services.exe", "\\msiexec.exe"]
+---
+id: SIGMA-166E9C508C
+name: "Suspicious Svchost Process Access"
+description: "Detects suspicious access to the \"svchost\" process such as that used by Invoke-Phantom to kill the thread of the Windows event logging service."
+severity: 11
+mitre: [T1685.001]
+match:
+  source: "sysmon"
+  message|contains: [":\\windows\\system32\\svchost.exe", ":\\program files\\microsoft visual studio\\", "\\msbuild\\current\\bin\\msbuild.exe"]
+---
+id: SIGMA-4F6C43E2F9
+name: "UAC Bypass Using WOW64 Logger DLL Hijack"
+description: "Detects the pattern of UAC Bypass using a WoW64 logger DLL hijack (UACMe 30)"
+severity: 11
+mitre: [T1548.002]
+match:
+  source: "sysmon"
+  message|contains: [":\\windows\\syswow64\\"]
+---
+id: SIGMA-387DF17D3B
+name: "Suspicious Process Access of MsMpEng by WerFaultSecure - EDR-Freeze"
+description: "Detects process access events where WerFaultSecure accesses MsMpEng.exe with dbgcore.dll or dbghelp.dll in the call trace, indicating potential EDR freeze techniques. This technique leverages WerFaultSecure.exe running a"
+severity: 11
+mitre: [T1685]
+match:
+  source: "sysmon"
+  message|contains: ["\\werfaultsecure.exe", "\\msmpeng.exe"]

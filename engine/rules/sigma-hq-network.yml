@@ -1,0 +1,106 @@
+id: SIGMA-AFF715FA4D
+name: "DNS Query to External Service Interaction Domains"
+description: "Detects DNS queries to well-known out-of-band application security testing (OAST) and callback domains. These services (e.g. Burp Collaborator, interactsh, canarytokens, dnslog.cn) are used by security researchers and at"
+severity: 11
+mitre: [T1190, T1595.002]
+match:
+  source: "pfirewall"
+  message|contains: ["polling.oastify.com"]
+---
+id: SIGMA-2975AF7928
+name: "Cobalt Strike DNS Beaconing"
+description: "Detects suspicious DNS queries known from Cobalt Strike beacons"
+severity: 14
+mitre: [T1071.004]
+match:
+  source: "pfirewall"
+  message|contains: ["aaa.stage.", "post.1", ".stage.123456."]
+---
+id: SIGMA-B593FD5073
+name: "Monero Crypto Coin Mining Pool Lookup"
+description: "Detects suspicious DNS queries to Monero mining pools"
+severity: 11
+mitre: [T1496, T1567]
+match:
+  source: "pfirewall"
+  message|contains: ["pool.minexmr.com", "fr.minexmr.com", "de.minexmr.com", "sg.minexmr.com", "ca.minexmr.com", "us-west.minexmr.com", "pool.supportxmr.com", "mine.c3pool.com", "xmr-eu1.nanopool.org", "xmr-eu2.nanopool.org", "xmr-us-east1.nanopool.org", "xmr-us-west1.nanopool.org"]
+---
+id: SIGMA-4153A90724
+name: "Suspicious DNS Query with B64 Encoded String"
+description: "Detects suspicious DNS queries using base64 encoding"
+severity: 8
+mitre: [T1048.003, T1071.004]
+match:
+  source: "pfirewall"
+  message|contains: ["==."]
+---
+id: SIGMA-C64C517551
+name: "Telegram Bot API Request"
+description: "Detects suspicious DNS queries to api.telegram.org used by Telegram Bots of any kind"
+severity: 8
+mitre: [T1102.002]
+match:
+  source: "pfirewall"
+  message|contains: ["api.telegram.org"]
+---
+id: SIGMA-3EAF62183B
+name: "Wannacry Killswitch Domain"
+description: "Detects wannacry killswitch domain dns queries"
+severity: 11
+mitre: [T1071.001]
+match:
+  source: "pfirewall"
+  message|contains: ["ifferfsodp9ifjaposdfjhgosurijfaewrwergwea.testing", "ifferfsodp9ifjaposdfjhgosurijfaewrwergwea.test", "ifferfsodp9ifjaposdfjhgosurijfaewrwergwea.com", "ayylmaotjhsstasdfasdfasdfasdfasdfasdfasdf.com", "iuqssfsodp9ifjaposdfjhgosurijfaewrwergwea.com"]
+---
+id: SIGMA-139DDCB3BA
+name: "DNS Query to Wildcard DNS Services - Network"
+description: "Detects DNS queries to public wildcard DNS services that dynamically resolve subdomains to IP addresses embedded in the subdomain. Adversaries abuse these services to establish C2 channels or stage phishing infrastructur"
+severity: 8
+mitre: [T1071.004, T1568]
+match:
+  source: "pfirewall"
+  message|contains: [".1u.ms", ".backname.io", ".nip.io", ".sslip.io", ".traefik.me", ".xip.io"]
+---
+id: SIGMA-5588576C58
+name: "Suspicious DNS Query Indicating Kerberos Coercion via DNS Object SPN Spoofing - Network"
+description: "Detects DNS queries containing patterns associated with Kerberos coercion attacks via DNS object spoofing. The pattern \"1UWhRCAAAAA..BAAAA\" is a base64-encoded signature that corresponds to a marshaled CREDENTIAL_TARGET_"
+severity: 11
+mitre: [T1557.001, T1187]
+match:
+  source: "pfirewall"
+  message|contains: ["uwhrca", "baaaa"]
+---
+id: SIGMA-BF74135C18
+name: "DNS Events Related To Mining Pools"
+description: "Identifies clients that may be performing DNS lookups associated with common currency mining pools."
+severity: 5
+mitre: [T1569.002, T1496]
+match:
+  source: "pfirewall"
+  message|contains: ["monerohash.com", "do-dear.com", "xmrminerpro.com", "secumine.net", "xmrpool.com", "minexmr.org", "hashanywhere.com", "xmrget.com", "mininglottery.eu", "minergate.com", "moriaxmr.com", "multipooler.com"]
+---
+id: SIGMA-FA7703D60E
+name: "New Kind of Network (NKN) Detection"
+description: "NKN is a networking service using blockchain technology to support a decentralized network of peers. While there are legitimate uses for it, it can also be used as a C2 channel. This rule looks for a DNS request to the m"
+severity: 5
+match:
+  source: "pfirewall"
+  message|contains: ["seed", ".nkn.org"]
+---
+id: SIGMA-EDE05ABC2C
+name: "Suspicious DNS Z Flag Bit Set"
+description: "The DNS Z flag is bit within the DNS protocol header that is, per the IETF design, meant to be used reserved (unused). Although recently it has been used in DNSSec, the value being set to anything other than 0 should be"
+severity: 8
+mitre: [T1095, T1571]
+match:
+  source: "pfirewall"
+  message|contains: [".", ".arpa", ".local", ".ultradns.net", ".twtrdns.net", ".azuredns-prd.info", ".azure-dns.com", ".azuredns-ff.info", ".azuredns-ff.org", ".azuregov-dns.org"]
+---
+id: SIGMA-A832275601
+name: "DNS TOR Proxies"
+description: "Identifies IPs performing DNS lookups associated with common Tor proxies."
+severity: 8
+mitre: [T1048]
+match:
+  source: "pfirewall"
+  message|contains: [".hiddenservice.net", ".onion.ca", ".onion.cab", ".onion.casa", ".onion.city", ".onion.direct", ".onion.dog", ".onion.glass", ".onion.gq", ".onion.guide", ".onion.in.net", ".onion.ink"]

@@ -1,0 +1,16 @@
+id: SIGMA-6CC2B61BD9
+name: "Okta Unauthorized Access to App"
+description: "Detects when unauthorized access to app occurs."
+severity: 8
+match:
+  source: "entra_id"
+  message|contains: ["user attempted unauthorized access to app"]
+---
+id: SIGMA-14701DA04B
+name: "Okta User Account Locked Out"
+description: "Detects when an user account is locked out."
+severity: 8
+mitre: [T1531]
+match:
+  source: "entra_id"
+  message|contains: ["max sign in attempts exceeded"]

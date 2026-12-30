@@ -1,0 +1,7 @@
+id: WAZUH-4724
+name: "Cisco IOS: Failed login to the router"
+description: "Convertida de regra oficial Wazuh ID 4724 (nivel original 9)."
+severity: 9
+match:
+  source: "syslog"
+  message|contains: ["sec_login", "login_failed"]

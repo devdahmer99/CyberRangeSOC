@@ -1,0 +1,59 @@
+id: WAZUH-18141
+name: "Unexpected Windows shutdown."
+description: "Convertida de regra oficial Wazuh ID 18141 (nivel original 7)."
+severity: 7
+mitre: [T1529]
+match:
+  source: "syslog"
+  message|contains: ["unexpected shutdown"]
+---
+id: WAZUH-18170
+name: "Windows DC integrity check on decrypted"
+description: "Convertida de regra oficial Wazuh ID 18170 (nivel original 10)."
+severity: 10
+mitre: [T1207]
+match:
+  source: "syslog"
+  message|contains: ["failure code: 0x1f"]
+---
+id: WAZUH-18171
+name: "Windows DC - Possible replay attack."
+description: "Convertida de regra oficial Wazuh ID 18171 (nivel original 10)."
+severity: 10
+mitre: [T1550]
+match:
+  source: "syslog"
+  message|contains: ["failure code: 0x22"]
+---
+id: WAZUH-18172
+name: "Windows DC - Clock skew too great."
+description: "Convertida de regra oficial Wazuh ID 18172 (nivel original 7)."
+severity: 7
+mitre: [T1047]
+match:
+  source: "syslog"
+  message|contains: ["failure code: 0x25"]
+---
+id: WAZUH-18158
+name: "Chrome Remote Desktop attempt - access denied"
+description: "Convertida de regra oficial Wazuh ID 18158 (nivel original 5)."
+severity: 5
+match:
+  source: "syslog"
+  message|contains: ["chromoting"]
+---
+id: WAZUH-18159
+name: "Chrome Remote Desktop attempt - connected"
+description: "Convertida de regra oficial Wazuh ID 18159 (nivel original 5)."
+severity: 5
+match:
+  source: "syslog"
+  message|contains: ["chromoting"]
+---
+id: WAZUH-18160
+name: "Chrome Remote Desktop attempt - disconnected"
+description: "Convertida de regra oficial Wazuh ID 18160 (nivel original 5)."
+severity: 5
+match:
+  source: "syslog"
+  message|contains: ["chromoting"]

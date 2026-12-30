@@ -1,0 +1,8 @@
+id: SIGMA-0F06A3A56A
+name: "WMI Event Subscription"
+description: "Detects creation of WMI event subscription persistence method"
+severity: 8
+mitre: [T1546.003]
+match:
+  source: "sysmon"
+  event_code: [19, 20, 21]

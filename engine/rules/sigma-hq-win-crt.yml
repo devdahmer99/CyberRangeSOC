@@ -1,0 +1,88 @@
+id: SIGMA-2E4E488A61
+name: "HackTool - CACTUSTORCH Remote Thread Creation"
+description: "Detects remote thread creation from CACTUSTORCH as described in references."
+severity: 11
+mitre: [T1055.012, T1059.005, T1059.007, T1218.005]
+match:
+  source: "sysmon"
+  message|contains: ["\\system32\\cscript.exe", "\\system32\\wscript.exe", "\\system32\\mshta.exe", "\\winword.exe", "\\excel.exe", "\\syswow64\\"]
+---
+id: SIGMA-77564CC273
+name: "Remote Thread Created In KeePass.EXE"
+description: "Detects remote thread creation in \"KeePass.exe\" which could indicates potential password dumping activity"
+severity: 11
+mitre: [T1555.005]
+match:
+  source: "sysmon"
+  message|contains: ["\\keepass.exe"]
+---
+id: SIGMA-C0AAC16AB1
+name: "Remote Thread Creation In Mstsc.Exe From Suspicious Location"
+description: "Detects remote thread creation in the \"mstsc.exe\" process by a process located in a potentially suspicious location. This technique is often used by attackers in order to hook some APIs used by DLLs loaded by \"mstsc.exe\""
+severity: 11
+match:
+  source: "sysmon"
+  message|contains: ["\\mstsc.exe", ":\\temp\\", ":\\users\\public\\", ":\\windows\\perflogs\\", ":\\windows\\tasks\\", ":\\windows\\temp\\", "\\appdata\\local\\temp\\"]
+---
+id: SIGMA-FB656378F9
+name: "Potential Credential Dumping Attempt Via PowerShell Remote Thread"
+description: "Detects remote thread creation by PowerShell processes into \"lsass.exe\""
+severity: 11
+mitre: [T1003.001]
+match:
+  source: "sysmon"
+  message|contains: ["\\powershell.exe", "\\pwsh.exe", "\\lsass.exe"]
+---
+id: SIGMA-99B976083E
+name: "Remote Thread Creation Via PowerShell In Uncommon Target"
+description: "Detects the creation of a remote thread from a Powershell process in an uncommon target process"
+severity: 8
+mitre: [T1218.011, T1059.001]
+match:
+  source: "sysmon"
+  message|contains: ["\\powershell.exe", "\\pwsh.exe", "\\rundll32.exe", "\\regsvr32.exe"]
+---
+id: SIGMA-F239B3262F
+name: "Password Dumper Remote Thread in LSASS"
+description: "Detects password dumper activity by monitoring remote thread creation EventID 8 in combination with the lsass.exe process as TargetImage. The process in field Process is the malicious program. A single execution can lead"
+severity: 11
+mitre: [T1003.001]
+match:
+  source: "sysmon"
+  message|contains: ["\\lsass.exe"]
+---
+id: SIGMA-02D1D718DD
+name: "Rare Remote Thread Creation By Uncommon Source Image"
+description: "Detects uncommon processes creating remote threads."
+severity: 11
+mitre: [T1055]
+match:
+  source: "sysmon"
+  message|contains: ["\\bash.exe", "\\cscript.exe", "\\cvtres.exe", "\\defrag.exe", "\\dialer.exe", "\\dnx.exe", "\\esentutl.exe", "\\excel.exe", "\\expand.exe", "\\find.exe", "\\findstr.exe", "\\forfiles.exe"]
+---
+id: SIGMA-66D31E5F52
+name: "Remote Thread Creation By Uncommon Source Image"
+description: "Detects uncommon processes creating remote threads."
+severity: 8
+mitre: [T1055]
+match:
+  source: "sysmon"
+  message|contains: ["\\explorer.exe", "\\iexplore.exe", "\\msiexec.exe", "\\powerpnt.exe", "\\schtasks.exe", "\\winlogon.exe", "c:\\windows\\system32\\winlogon.exe", "c:\\windows\\system32\\services.exe", "c:\\windows\\system32\\wininit.exe", "c:\\windows\\system32\\csrss.exe", "c:\\windows\\system32\\logonui.exe", "c:\\windows\\system32\\wlrmdr.exe"]
+---
+id: SIGMA-A1A144B75C
+name: "Remote Thread Creation In Uncommon Target Image"
+description: "Detects uncommon target processes for remote thread creation"
+severity: 8
+mitre: [T1055.003]
+match:
+  source: "sysmon"
+  message|contains: ["\\calc.exe", "\\calculator.exe", "\\mspaint.exe", "\\notepad.exe", "\\ping.exe", "\\sethc.exe", "\\spoolsv.exe", "\\wordpad.exe", "\\write.exe", "c:\\windows\\system32\\csrss.exe", "c:\\windows\\system32\\explorer.exe", "c:\\windows\\system32\\openwith.exe"]
+---
+id: SIGMA-C15E99A3C4
+name: "Remote Thread Creation Ttdinject.exe Proxy"
+description: "Detects a remote thread creation of Ttdinject.exe used as proxy"
+severity: 11
+mitre: [T1127]
+match:
+  source: "sysmon"
+  message|contains: ["\\ttdinject.exe"]

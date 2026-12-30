@@ -1,0 +1,44 @@
+id: SIGMA-1EA13E8C03
+name: "ADFS Database Named Pipe Connection By Uncommon Tool"
+description: "Detects suspicious local connections via a named pipe to the AD FS configuration database (Windows Internal Database). Used to access information such as the AD FS configuration settings which contains sensitive informat"
+severity: 8
+mitre: [T1005]
+match:
+  source: "sysmon"
+  message|contains: [":\\windows\\system32\\mmc.exe", ":\\windows\\system32\\svchost.exe", ":\\windows\\system32\\wsmprovhost.exe", ":\\windows\\syswow64\\mmc.exe", ":\\windows\\syswow64\\wsmprovhost.exe", ":\\windows\\wid\\binn\\sqlwriter.exe", "\\azureadconnect.exe", "\\microsoft.identity.health.adfs.pshsurrogate.exe", "\\microsoft.identityserver.servicehost.exe", "\\microsoft.tri.sensor.exe", "\\sqlservr.exe", "\\tssdis.exe"]
+---
+id: SIGMA-85ADEB134F
+name: "CobaltStrike Named Pipe Patterns"
+description: "Detects the creation of a named pipe with a pattern found in CobaltStrike malleable C2 profiles"
+severity: 11
+mitre: [T1055]
+match:
+  source: "sysmon"
+  message|contains: [":\\program files\\websense\\", ":\\program files (x86)\\websense\\"]
+---
+id: SIGMA-58CB02D578
+name: "Alternate PowerShell Hosts Pipe"
+description: "Detects alternate PowerShell hosts potentially bypassing detections looking for powershell.exe"
+severity: 8
+mitre: [T1059.001]
+match:
+  source: "sysmon"
+  message|contains: ["c:\\program files (x86)\\", "c:\\program files\\", "\\microsoft sql server\\", "\\tools\\binn\\sqlps.exe", "c:\\program files\\azureconnectedmachineagent\\gcarcservice", "\\gc\\gc_worker.exe", "c:\\program files\\citrix\\", "c:\\program files\\microsoft\\exchange server\\", "none"]
+---
+id: SIGMA-493FB4ABCD
+name: "WMI Event Consumer Created Named Pipe"
+description: "Detects the WMI Event Consumer service scrcons.exe creating a named pipe"
+severity: 8
+mitre: [T1047]
+match:
+  source: "sysmon"
+  message|contains: ["\\scrcons.exe"]
+---
+id: SIGMA-415044655E
+name: "PsExec Tool Execution From Suspicious Locations - PipeName"
+description: "Detects PsExec default pipe creation where the image executed is located in a suspicious location. Which could indicate that the tool is being used in an attack"
+severity: 8
+mitre: [T1569.002]
+match:
+  source: "sysmon"
+  message|contains: [":\\users\\public\\", ":\\windows\\temp\\", "\\appdata\\local\\temp\\", "\\desktop\\", "\\downloads\\"]

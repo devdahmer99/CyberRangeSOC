@@ -1,0 +1,7 @@
+id: WAZUH-4338
+name: "PIX: Firewall failover pair communication problem."
+description: "Convertida de regra oficial Wazuh ID 4338 (nivel original 8)."
+severity: 8
+match:
+  source: "syslog"
+  message|contains: ["failed|lost failover"]

@@ -1,0 +1,15 @@
+id: WAZUH-51003
+name: "Dropbear: Bad password attempt."
+description: "Convertida de regra oficial Wazuh ID 51003 (nivel original 5)."
+severity: 5
+match:
+  source: "syslog"
+  message|contains: ["bad password attempt for"]
+---
+id: WAZUH-51093
+name: "Dropbear: Bad password attempt for non existent user."
+description: "Convertida de regra oficial Wazuh ID 51093 (nivel original 5)."
+severity: 5
+match:
+  source: "syslog"
+  message|contains: ["attempt for nonexistent user"]

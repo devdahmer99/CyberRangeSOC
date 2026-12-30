@@ -1,0 +1,26 @@
+id: SIGMA-39B6485454
+name: "Malicious Driver Load By Name"
+description: "Detects loading of known malicious drivers via the file name of the drivers."
+severity: 8
+mitre: [T1543.003, T1068]
+match:
+  source: "sysmon"
+  message|contains: ["\\wfshbr64.sys", "\\ktmutil7odm.sys", "\\ktes.sys", "\\a26363e7b02b13f2b8d697abb90cd5c3.sys", "\\kt2.sys", "\\4748696211bd56c2d93c21cab91e82a5.sys", "\\malicious.sys", "\\a236e7d654cd932b7d11cb604629a2d0.sys", "\\spwizimgvt.sys", "\\c94f405c5929cfcccc8ad00b42c95083.sys", "\\fur.sys", "\\wantd.sys"]
+---
+id: SIGMA-2C4523D5D4
+name: "Driver Load From A Temporary Directory"
+description: "Detects a driver load from a temporary directory"
+severity: 11
+mitre: [T1543.003]
+match:
+  source: "sysmon"
+  message|contains: ["\\temp\\"]
+---
+id: SIGMA-72CD00D649
+name: "Vulnerable Driver Load By Name"
+description: "Detects the load of known vulnerable drivers via the file name of the drivers."
+severity: 5
+mitre: [T1543.003, T1068]
+match:
+  source: "sysmon"
+  message|contains: ["\\panmonfltx64.sys", "\\dbutil.sys", "\\fairplaykd.sys", "\\nvaudio.sys", "\\superbmc.sys", "\\bsmi.sys", "\\smarteio64.sys", "\\bwrsh.sys", "\\agent64.sys", "\\asmmap64.sys", "\\dellbios.sys", "\\chaos-rootkit.sys"]

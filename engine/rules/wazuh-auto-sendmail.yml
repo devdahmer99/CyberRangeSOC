@@ -1,0 +1,70 @@
+id: WAZUH-3102
+name: "sendmail: Sender domain does not have any valid"
+description: "Convertida de regra oficial Wazuh ID 3102 (nivel original 5)."
+severity: 5
+mitre: [T1114]
+match:
+  source: "syslog"
+  message|contains: ["reject=451 4.1.8"]
+---
+id: WAZUH-3103
+name: "sendmail: Rejected by access list"
+description: "Convertida de regra oficial Wazuh ID 3103 (nivel original 6)."
+severity: 6
+mitre: [T1114]
+match:
+  source: "syslog"
+  message|contains: ["reject=550 5.0.0 |reject=553 5.3.0"]
+---
+id: WAZUH-3104
+name: "sendmail: Attempt to use mail server as relay"
+description: "Convertida de regra oficial Wazuh ID 3104 (nivel original 6)."
+severity: 6
+mitre: [T1114]
+match:
+  source: "syslog"
+  message|contains: ["reject=550 5.7.1"]
+---
+id: WAZUH-3105
+name: "sendmail: Sender domain is not found"
+description: "Convertida de regra oficial Wazuh ID 3105 (nivel original 5)."
+severity: 5
+mitre: [T1114]
+match:
+  source: "syslog"
+  message|contains: ["reject=553 5.1.8"]
+---
+id: WAZUH-3106
+name: "sendmail: Sender address does not have domain"
+description: "Convertida de regra oficial Wazuh ID 3106 (nivel original 5)."
+severity: 5
+mitre: [T1114]
+match:
+  source: "syslog"
+  message|contains: ["reject=553 5.5.4"]
+---
+id: WAZUH-3108
+name: "sendmail: Sendmail rejected due to pre-greeting."
+description: "Convertida de regra oficial Wazuh ID 3108 (nivel original 6)."
+severity: 6
+mitre: [T1114]
+match:
+  source: "syslog"
+  message|contains: ["rejecting commands from"]
+---
+id: WAZUH-3109
+name: "sendmail: Sendmail save mail panic."
+description: "Convertida de regra oficial Wazuh ID 3109 (nivel original 8)."
+severity: 8
+match:
+  source: "syslog"
+  message|contains: ["savemail panic"]
+---
+id: WAZUH-3191
+name: "sendmail: SMF-SAV sendmail milter unable to verify"
+description: "Convertida de regra oficial Wazuh ID 3191 (nivel original 6)."
+severity: 6
+mitre: [T1114]
+match:
+  source: "syslog"
+  message|contains: ["^sender check failed|^sender check tempfailed"]

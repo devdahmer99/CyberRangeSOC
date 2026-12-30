@@ -1,0 +1,76 @@
+id: WAZUH-11203
+name: "ProFTPD: Attempt to login using a non-existent user."
+description: "Convertida de regra oficial Wazuh ID 11203 (nivel original 5)."
+severity: 5
+match:
+  source: "syslog"
+  message|contains: ["no such user"]
+---
+id: WAZUH-11204
+name: "ProFTPD: Login failed accessing the FTP server."
+description: "Convertida de regra oficial Wazuh ID 11204 (nivel original 5)."
+severity: 5
+match:
+  source: "syslog"
+  message|contains: ["incorrect password.$|login failed"]
+---
+id: WAZUH-11206
+name: "ProFTPD: Connection denied by ProFTPD configuration."
+description: "Convertida de regra oficial Wazuh ID 11206 (nivel original 5)."
+severity: 5
+match:
+  source: "syslog"
+  message|contains: ["connection", "denied"]
+---
+id: WAZUH-11207
+name: "ProFTPD: Connection refused by TCP Wrappers."
+description: "Convertida de regra oficial Wazuh ID 11207 (nivel original 5)."
+severity: 5
+mitre: [T1095]
+match:
+  source: "syslog"
+  message|contains: ["refused connect from"]
+---
+id: WAZUH-11209
+name: "ProFTPD: Attempt to bypass firewall that can't adequately keep state of FTP traffic."
+description: "Convertida de regra oficial Wazuh ID 11209 (nivel original 14)."
+severity: 14
+mitre: [T1071]
+match:
+  source: "syslog"
+  message|contains: ["refused port"]
+---
+id: WAZUH-11210
+name: "ProFTPD: Multiple failed login attempts."
+description: "Convertida de regra oficial Wazuh ID 11210 (nivel original 10)."
+severity: 10
+mitre: [T1110]
+match:
+  source: "syslog"
+  message|contains: ["maximum login attempts"]
+---
+id: WAZUH-11212
+name: "ProFTPD: Reverse lookup error (bad ISP config)."
+description: "Convertida de regra oficial Wazuh ID 11212 (nivel original 5)."
+severity: 5
+match:
+  source: "syslog"
+  message|contains: ["warning: can't verify hostname:"]
+---
+id: WAZUH-11218
+name: "ProFTPD: FTP process crashed."
+description: "Convertida de regra oficial Wazuh ID 11218 (nivel original 12)."
+severity: 12
+mitre: [T1210]
+match:
+  source: "syslog"
+  message|contains: ["proftpd terminating (signal 11)"]
+---
+id: WAZUH-11219
+name: "ProFTPD: FTP server Buffer overflow attempt."
+description: "Convertida de regra oficial Wazuh ID 11219 (nivel original 12)."
+severity: 12
+mitre: [T1499]
+match:
+  source: "syslog"
+  message|contains: ["reallocating sreaddir buffer"]

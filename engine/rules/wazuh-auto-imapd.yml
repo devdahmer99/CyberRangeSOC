@@ -1,0 +1,7 @@
+id: WAZUH-3601
+name: "Imapd user login failed."
+description: "Convertida de regra oficial Wazuh ID 3601 (nivel original 5)."
+severity: 5
+match:
+  source: "syslog"
+  message|contains: ["login failed user=|authenticate login failure"]
