@@ -1,0 +1,76 @@
+# Regras Windows AD / Persistencia / Defesa derivadas do ruleset oficial do Wazuh
+id: WAZUH-WIN-60115
+name: Conta de usuario removida no Windows / AD (Wazuh 60115)
+description: Exclusao de conta detectada (Event ID 4726).
+severity: 8
+mitre: [T1531]
+match:
+  source: winevent
+  event_code: 4726
+---
+id: WAZUH-WIN-60109
+name: Limpeza de log de eventos de seguranca (Wazuh 60109 / 1102)
+description: O log de Auditoria de Seguranca foi apagado (Event ID 1102 — forte sinal de evasao).
+severity: 14
+mitre: [T1070.001]
+match:
+  source: winevent
+  event_code: [1102, 104]
+response: Trate como incidente critico. Isole o host e verifique imediatamente os ultimos logons e processos.
+---
+id: WAZUH-WIN-60137
+name: Politica de auditoria do Windows alterada (Wazuh 60137)
+description: Alteracao nas politicas de auditoria do sistema (Event ID 4719).
+severity: 11
+mitre: [T1562.002]
+match:
+  source: winevent
+  event_code: 4719
+response: Verifique se houve mudanca autorizada de GPO ou tentativa de cegar a telemetria.
+---
+id: WAZUH-WIN-60147
+name: Tarefa agendada criada no Windows (Wazuh 60147 / 4698)
+description: Nova tarefa agendada registrada (Event ID 4698 — tecnica comum de persistencia).
+severity: 8
+mitre: [T1053.005]
+match:
+  source: winevent
+  event_code: 4698
+---
+id: WAZUH-WIN-60160
+name: Servico instalado no sistema Windows (Wazuh 60160 / 7045)
+description: Novo servico criado no Windows (Event ID 7045 ou 4697).
+severity: 8
+mitre: [T1543.003]
+match:
+  source: winevent
+  event_code: [7045, 4697]
+---
+id: WAZUH-WIN-92004
+name: Execucao suspeita de LOLBins (certutil / bitsadmin / mshta / regsvr32)
+description: Padrao de uso malicioso de binarios nativos do Windows (Wazuh/Sysmon).
+severity: 10
+mitre: [T1218, T1105]
+match:
+  source: winevent
+  event_code: [4688, 1]
+  message|contains: ["certutil", "bitsadmin", "mshta ", "regsvr32", "rundll32", "vssadmin delete shadows", "wbadmin delete"]
+response: Analise o processo pai, linha de comando completa e conexoes de rede originadas do host.
+---
+id: WAZUH-WIN-60204
+name: Membro removido de grupo de seguranca (AD)
+description: Remocao de membro de grupo global/local/universal (4729/4733/4757).
+severity: 6
+mitre: [T1098]
+match:
+  source: winevent
+  event_code: [4729, 4733, 4757]
+---
+id: WAZUH-WIN-60103
+name: Modificacao de senha de usuario por administrador (4724)
+description: Reset administrativo de senha detectado (Event ID 4724).
+severity: 7
+mitre: [T1098]
+match:
+  source: winevent
+  event_code: 4724

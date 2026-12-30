@@ -315,6 +315,24 @@ pub struct ActiveResponseAction {
 // PERSISTENCIA E MOTOR XDR
 // ============================================================================
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AlertSuppression {
+    pub id: String,
+    pub created_at: DateTime<Utc>,
+    #[serde(default)]
+    pub rule_id: Option<String>,
+    #[serde(default)]
+    pub host: Option<String>,
+    #[serde(default)]
+    pub src_ip: Option<String>,
+    #[serde(default)]
+    pub user: Option<String>,
+    #[serde(default)]
+    pub reason: String,
+    #[serde(default)]
+    pub expires_at: Option<DateTime<Utc>>,
+}
+
 #[derive(Debug, Default, Serialize, Deserialize)]
 struct PersistedXdrState {
     agents: BTreeMap<String, AgentRecord>,
@@ -325,6 +343,8 @@ struct PersistedXdrState {
     inventories: BTreeMap<String, HostInventorySubmission>,
     vulnerabilities: Vec<VulnerabilityFinding>,
     active_responses: Vec<ActiveResponseAction>,
+    #[serde(default)]
+    suppressions: Vec<AlertSuppression>,
 }
 
 pub struct XdrManager {
@@ -831,6 +851,119 @@ impl XdrManager {
     pub fn list_active_responses(&self) -> Vec<ActiveResponseAction> {
         let st = self.state.lock().expect("xdr lock");
         st.active_responses.iter().rev().take(200).cloned().collect()
+    }
+
+    /// Verifica bloqueios `block_ip` cujo TTL expirou e enfileira automaticamente `unblock_ip`.
+    pub fn expire_active_responses(&self) -> usize {
+        let now = Utc::now();
+        let mut st = self.state.lock().expect("xdr lock");
+        let mut expired: Vec<(String, String, String)> = Vec::new();
+        for item in &st.active_responses {
+            if item.command == "block_ip"
+                && item.status == "executed"
+                && (now - item.updated_at).num_minutes() >= item.ttl_minutes as i64
+            {
+                let already_unblocked = st.active_responses.iter().any(|other| {
+                    other.command == "unblock_ip"
+                        && other.host == item.host
+                        && other.target_ip == item.target_ip
+                        && other.created_at >= item.updated_at
+                });
+                if !already_unblocked {
+                    expired.push((item.id.clone(), item.host.clone(), item.target_ip.clone()));
+                }
+            }
+        }
+        let count = expired.len();
+        for (orig_id, host, ip) in expired {
+            st.active_responses.push(ActiveResponseAction {
+                id: uuid::Uuid::new_v4().to_string(),
+                created_at: now,
+                updated_at: now,
+                host,
+                command: "unblock_ip".into(),
+                target_ip: ip,
+                ttl_minutes: 0,
+                reason: format!("TTL expirado automaticamente para {orig_id}"),
+                status: "queued".into(),
+                agent_output: None,
+            });
+        }
+        if count > 0 {
+            Self::persist(&self.state_file, &st);
+        }
+        count
+    }
+
+    // ---------------- Supressoes / Excecoes de Alertas ----------------
+
+    pub fn add_suppression(
+        &self,
+        rule_id: Option<String>,
+        host: Option<String>,
+        src_ip: Option<String>,
+        user: Option<String>,
+        reason: String,
+        ttl_hours: Option<i64>,
+    ) -> Result<AlertSuppression> {
+        let has_criteria = rule_id.as_deref().is_some_and(|s| !s.trim().is_empty())
+            || host.as_deref().is_some_and(|s| !s.trim().is_empty())
+            || src_ip.as_deref().is_some_and(|s| !s.trim().is_empty())
+            || user.as_deref().is_some_and(|s| !s.trim().is_empty());
+        anyhow::ensure!(has_criteria, "Informe ao menos um criterio (rule_id, host, src_ip ou user)");
+
+        let now = Utc::now();
+        let sup = AlertSuppression {
+            id: format!("SUP-{}", &uuid::Uuid::new_v4().to_string()[..8].to_ascii_uppercase()),
+            created_at: now,
+            rule_id: rule_id.filter(|s| !s.trim().is_empty()),
+            host: host.filter(|s| !s.trim().is_empty()),
+            src_ip: src_ip.filter(|s| !s.trim().is_empty()),
+            user: user.filter(|s| !s.trim().is_empty()),
+            reason: if reason.trim().is_empty() { "Falso positivo / Excecao do lab".into() } else { reason },
+            expires_at: ttl_hours.filter(|h| *h > 0).map(|h| now + Duration::hours(h)),
+        };
+
+        let mut st = self.state.lock().expect("xdr lock");
+        st.suppressions.push(sup.clone());
+        Self::persist(&self.state_file, &st);
+        Ok(sup)
+    }
+
+    pub fn list_suppressions(&self) -> Vec<AlertSuppression> {
+        let st = self.state.lock().expect("xdr lock");
+        st.suppressions.iter().rev().cloned().collect()
+    }
+
+    pub fn remove_suppression(&self, id: &str) -> bool {
+        let mut st = self.state.lock().expect("xdr lock");
+        let before = st.suppressions.len();
+        st.suppressions.retain(|s| s.id != id);
+        let removed = st.suppressions.len() < before;
+        if removed {
+            Self::persist(&self.state_file, &st);
+        }
+        removed
+    }
+
+    pub fn is_alert_suppressed(&self, alert: &Event) -> bool {
+        let now = Utc::now();
+        let st = self.state.lock().expect("xdr lock");
+        st.suppressions.iter().any(|s| {
+            if let Some(exp) = s.expires_at {
+                if exp < now {
+                    return false;
+                }
+            }
+            let eq = |want: &Option<String>, actual: &Option<String>| match want.as_deref() {
+                None => true,
+                Some(w) => actual.as_deref().is_some_and(|a| a.eq_ignore_ascii_case(w)),
+            };
+            eq(&s.rule_id, &alert.rule_id)
+                && eq(&s.host, &alert.host)
+                && eq(&s.src_ip, &alert.src_ip)
+                && eq(&s.user, &alert.user)
+        })
     }
 }
 

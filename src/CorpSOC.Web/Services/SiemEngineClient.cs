@@ -132,11 +132,11 @@ public sealed class SiemEngineClient(HttpClient http, IOptions<SiemEngineOptions
             var alertQs = new List<string> { $"window_minutes={win}", "limit=50" };
             if (!string.IsNullOrWhiteSpace(host)) alertQs.Add($"host={Uri.EscapeDataString(host)}");
 
-            var healthTask = http.GetFromJsonAsync<SiemHealthDto>($"{BaseUrl}/health", JsonOpts, ct);
-            var statsTask = http.GetFromJsonAsync<SiemStatsDto>($"{BaseUrl}/api/v1/stats?window_minutes={win}", JsonOpts, ct);
-            var alertsTask = http.GetFromJsonAsync<SiemSearchResultDto>($"{BaseUrl}/api/v1/alerts?{string.Join("&", alertQs)}", JsonOpts, ct);
-            var eventsTask = http.GetFromJsonAsync<SiemSearchResultDto>($"{BaseUrl}/api/v1/search?{string.Join("&", qs)}", JsonOpts, ct);
-            var incidentsTask = http.GetFromJsonAsync<JsonElement>($"{BaseUrl}/api/v1/incidents?window_minutes={win}", JsonOpts, ct);
+            var healthTask = SendAndReadAsync<SiemHealthDto>("/health", ct);
+            var statsTask = SendAndReadAsync<SiemStatsDto>($"/api/v1/stats?window_minutes={win}", ct);
+            var alertsTask = SendAndReadAsync<SiemSearchResultDto>($"/api/v1/alerts?{string.Join("&", alertQs)}", ct);
+            var eventsTask = SendAndReadAsync<SiemSearchResultDto>($"/api/v1/search?{string.Join("&", qs)}", ct);
+            var incidentsTask = SendAndReadAsync<JsonElement>($"/api/v1/incidents?window_minutes={win}", ct);
 
             await Task.WhenAll(healthTask, statsTask, alertsTask, eventsTask, incidentsTask);
 
@@ -166,8 +166,32 @@ public sealed class SiemEngineClient(HttpClient http, IOptions<SiemEngineOptions
         }
     }
 
-    public Task<JsonElement> GetJsonAsync(string pathAndQuery, CancellationToken ct = default)
-        => http.GetFromJsonAsync<JsonElement>($"{BaseUrl}{pathAndQuery}", JsonOpts, ct);
+    private HttpRequestMessage CreateRequest(HttpMethod method, string pathAndQuery)
+    {
+        var req = new HttpRequestMessage(method, $"{BaseUrl}{pathAndQuery}");
+        if (!string.IsNullOrWhiteSpace(_options.ApiKey))
+            req.Headers.Add("X-Api-Key", _options.ApiKey);
+        return req;
+    }
+
+    private async Task<T?> SendAndReadAsync<T>(string pathAndQuery, CancellationToken ct)
+    {
+        using var req = CreateRequest(HttpMethod.Get, pathAndQuery);
+        using var resp = await http.SendAsync(req, ct);
+        resp.EnsureSuccessStatusCode();
+        return await resp.Content.ReadFromJsonAsync<T>(JsonOpts, ct);
+    }
+
+    public async Task<JsonElement> GetJsonAsync(string pathAndQuery, CancellationToken ct = default)
+        => await SendAndReadAsync<JsonElement>(pathAndQuery, ct);
+
+    public async Task<(int StatusCode, string JsonBody)> DeleteJsonRawAsync(string pathAndQuery, CancellationToken ct = default)
+    {
+        using var req = CreateRequest(HttpMethod.Delete, pathAndQuery);
+        using var resp = await http.SendAsync(req, ct);
+        var body = await resp.Content.ReadAsStringAsync(ct);
+        return ((int)resp.StatusCode, body);
+    }
 
     public async Task<(int StatusCode, string JsonBody)> PostJsonRawAsync(string pathAndQuery, object payload, CancellationToken ct = default)
     {

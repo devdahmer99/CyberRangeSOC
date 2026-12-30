@@ -140,6 +140,31 @@ app.MapGet("/api/siem/vulnerabilities", (SiemEngineClient siem, string? host, Ca
     ProxyGet(siem, string.IsNullOrWhiteSpace(host) ? "/api/v1/vulnerabilities" : $"/api/v1/vulnerabilities?host={Uri.EscapeDataString(host)}", ct)).RequireAuthorization();
 app.MapGet("/api/siem/inventory", (SiemEngineClient siem, CancellationToken ct) => ProxyGet(siem, "/api/v1/inventory", ct)).RequireAuthorization();
 app.MapGet("/api/siem/active-response", (SiemEngineClient siem, CancellationToken ct) => ProxyGet(siem, "/api/v1/active-response", ct)).RequireAuthorization();
+app.MapGet("/api/siem/suppressions", (SiemEngineClient siem, CancellationToken ct) => ProxyGet(siem, "/api/v1/suppressions", ct)).RequireAuthorization();
+
+app.MapPost("/api/siem/suppressions", async (
+    SiemEngineClient siem,
+    AuditTrailService audit,
+    HttpContext http,
+    System.Text.Json.JsonElement payload,
+    CancellationToken ct) =>
+{
+    var (code, body) = await siem.PostJsonRawAsync("/api/v1/suppressions", payload, ct);
+    await audit.LogAsync(http.User.Identity?.Name ?? "unknown", "suppression.create", "engine", code is >= 200 and < 300 ? "Success" : "Failure", body);
+    return Results.Content(body, "application/json", Encoding.UTF8, code);
+}).RequireAuthorization(new AuthorizeAttribute { Roles = AppRoles.CanManageRules });
+
+app.MapDelete("/api/siem/suppressions/{id}", async (
+    SiemEngineClient siem,
+    AuditTrailService audit,
+    HttpContext http,
+    string id,
+    CancellationToken ct) =>
+{
+    var (code, body) = await siem.DeleteJsonRawAsync($"/api/v1/suppressions/{Uri.EscapeDataString(id)}", ct);
+    await audit.LogAsync(http.User.Identity?.Name ?? "unknown", "suppression.delete", id, code is >= 200 and < 300 ? "Success" : "Failure", body);
+    return Results.Content(body, "application/json", Encoding.UTF8, code);
+}).RequireAuthorization(new AuthorizeAttribute { Roles = AppRoles.CanManageRules });
 
 app.MapPost("/api/siem/active-response", async (
     SiemEngineClient siem,

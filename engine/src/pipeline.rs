@@ -218,6 +218,11 @@ impl Pipeline {
         };
         alerts.extend(ioc_alerts);
 
+        let alerts: Vec<Event> = alerts
+            .into_iter()
+            .filter(|a| !self.xdr.is_alert_suppressed(a))
+            .collect();
+
         let count = alerts.len();
         for alert in alerts {
             self.store.add(&alert)?;

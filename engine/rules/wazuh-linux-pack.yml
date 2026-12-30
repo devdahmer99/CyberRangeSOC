@@ -1,0 +1,59 @@
+# Regras derivadas do ruleset Linux/SSH/Sudo/System do Wazuh (Syslog)
+id: WAZUH-LNX-5710
+name: Tentativa de login SSH para usuario inexistente (Wazuh 5710)
+description: Derivada da regra Wazuh 5710 para deteccao de enumeracao de contas via SSH.
+severity: 6
+mitre: [T1110.001, T1087]
+match:
+  source: syslog
+  message|contains: ["invalid user", "illegal user"]
+---
+id: WAZUH-LNX-5712
+name: Forca bruta SSH (multiplas falhas de senha) (Wazuh 5712)
+description: Derivada da regra Wazuh 5712 (multiplas falhas de autenticacao SSH em janela curta).
+severity: 10
+mitre: [T1110]
+match:
+  source: syslog
+  message|contains: ["failed password", "authentication failure"]
+threshold:
+  group_by: src_ip
+  count: 5
+  window_secs: 120
+response: Bloqueie o IP de origem via Active Response / firewall e verifique chaves SSH autorizadas.
+---
+id: WAZUH-LNX-5401
+name: Falha de elevacao de privilegio via sudo (Wazuh 5401)
+description: Usuario tentou executar sudo sem permissao ou errou a senha repetidamente.
+severity: 8
+mitre: [T1548.003]
+match:
+  source: syslog
+  message|contains: ["incorrect password attempts", "user not in sudoers"]
+---
+id: WAZUH-LNX-5503
+name: Sessao root aberta em Linux (Wazuh 5503)
+description: Abertura de sessao privilegiada como root via SSH/su/sudo.
+severity: 5
+mitre: [T1078.003]
+match:
+  source: syslog
+  message|contains: ["session opened for user root"]
+---
+id: WAZUH-LNX-5902
+name: Novo usuario Linux criado (Wazuh 5902)
+description: Evento useradd/adduser detectado via Syslog (possivel persistencia).
+severity: 8
+mitre: [T1136.001]
+match:
+  source: syslog
+  message|contains: ["new user:", "useradd["]
+---
+id: WAZUH-LNX-5904
+name: Modificacao de crontab / tarefa agendada Linux (Wazuh 5904)
+description: Alteracao em agendamento cron detectada (possivel persistencia).
+severity: 7
+mitre: [T1053.003]
+match:
+  source: syslog
+  message|contains: ["crontab[", "replace (" ]

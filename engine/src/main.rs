@@ -106,6 +106,20 @@ async fn main() -> Result<()> {
         });
     }
 
+    // Worker de TTL automatico para desbloqueio de IP no Active Response
+    {
+        let pipe = Arc::clone(&pipeline);
+        tokio::spawn(async move {
+            loop {
+                tokio::time::sleep(Duration::from_secs(30)).await;
+                let n = pipe.xdr.expire_active_responses();
+                if n > 0 {
+                    info!(unblocked = n, "TTL de Active Response expirado; unblock_ip enfileirado");
+                }
+            }
+        });
+    }
+
     tailer::spawn_tailers(Arc::clone(&pipeline), cfg.data_dir.clone(), cfg.tail.clone());
 
     if let Some(syslog_addr) = cfg.syslog_bind.clone() {

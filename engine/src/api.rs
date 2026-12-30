@@ -7,7 +7,7 @@ use axum::extract::{DefaultBodyLimit, Path as AxumPath, Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::sse::{Event as SseEvent, KeepAlive, Sse};
 use axum::response::IntoResponse;
-use axum::routing::{get, post};
+use axum::routing::{delete, get, post};
 use axum::{Json, Router};
 use chrono::{DateTime, Duration, Utc};
 use serde::Deserialize;
@@ -53,6 +53,8 @@ pub fn router(pipeline: Arc<Pipeline>) -> Router {
         .route("/api/v1/active-response/{id}/decision", post(decide_ar))
         .route("/api/v1/active-response/poll/{host}", get(poll_ar))
         .route("/api/v1/active-response/{id}/complete", post(complete_ar))
+        .route("/api/v1/suppressions", get(list_suppressions).post(create_suppression))
+        .route("/api/v1/suppressions/{id}", delete(delete_suppression))
         .layer(DefaultBodyLimit::max(16 * 1024 * 1024))
         .layer(CorsLayer::permissive())
         .with_state(pipeline)
@@ -175,8 +177,10 @@ fn resolve_window(
 
 async fn search(
     State(pipe): State<Arc<Pipeline>>,
+    headers: HeaderMap,
     Query(q): Query<SearchQuery>,
 ) -> Result<impl IntoResponse, (StatusCode, Json<serde_json::Value>)> {
+    check_api_key(&pipe, &headers)?;
     let (from, to) = resolve_window(q.from.as_deref(), q.to.as_deref(), q.window_minutes);
     let params = SearchParams {
         q: q.q,
@@ -194,8 +198,10 @@ async fn search(
 
 async fn alerts(
     State(pipe): State<Arc<Pipeline>>,
+    headers: HeaderMap,
     Query(q): Query<SearchQuery>,
 ) -> Result<impl IntoResponse, (StatusCode, Json<serde_json::Value>)> {
+    check_api_key(&pipe, &headers)?;
     let (from, to) = resolve_window(q.from.as_deref(), q.to.as_deref(), q.window_minutes);
     let params = SearchParams {
         q: q.q,
@@ -220,8 +226,10 @@ struct StatsQuery {
 
 async fn stats(
     State(pipe): State<Arc<Pipeline>>,
+    headers: HeaderMap,
     Query(q): Query<StatsQuery>,
 ) -> Result<impl IntoResponse, (StatusCode, Json<serde_json::Value>)> {
+    check_api_key(&pipe, &headers)?;
     let to = parse_dt(q.to.as_deref()).unwrap_or_else(Utc::now);
     let from = parse_dt(q.from.as_deref())
         .unwrap_or_else(|| to - Duration::minutes(q.window_minutes.unwrap_or(1440).max(1)));
@@ -515,4 +523,56 @@ async fn complete_ar(
     check_api_key(&pipe, &headers)?;
     let act = pipe.xdr.complete_ar(&id, body.success, body.output).map_err(bad_req)?;
     Ok(Json(act))
+}
+
+#[derive(Debug, Deserialize)]
+struct CreateSuppressionBody {
+    #[serde(default)]
+    rule_id: Option<String>,
+    #[serde(default)]
+    host: Option<String>,
+    #[serde(default)]
+    src_ip: Option<String>,
+    #[serde(default)]
+    user: Option<String>,
+    #[serde(default)]
+    reason: String,
+    #[serde(default)]
+    ttl_hours: Option<i64>,
+}
+
+async fn list_suppressions(
+    State(pipe): State<Arc<Pipeline>>,
+    headers: HeaderMap,
+) -> Result<impl IntoResponse, (StatusCode, Json<serde_json::Value>)> {
+    check_api_key(&pipe, &headers)?;
+    let items = pipe.xdr.list_suppressions();
+    Ok(Json(json!({ "total": items.len(), "suppressions": items })))
+}
+
+async fn create_suppression(
+    State(pipe): State<Arc<Pipeline>>,
+    headers: HeaderMap,
+    Json(body): Json<CreateSuppressionBody>,
+) -> Result<impl IntoResponse, (StatusCode, Json<serde_json::Value>)> {
+    check_api_key(&pipe, &headers)?;
+    let sup = pipe
+        .xdr
+        .add_suppression(body.rule_id, body.host, body.src_ip, body.user, body.reason, body.ttl_hours)
+        .map_err(bad_req)?;
+    Ok(Json(sup))
+}
+
+async fn delete_suppression(
+    State(pipe): State<Arc<Pipeline>>,
+    headers: HeaderMap,
+    AxumPath(id): AxumPath<String>,
+) -> Result<impl IntoResponse, (StatusCode, Json<serde_json::Value>)> {
+    check_api_key(&pipe, &headers)?;
+    let removed = pipe.xdr.remove_suppression(&id);
+    if removed {
+        Ok(Json(json!({ "deleted": true, "id": id })))
+    } else {
+        Err((StatusCode::NOT_FOUND, Json(json!({ "error": "Supressao nao encontrada" }))))
+    }
 }
