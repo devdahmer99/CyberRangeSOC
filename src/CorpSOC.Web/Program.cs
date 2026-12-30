@@ -239,6 +239,42 @@ app.MapPost("/api/siem/forensics", async (
     return Results.Content(body, "application/json", Encoding.UTF8, code);
 }).RequireAuthorization(new AuthorizeAttribute { Roles = AppRoles.CanManageRules });
 
+app.MapPost("/api/siem/forensics/to-case", async (
+    CorpSocDbContext db,
+    AuditTrailService audit,
+    HttpContext http,
+    System.Text.Json.JsonElement payload,
+    CancellationToken ct) =>
+{
+    var user = http.User.Identity?.Name ?? "unknown";
+    var host = payload.TryGetProperty("host", out var h) ? h.GetString() ?? "HOST" : "HOST";
+    var taskId = payload.TryGetProperty("taskId", out var t) ? t.GetString() ?? "FOR" : "FOR";
+    var action = payload.TryGetProperty("action", out var a) ? a.GetString() ?? "forensics" : "forensics";
+    var evidence = payload.TryGetProperty("evidence", out var e) ? e.GetRawText() : "{}";
+    if (evidence.Length > 12000) evidence = evidence[..12000] + "\n... (truncado)";
+
+    var caseNum = $"INC-{DateTime.UtcNow:yyyyMMdd}-{Random.Shared.Next(1000, 9999)}";
+    var c = new IncidentCase
+    {
+        CaseNumber = caseNum,
+        Title = $"Forense {action} em {host} ({taskId})",
+        Description = $"Evidência forense coletada automaticamente via CorpSIEM Live Response ({taskId}).",
+        Severity = action is "quarantine_file" or "kill_process" ? CaseSeverities.High : CaseSeverities.Medium,
+        Status = CaseStatuses.Investigating,
+        SourceType = "Forensics",
+        SourceRefId = taskId,
+        AffectedHost = host,
+        CreatedBy = user,
+        SlaDueAt = DateTimeOffset.UtcNow.Add(CaseSeverities.GetSlaTarget(CaseSeverities.High))
+    };
+    c.Comments.Add(new CaseComment { Author = user, Content = $"Evidência ({action}):\n```json\n{evidence}\n```" });
+    c.History.Add(new CaseHistoryEntry { Actor = user, Action = "created_from_forensics", Details = $"Tarefa {taskId} vinculada de {host}." });
+    db.Cases.Add(c);
+    await db.SaveChangesAsync(ct);
+    await audit.LogAsync(user, "case.create_from_forensics", caseNum, "Success", $"Host {host} / {taskId}");
+    return Results.Ok(new { id = c.Id, caseNumber = c.CaseNumber });
+}).RequireAuthorization(new AuthorizeAttribute { Roles = AppRoles.CanManageCases });
+
 app.MapPost("/api/siem/demo-seed", async (
     SiemEngineClient siem,
     AuditTrailService audit,

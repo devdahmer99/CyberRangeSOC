@@ -317,6 +317,8 @@ pub struct ActiveResponseAction {
     pub status: String,
     #[serde(default)]
     pub agent_output: Option<String>,
+    #[serde(default)]
+    pub signature: Option<String>,
 }
 
 // ============================================================================
@@ -355,12 +357,15 @@ pub struct HostIsolationRequest {
     /// IP do servidor SIEM que deve permanecer liberado na quarentena
     #[serde(default)]
     pub allow_siem_ip: Option<String>,
+    /// Dead-man switch opcional: 0 = manual ate liberar, >0 = auto-libera se perder contato por X min
+    #[serde(default)]
+    pub ttl_minutes: u32,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ForensicsTaskRequest {
     pub host: String,
-    /// collect_processes | collect_connections | collect_persistence | hash_file | kill_process
+    /// collect_processes | collect_connections | collect_persistence | hash_file | quarantine_file | kill_process
     pub action: String,
     #[serde(default)]
     pub target: Option<String>,
@@ -387,6 +392,8 @@ pub struct ForensicsTask {
     pub result: Option<serde_json::Value>,
     #[serde(default)]
     pub error: Option<String>,
+    #[serde(default)]
+    pub signature: Option<String>,
 }
 
 #[derive(Debug, Default, Serialize, Deserialize)]
@@ -405,10 +412,39 @@ struct PersistedXdrState {
     forensics_tasks: Vec<ForensicsTask>,
 }
 
+/// Assinatura HMAC-SHA256 (RFC 2104) usando `sha2` ja presente no projeto.
+pub fn hmac_sha256_hex(secret: &str, message: &str) -> String {
+    use sha2::{Digest, Sha256};
+    let mut key = [0u8; 64];
+    let raw = secret.as_bytes();
+    if raw.len() > 64 {
+        let h = Sha256::digest(raw);
+        key[..32].copy_from_slice(&h);
+    } else {
+        key[..raw.len()].copy_from_slice(raw);
+    }
+    let mut ipad = [0x36u8; 64];
+    let mut opad = [0x5cu8; 64];
+    for i in 0..64 {
+        ipad[i] ^= key[i];
+        opad[i] ^= key[i];
+    }
+    let mut inner = Sha256::new();
+    inner.update(ipad);
+    inner.update(message.as_bytes());
+    let inner_hash = inner.finalize();
+
+    let mut outer = Sha256::new();
+    outer.update(opad);
+    outer.update(inner_hash);
+    hex::encode(outer.finalize())
+}
+
 pub struct XdrManager {
     state_file: PathBuf,
     cve_catalog: Mutex<Vec<CveRule>>,
     protected_ips: BTreeSet<String>,
+    command_secret: Option<String>,
     state: Mutex<PersistedXdrState>,
 }
 
@@ -422,6 +458,9 @@ impl XdrManager {
             .unwrap_or_default();
 
         let cve_catalog = Self::load_cve_catalog(rules_dir)?;
+        let command_secret = std::env::var("CORPSIEM_COMMAND_SECRET")
+            .ok()
+            .filter(|s| !s.trim().is_empty());
 
         // IPs criticos do lab que NUNCA podem ser bloqueados via Active Response
         let protected_ips = ["127.0.0.1", "::1", "0.0.0.0", "192.168.10.10", "192.168.10.20"]
@@ -433,8 +472,13 @@ impl XdrManager {
             state_file,
             cve_catalog: Mutex::new(cve_catalog),
             protected_ips,
+            command_secret,
             state: Mutex::new(state),
         })
+    }
+
+    fn sign_cmd(&self, payload: &str) -> Option<String> {
+        self.command_secret.as_deref().map(|s| hmac_sha256_hex(s, payload))
     }
 
     pub fn load_cve_catalog(rules_dir: &Path) -> Result<Vec<CveRule>> {
@@ -837,11 +881,14 @@ impl XdrManager {
         );
 
         let now = Utc::now();
+        let id = uuid::Uuid::new_v4().to_string();
+        let host_up = req.host.to_ascii_uppercase();
+        let sig = self.sign_cmd(&format!("{id}|{host_up}|{}|{ip}", req.command));
         let action = ActiveResponseAction {
-            id: uuid::Uuid::new_v4().to_string(),
+            id,
             created_at: now,
             updated_at: now,
-            host: req.host.to_ascii_uppercase(),
+            host: host_up,
             command: req.command,
             target_ip: ip,
             ttl_minutes: req.ttl_minutes.clamp(1, 1440),
@@ -856,6 +903,7 @@ impl XdrManager {
                 "pending_approval".into()
             },
             agent_output: None,
+            signature: sig,
         };
 
         let mut st = self.state.lock().expect("xdr lock");
@@ -965,17 +1013,23 @@ impl XdrManager {
         };
 
         let now = Utc::now();
+        let id = uuid::Uuid::new_v4().to_string();
+        let sig = self
+            .command_secret
+            .as_deref()
+            .map(|s| hmac_sha256_hex(s, &format!("{id}|{host_key}|{cmd}|{allow_ip}")));
         let action = ActiveResponseAction {
-            id: uuid::Uuid::new_v4().to_string(),
+            id,
             created_at: now,
             updated_at: now,
             host: host_key.clone(),
             command: cmd.into(),
             target_ip: allow_ip,
-            ttl_minutes: 0, // isolamento permanece ate liberacao explicita
+            ttl_minutes: req.ttl_minutes.min(1440), // 0 = manual ate liberacao; >0 = dead-man switch
             reason: reason.clone(),
             status: "queued".into(),
             agent_output: None,
+            signature: sig,
         };
 
         if let Some(agent) = st.agents.get_mut(&host_key) {
@@ -1001,6 +1055,7 @@ impl XdrManager {
             "collect_connections",
             "collect_persistence",
             "hash_file",
+            "quarantine_file",
             "kill_process",
         ];
         anyhow::ensure!(
@@ -1010,9 +1065,9 @@ impl XdrManager {
             allowed.join(", ")
         );
 
-        if req.action == "hash_file" {
+        if matches!(req.action.as_str(), "hash_file" | "quarantine_file") {
             let t = req.target.as_deref().unwrap_or("").trim();
-            anyhow::ensure!(!t.is_empty(), "target (caminho do arquivo) obrigatorio para hash_file");
+            anyhow::ensure!(!t.is_empty(), "target (caminho do arquivo) obrigatorio para {}", req.action);
         }
         if req.action == "kill_process" {
             let t = req.target.as_deref().unwrap_or("").trim();
@@ -1021,13 +1076,20 @@ impl XdrManager {
         }
 
         let now = Utc::now();
+        let id = format!("FOR-{}", &uuid::Uuid::new_v4().to_string()[..8].to_ascii_uppercase());
+        let target_norm = req.target.map(|s| s.trim().to_string()).filter(|s| !s.is_empty());
+        let sig = self.sign_cmd(&format!(
+            "{id}|{host_key}|{}|{}",
+            req.action,
+            target_norm.as_deref().unwrap_or("")
+        ));
         let task = ForensicsTask {
-            id: format!("FOR-{}", &uuid::Uuid::new_v4().to_string()[..8].to_ascii_uppercase()),
+            id,
             created_at: now,
             updated_at: now,
             host: host_key,
             action: req.action,
-            target: req.target.map(|s| s.trim().to_string()).filter(|s| !s.is_empty()),
+            target: target_norm,
             reason: if req.reason.trim().is_empty() {
                 "Coleta forense sob demanda via CorpSIEM".into()
             } else {
@@ -1037,6 +1099,7 @@ impl XdrManager {
             status: "queued".into(),
             result: None,
             error: None,
+            signature: sig,
         };
 
         let mut st = self.state.lock().expect("xdr lock");
@@ -1136,6 +1199,7 @@ impl XdrManager {
                 reason: format!("TTL expirado automaticamente para {orig_id}"),
                 status: "queued".into(),
                 agent_output: None,
+                signature: None,
             });
         }
         if count > 0 {
@@ -1574,6 +1638,7 @@ mod tests {
             requested_by: Some("admin".into()),
             confirm_critical_host: false,
             allow_siem_ip: Some("192.168.10.1".into()),
+            ttl_minutes: 0,
         });
         assert!(denied.is_err());
 
@@ -1601,6 +1666,7 @@ mod tests {
                 requested_by: Some("analista".into()),
                 confirm_critical_host: false,
                 allow_siem_ip: Some("192.168.10.1".into()),
+                ttl_minutes: 0,
             })
             .unwrap();
         assert_eq!(iso.command, "isolate_host");
@@ -1618,6 +1684,7 @@ mod tests {
                 requested_by: Some("admin".into()),
                 confirm_critical_host: false,
                 allow_siem_ip: Some("192.168.10.1".into()),
+                ttl_minutes: 0,
             })
             .unwrap();
         mgr.complete_ar(&uniso.id, true, Some("released".into())).unwrap();

@@ -17,7 +17,7 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
 use tracing::{info, warn};
 
-const AGENT_VERSION: &str = "0.3.0-native-rust";
+const AGENT_VERSION: &str = "0.4.0-native-rust";
 
 #[derive(Debug, Default, Serialize, Deserialize)]
 struct AgentFileConfig {
@@ -25,6 +25,8 @@ struct AgentFileConfig {
     engine_url: Option<String>,
     #[serde(default)]
     api_key: Option<String>,
+    #[serde(default)]
+    command_secret: Option<String>,
     #[serde(default)]
     host: Option<String>,
     #[serde(default)]
@@ -79,6 +81,7 @@ fn parse_log_spec(spec: &str) -> (PathBuf, String) {
 struct AgentConfig {
     engine_url: String,
     api_key: Option<String>,
+    command_secret: Option<String>,
     host: String,
     role: String,
     state_dir: PathBuf,
@@ -139,6 +142,10 @@ impl AgentConfig {
             .or_else(|| std::env::var("CORPSIEM_API_KEY").ok())
             .or(file_cfg.api_key)
             .filter(|k| !k.trim().is_empty());
+        let command_secret = get_arg("--command-secret")
+            .or_else(|| std::env::var("CORPSIEM_COMMAND_SECRET").ok())
+            .or(file_cfg.command_secret)
+            .filter(|s| !s.trim().is_empty());
         let host = get_arg("--host")
             .or(file_cfg.host)
             .filter(|h| !h.trim().is_empty())
@@ -202,6 +209,7 @@ impl AgentConfig {
         Self {
             engine_url,
             api_key,
+            command_secret,
             host,
             role,
             state_dir,
@@ -838,6 +846,129 @@ fn kill_process_by_pid(pid_str: &str, dry_run: bool) -> (bool, Option<serde_json
     }
 }
 
+fn hmac_sha256_hex(secret: &str, message: &str) -> String {
+    let mut key = [0u8; 64];
+    let raw = secret.as_bytes();
+    if raw.len() > 64 {
+        let h = Sha256::digest(raw);
+        key[..32].copy_from_slice(&h);
+    } else {
+        key[..raw.len()].copy_from_slice(raw);
+    }
+    let mut ipad = [0x36u8; 64];
+    let mut opad = [0x5cu8; 64];
+    for i in 0..64 {
+        ipad[i] ^= key[i];
+        opad[i] ^= key[i];
+    }
+    let mut inner = Sha256::new();
+    inner.update(ipad);
+    inner.update(message.as_bytes());
+    let inner_hash = inner.finalize();
+
+    let mut outer = Sha256::new();
+    outer.update(opad);
+    outer.update(inner_hash);
+    hex::encode(outer.finalize())
+}
+
+fn verify_cmd_sig(secret: Option<&str>, payload: &str, provided: Option<&str>) -> bool {
+    match secret {
+        None => true,
+        Some(s) if s.trim().is_empty() => true,
+        Some(s) => {
+            let expected = hmac_sha256_hex(s, payload);
+            provided.is_some_and(|p| p.eq_ignore_ascii_case(&expected))
+        }
+    }
+}
+
+fn quarantine_file(path_str: &str, state_dir: &Path, dry_run: bool) -> (bool, Option<serde_json::Value>, Option<String>) {
+    let src = Path::new(path_str);
+    let Some((hash, size)) = sha256_file(src) else {
+        return (false, None, Some(format!("Arquivo nao encontrado ou ilegivel: '{path_str}'")));
+    };
+    let vault = state_dir.join("quarantine");
+    let dest = vault.join(format!("{hash}.quar"));
+    if dry_run {
+        return (
+            true,
+            Some(serde_json::json!({
+                "original_path": path_str,
+                "quarantine_path": dest.to_string_lossy(),
+                "sha256": hash,
+                "size": size,
+                "dry_run": true
+            })),
+            None,
+        );
+    }
+    if let Err(e) = std::fs::create_dir_all(&vault) {
+        return (false, None, Some(format!("Falha ao criar cofre de quarentena: {e}")));
+    }
+    if let Err(e) = std::fs::copy(src, &dest) {
+        return (false, None, Some(format!("Falha ao copiar arquivo para quarentena: {e}")));
+    }
+    #[cfg(target_os = "linux")]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions(&dest, std::fs::Permissions::from_mode(0o000));
+    }
+    let _ = std::fs::remove_file(src);
+    (
+        true,
+        Some(serde_json::json!({
+            "original_path": path_str,
+            "quarantine_path": dest.to_string_lossy(),
+            "sha256": hash,
+            "size": size,
+            "quarantined": true
+        })),
+        None,
+    )
+}
+
+fn collect_software_packages() -> Vec<serde_json::Value> {
+    let mut pkgs = Vec::new();
+    #[cfg(target_os = "linux")]
+    {
+        if let Ok(out) = std::process::Command::new("dpkg-query")
+            .args(["-W", "-f=${Package}\t${Version}\n"])
+            .output()
+        {
+            for line in String::from_utf8_lossy(&out.stdout).lines().take(250) {
+                if let Some((name, ver)) = line.split_once('\t') {
+                    pkgs.push(serde_json::json!({
+                        "name": name.trim(),
+                        "version": ver.trim()
+                    }));
+                }
+            }
+        }
+    }
+    #[cfg(target_os = "windows")]
+    {
+        let ps = "Get-ItemProperty HKLM:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\* | Where-Object {$_.DisplayName} | Select-Object -First 200 DisplayName,DisplayVersion | ConvertTo-Json -Compress";
+        if let Ok(out) = std::process::Command::new("powershell")
+            .args(["-NoProfile", "-Command", ps])
+            .output()
+        {
+            if let Ok(val) = serde_json::from_slice::<serde_json::Value>(&out.stdout) {
+                if let Some(arr) = val.as_array() {
+                    for item in arr {
+                        let name = item.get("DisplayName").and_then(|v| v.as_str()).unwrap_or("");
+                        let ver = item.get("DisplayVersion").and_then(|v| v.as_str()).unwrap_or("");
+                        if !name.is_empty() && !ver.is_empty() {
+                            pkgs.push(serde_json::json!({ "name": name, "version": ver }));
+                        }
+                    }
+                }
+            }
+        }
+    }
+    pkgs
+}
+
 async fn poll_and_execute_responses(cfg: &AgentConfig) {
     if !cfg.enable_response {
         return;
@@ -858,7 +989,15 @@ async fn poll_and_execute_responses(cfg: &AgentConfig) {
                     let id = act.get("id").and_then(|v| v.as_str()).unwrap_or("");
                     let cmd = act.get("command").and_then(|v| v.as_str()).unwrap_or("");
                     let target_ip = act.get("target_ip").and_then(|v| v.as_str());
+                    let sig = act.get("signature").and_then(|v| v.as_str());
                     if id.is_empty() {
+                        continue;
+                    }
+                    let payload = format!("{}|{}|{cmd}|{}", id, cfg.host.to_ascii_uppercase(), target_ip.unwrap_or(""));
+                    if !verify_cmd_sig(cfg.command_secret.as_deref(), &payload, sig) {
+                        warn!(host = %cfg.host, id = %id, cmd = %cmd, "Assinatura HMAC invalida — comando rejeitado");
+                        let complete_body = serde_json::json!({ "success": false, "output": "Rejeitado: assinatura HMAC invalida ou ausente" }).to_string();
+                        let _ = http_post(&cfg.engine_url, &format!("/api/v1/active-response/{id}/complete"), "application/json", &complete_body, cfg.api_key.as_deref(), &cfg.host).await;
                         continue;
                     }
                     let (ok, output) = match cmd {
@@ -903,7 +1042,15 @@ async fn poll_and_execute_responses(cfg: &AgentConfig) {
                     let id = task.get("id").and_then(|v| v.as_str()).unwrap_or("");
                     let action = task.get("action").and_then(|v| v.as_str()).unwrap_or("");
                     let target = task.get("target").and_then(|v| v.as_str()).unwrap_or("");
+                    let sig = task.get("signature").and_then(|v| v.as_str());
                     if id.is_empty() {
+                        continue;
+                    }
+                    let payload = format!("{}|{}|{action}|{target}", id, cfg.host.to_ascii_uppercase());
+                    if !verify_cmd_sig(cfg.command_secret.as_deref(), &payload, sig) {
+                        warn!(host = %cfg.host, task_id = %id, action = %action, "Assinatura HMAC invalida — tarefa forense rejeitada");
+                        let complete_body = serde_json::json!({ "success": false, "error": "Rejeitada: assinatura HMAC invalida ou ausente" }).to_string();
+                        let _ = http_post(&cfg.engine_url, &format!("/api/v1/forensics/{id}/complete"), "application/json", &complete_body, cfg.api_key.as_deref(), &cfg.host).await;
                         continue;
                     }
                     info!(host = %cfg.host, task_id = %id, action = %action, "Executando tarefa forense");
@@ -912,6 +1059,7 @@ async fn poll_and_execute_responses(cfg: &AgentConfig) {
                         "collect_connections" => (true, Some(collect_connections()), None),
                         "collect_persistence" => (true, Some(collect_persistence()), None),
                         "hash_file" => hash_file_info(target),
+                        "quarantine_file" => quarantine_file(target, &cfg.state_dir, cfg.dry_run),
                         "kill_process" => kill_process_by_pid(target, cfg.dry_run),
                         _ => (false, None, Some(format!("Acao forense nao suportada: {action}"))),
                     };
@@ -1079,11 +1227,12 @@ async fn main() -> Result<()> {
 
         if cycle % 120 == 0 {
             let ports = collect_listening_ports();
+            let packages = collect_software_packages();
             let body = serde_json::json!({
                 "host": cfg.host,
                 "os": std::env::consts::OS,
                 "hotfixes": [],
-                "packages": [],
+                "packages": packages,
                 "listening_ports": ports
             })
             .to_string();
@@ -1207,5 +1356,29 @@ mod tests {
         assert_eq!(cfg.role.as_deref(), Some("WebServer"));
         assert_eq!(cfg.enable_response, Some(true));
         assert_eq!(cfg.watch_logs.len(), 1);
+    }
+
+    #[test]
+    fn hmac_and_quarantine_file_work() {
+        let sig = hmac_sha256_hex("super-secret", "ID-1|APP01|isolate_host|127.0.0.1");
+        assert!(verify_cmd_sig(Some("super-secret"), "ID-1|APP01|isolate_host|127.0.0.1", Some(&sig)));
+        assert!(!verify_cmd_sig(Some("super-secret"), "ID-1|APP01|isolate_host|127.0.0.1", Some("deadbeef")));
+        assert!(!verify_cmd_sig(Some("super-secret"), "ID-1|APP01|isolate_host|127.0.0.1", None));
+        assert!(verify_cmd_sig(None, "anything", None));
+
+        let dir = tempfile::tempdir().unwrap();
+        let bad = dir.path().join("suspicious.sh");
+        std::fs::write(&bad, "echo malware").unwrap();
+
+        let (ok_dry, res_dry, _) = quarantine_file(&bad.to_string_lossy(), dir.path(), true);
+        assert!(ok_dry);
+        assert_eq!(res_dry.unwrap()["dry_run"], true);
+        assert!(bad.exists());
+
+        let (ok_real, res_real, _) = quarantine_file(&bad.to_string_lossy(), dir.path(), false);
+        assert!(ok_real);
+        assert!(!bad.exists());
+        let qpath = res_real.unwrap()["quarantine_path"].as_str().unwrap().to_string();
+        assert!(Path::new(&qpath).exists());
     }
 }

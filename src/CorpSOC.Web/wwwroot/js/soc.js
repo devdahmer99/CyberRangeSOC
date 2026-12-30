@@ -405,20 +405,39 @@
             box.innerHTML = tasks.slice(0, 12).map((t) => {
                 const badgeCls = t.status === 'completed' ? 'badge-real' : (t.status === 'failed' ? 'badge-err' : 'badge-sim');
                 const summary = t.result ? JSON.stringify(t.result, null, 2).slice(0, 1200) : (t.error || 'Aguardando resposta do agente...');
+                const caseBtn = t.status === 'completed'
+                    ? `<button class="btn btn-ghost btn-sm" type="button" onclick='window.__corpForToCase(${JSON.stringify(t.host)}, ${JSON.stringify(t.id)}, ${JSON.stringify(t.action)})'>+ Criar Case</button>`
+                    : '';
                 return `
                     <div class="rule-card">
                         <div class="rule-head">
                             <strong>${escapeHtml(t.host)} &middot; ${escapeHtml(t.action)}</strong>
-                            <span class="badge ${badgeCls}">${escapeHtml(t.status.toUpperCase())}</span>
+                            <span style="display:flex;gap:4px;align-items:center;">${caseBtn}<span class="badge ${badgeCls}">${escapeHtml(t.status.toUpperCase())}</span></span>
                         </div>
                         <div class="rule-id">${escapeHtml(t.id)} &middot; por ${escapeHtml(t.requested_by || '-')} &middot; ${escapeHtml(formatTime(t.updated_at))}${t.target ? ' &middot; alvo: ' + escapeHtml(t.target) : ''}</div>
                         <pre style="margin-top:6px;max-height:180px;overflow:auto;font-size:11px;background:rgba(0,0,0,.35);padding:6px;border-radius:6px;white-space:pre-wrap;">${escapeHtml(summary)}</pre>
                     </div>`;
             }).join('');
+            window.__corpForensicsCache = tasks;
         } catch {
             box.innerHTML = '<div class="empty">Erro ao carregar tarefas forenses.</div>';
         }
     }
+
+    window.__corpForToCase = async function (host, taskId, action) {
+        const cache = window.__corpForensicsCache || [];
+        const found = cache.find((x) => x.id === taskId);
+        const fb = $('forensicsFeedback');
+        const res = await fetch('/api/siem/forensics/to-case', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ host, taskId, action, evidence: found?.result || {} })
+        });
+        const data = await res.json();
+        if (fb) fb.innerHTML = res.ok
+            ? `✅ Case <strong>${escapeHtml(data.caseNumber)}</strong> criado! <a href="/Cases/Detail?id=${data.id}" style="color:var(--accent);">Abrir Case</a>`
+            : `❌ Erro ao criar case`;
+    };
 
     window.__corpIso = async function (host, isolate) {
         const isDc = host.toUpperCase().includes('DC01');
@@ -429,15 +448,20 @@
         }
         const reason = prompt(isolate ? `Motivo para ISOLAR ${host} (apenas canal do agente ficará liberado):` : `Motivo para LIBERAR ${host}:`, isolate ? 'Contenção de ameaça detectada no SIEM' : 'Incidente contido e analisado');
         if (reason === null) return;
+        let ttlMinutes = 0;
+        if (isolate) {
+            const rawTtl = prompt('Dead-man switch (minutos até auto-liberar se perder contato; 0 = manter isolado manualmente):', '0');
+            ttlMinutes = Math.max(0, parseInt(rawTtl || '0', 10) || 0);
+        }
         const fb = $('forensicsFeedback');
         try {
             const res = await fetch('/api/siem/isolation', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ host, isolate, reason, confirm_critical_host: confirmCritical })
+                body: JSON.stringify({ host, isolate, reason, confirm_critical_host: confirmCritical, ttl_minutes: ttlMinutes })
             });
             const data = await res.json();
-            if (fb) fb.textContent = res.ok ? `✅ Comando ${data.command} enfileirado para ${host}.` : `❌ ${data.error || 'Falha ao isolar'}`;
+            if (fb) fb.textContent = res.ok ? `✅ Comando ${data.command} enfileirado para ${host}${ttlMinutes > 0 ? ' (TTL ' + ttlMinutes + ' min)' : ''}.` : `❌ ${data.error || 'Falha ao isolar'}`;
             loadAgents();
         } catch (err) {
             if (fb) fb.textContent = `❌ ${err.message}`;
