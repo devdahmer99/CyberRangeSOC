@@ -35,6 +35,7 @@ $AgentExe = Join-Path $Root "agent\target\release\corpsiem-agent.exe"
 if (-not (Test-Path $AgentExe)) {
     Write-Host "Compilando corpsiem-agent.exe (release)..." -ForegroundColor Cyan
     cargo build --release --manifest-path (Join-Path $Root "agent\Cargo.toml")
+    if ($LASTEXITCODE -ne 0) { throw "Falha ao compilar corpsiem-agent.exe (cargo exit=$LASTEXITCODE)" }
 }
 
 # 2. Garantir launcher .cmd para o configurador desktop

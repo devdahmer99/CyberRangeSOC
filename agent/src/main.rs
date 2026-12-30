@@ -781,7 +781,7 @@ fn collect_processes() -> serde_json::Value {
 
 fn collect_connections() -> serde_json::Value {
     let ports = collect_listening_ports();
-    let mut established = Vec::new();
+    let mut established: Vec<serde_json::Value> = Vec::new();
     #[cfg(target_os = "linux")]
     {
         if let Ok(content) = std::fs::read_to_string("/proc/net/tcp") {
