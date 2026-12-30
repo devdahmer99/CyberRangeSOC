@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CorpSIEM v4.3 — Documentação Oficial</title>
+<style>
+:root {
+  --bg: #080d1a;
+  --surface: #0f1629;
+  --surface-2: #151f38;
+  --border: #233154;
+  --text: #e6edf7;
+  --muted: #8ea0c0;
+  --accent: #3b82f6;
+  --accent-soft: rgba(59,130,246,.16);
+  --ok: #22c55e;
+  --ok-soft: rgba(34,197,94,.16);
+  --warn: #f59e0b;
+  --warn-soft: rgba(245,158,11,.16);
+  --danger: #ef4444;
+  --danger-soft: rgba(239,68,68,.16);
+  --code-bg: #0a1020;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+body.light {
+  --bg: #f6f8fc;
+  --surface: #ffffff;
+  --surface-2: #eef2f9;
+  --border: #d5deed;
+  --text: #0f172a;
+  --muted: #475569;
+  --code-bg: #0f172a;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 14.5px;
+  line-height: 1.6;
+}
+a { color: #60a5fa; text-decoration: none; }
+a:hover { text-decoration: underline; }
+body.light a { color: #2563eb; }
+
+/* Layout */
+.layout { display: grid; grid-template-columns: 280px 1fr; min-height: 100vh; }
+.sidebar {
+  position: sticky; top: 0; height: 100vh; overflow-y: auto;
+  background: var(--surface); border-right: 1px solid var(--border);
+  padding: 20px 16px; display: flex; flex-direction: column; gap: 14px;
+}
+.brand { display: flex; align-items: center; gap: 10px; }
+.shield {
+  width: 34px; height: 34px; border-radius: 9px;
+  background: linear-gradient(135deg, rgba(59,130,246,.3), rgba(34,197,94,.22));
+  border: 1px solid rgba(59,130,246,.45);
+  display: flex; align-items: center; justify-content: center; color: #60a5fa; flex-shrink: 0;
+}
+.brand-title { font-size: 16px; font-weight: 700; }
+.brand-sub { font-size: 11.5px; color: var(--muted); }
+
+.search-wrap input {
+  width: 100%; background: var(--bg); color: var(--text);
+  border: 1px solid var(--border); border-radius: 8px;
+  padding: 8px 10px; font-size: 13px;
+}
+.search-wrap input:focus { outline: none; border-color: var(--accent); }
+
+.nav-group-label {
+  font-size: 10.5px; text-transform: uppercase; letter-spacing: .7px;
+  color: var(--muted); margin: 10px 6px 4px; font-weight: 700;
+}
+.nav-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.nav-list a {
+  display: block; padding: 6px 10px; border-radius: 7px; color: var(--muted);
+  font-size: 13px; font-weight: 500; transition: all .14s;
+}
+.nav-list a:hover { background: var(--surface-2); color: var(--text); text-decoration: none; }
+.nav-list a.active { background: var(--accent-soft); color: #60a5fa; font-weight: 600; }
+body.light .nav-list a.active { color: #2563eb; }
+
+.sidebar-footer {
+  margin-top: auto; padding-top: 12px; border-top: 1px solid var(--border);
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  font-size: 12px; color: var(--muted);
+}
+.btn {
+  background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+  border-radius: 7px; padding: 6px 11px; font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.btn:hover { border-color: var(--accent); }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn-active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+/* Main Content */
+.main { padding: 34px 48px 80px; max-width: 1080px; width: 100%; }
+.mobile-bar { display: none; }
+
+.hero {
+  padding: 28px 30px; border-radius: 14px;
+  background: linear-gradient(125deg, rgba(59,130,246,.16), rgba(34,197,94,.08) 60%, var(--surface));
+  border: 1px solid rgba(59,130,246,.35);
+  margin-bottom: 28px;
+}
+.hero h1 { margin: 0 0 8px; font-size: 30px; letter-spacing: -.4px; }
+.hero p { margin: 0 0 18px; color: var(--muted); font-size: 15px; max-width: 720px; }
+.hero-badges { display: flex; flex-wrap: wrap; gap: 8px; }
+.badge {
+  display: inline-block; padding: 3px 10px; border-radius: 999px;
+  font-size: 11.5px; font-weight: 600; font-family: var(--mono);
+  background: var(--accent-soft); color: #93c5fd; border: 1px solid rgba(59,130,246,.35);
+}
+body.light .badge { color: #1d4ed8; }
+.badge-ok { background: var(--ok-soft); color: #4ade80; border-color: rgba(34,197,94,.4); }
+body.light .badge-ok { color: #15803d; }
+.badge-warn { background: var(--warn-soft); color: #fbbf24; border-color: rgba(245,158,11,.45); }
+body.light .badge-warn { color: #b45309; }
+.badge-danger { background: var(--danger-soft); color: #f87171; border-color: rgba(239,68,68,.4); }
+
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; margin: 18px 0 28px; }
+.kpi {
+  background: var(--surface); border: 1px solid var(--border);
+  border-top: 3px solid var(--accent); border-radius: 10px; padding: 14px 16px;
+}
+.kpi.ok { border-top-color: var(--ok); }
+.kpi.warn { border-top-color: var(--warn); }
+.kpi-label { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); }
+.kpi-val { font-size: 24px; font-weight: 700; font-family: var(--mono); margin: 3px 0; }
+.kpi-sub { font-size: 12px; color: var(--muted); }
+
+section.doc-section {
+  margin-bottom: 40px; padding-top: 10px; border-top: 1px solid var(--border);
+  scroll-margin-top: 20px;
+}
+section.doc-section h2 { font-size: 22px; margin: 14px 0 8px; letter-spacing: -.2px; }
+section.doc-section h3 { font-size: 16px; margin: 18px 0 6px; color: var(--text); }
+section.doc-section p { color: var(--muted); margin: 6px 0 12px; }
+
+.card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin: 14px 0; }
+.card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; padding: 16px;
+}
+.card h4 { margin: 0 0 6px; font-size: 14.5px; }
+.card p { margin: 0; font-size: 13px; color: var(--muted); }
+
+.callout {
+  padding: 12px 16px; border-radius: 9px; margin: 12px 0;
+  border-left: 4px solid var(--accent); background: var(--accent-soft); font-size: 13.5px;
+}
+.callout.warn { border-left-color: var(--warn); background: var(--warn-soft); }
+.callout.ok { border-left-color: var(--ok); background: var(--ok-soft); }
+
+.code-wrap { position: relative; margin: 10px 0 16px; }
+pre {
+  margin: 0; padding: 14px 16px; background: var(--code-bg); color: #e2e8f0;
+  border: 1px solid var(--border); border-radius: 9px; overflow-x: auto;
+  font-family: var(--mono); font-size: 12.5px; line-height: 1.5;
+}
+code {
+  font-family: var(--mono); font-size: 12.5px;
+  background: var(--surface-2); padding: 1px 5px; border-radius: 4px;
+}
+pre code { background: transparent; padding: 0; }
+.copy-btn {
+  position: absolute; top: 8px; right: 8px;
+  background: rgba(30,41,70,.92); color: #e2e8f0; border: 1px solid #33456e;
+  border-radius: 6px; padding: 3px 9px; font-size: 11px; cursor: pointer; font-weight: 600;
+}
+.copy-btn:hover { border-color: var(--accent); }
+
+.table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; margin: 12px 0 18px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; background: var(--surface); }
+th {
+  text-align: left; padding: 10px 12px; background: var(--surface-2);
+  color: var(--muted); font-weight: 600; border-bottom: 1px solid var(--border);
+}
+td { padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+tr:last-child td { border-bottom: none; }
+
+.method {
+  display: inline-block; padding: 2px 7px; border-radius: 5px;
+  font-family: var(--mono); font-size: 11px; font-weight: 700; min-width: 54px; text-align: center;
+}
+.m-get { background: var(--ok-soft); color: #4ade80; }
+.m-post { background: var(--accent-soft); color: #60a5fa; }
+.m-delete { background: var(--danger-soft); color: #f87171; }
+body.light .m-get { color: #15803d; }
+body.light .m-post { color: #1d4ed8; }
+body.light .m-delete { color: #b91c1c; }
+
+.filter-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
+.filter-bar input {
+  background: var(--surface); color: var(--text); border: 1px solid var(--border);
+  border-radius: 7px; padding: 6px 10px; font-size: 13px; min-width: 220px;
+}
+
+.svg-box {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 18px; margin: 14px 0; overflow-x: auto;
+}
+.hidden { display: none !important; }
+
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidebar { display: none; position: fixed; inset: 0 20% 0 0; z-index: 40; height: 100vh; }
+  .sidebar.open { display: flex; }
+  .mobile-bar {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 12px 16px; background: var(--surface); border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 30;
+  }
+  .main { padding: 20px 18px 60px; }
+}
+</style>
+</head>
+<body>
+<div class="mobile-bar">
+  <strong>CorpSIEM v4.3 Docs</strong>
+  <button class="btn" id="btnMobileMenu">Menu</button>
+</div>
+
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="shield">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">CorpSIEM Docs</div>
+        <div class="brand-sub">v4.3 Enterprise &middot; Offline-Ready</div>
+      </div>
+    </div>
+
+    <div class="search-wrap">
+      <input id="docSearch" type="search" placeholder="Buscar na documentação..." />
+    </div>
+
+    <nav id="sidebarNav">
+      <div class="nav-group-label">Começando</div>
+      <ul class="nav-list">
+        <li><a href="#visao-geral" class="active">Visão Geral &amp; Benchmarks</a></li>
+        <li><a href="#arquitetura">Arquitetura</a></li>
+        <li><a href="#comparativo">Comparativo vs Wazuh</a></li>
+        <li><a href="#inicio-rapido">Início Rápido</a></li>
+        <li><a href="#variaveis">Variáveis de Ambiente</a></li>
+      </ul>
+
+      <div class="nav-group-label">Motor &amp; Detecção</div>
+      <ul class="nav-list">
+        <li><a href="#motor-rust">Motor Rust &amp; Tantivy</a></li>
+        <li><a href="#ueba">UEBA v2 Persistente</a></li>
+        <li><a href="#regras">Regras YAML &amp; Sigma HQ</a></li>
+        <li><a href="#cves">CVEs &amp; Threat Intel</a></li>
+      </ul>
+
+      <div class="nav-group-label">Agente &amp; Resposta</div>
+      <ul class="nav-list">
+        <li><a href="#agente">Agente Nativo (Win/Linux)</a></li>
+        <li><a href="#isolamento">Host Isolation &amp; Forense</a></li>
+        <li><a href="#instaladores">Instaladores &amp; GUI</a></li>
+      </ul>
+
+      <div class="nav-group-label">Console &amp; API</div>
+      <ul class="nav-list">
+        <li><a href="#console">Console Web CorpSOC</a></li>
+        <li><a href="#compliance">Compliance &amp; SSO</a></li>
+        <li><a href="#api">Referência da API REST</a></li>
+        <li><a href="#troubleshooting">Troubleshooting</a></li>
+      </ul>
+    </nav>
+
+    <div class="sidebar-footer">
+      <span>100% self-contained</span>
+      <button class="btn" id="btnTheme" title="Alternar tema">Tema</button>
+    </div>
+  </aside>
+
+  <main class="main" id="mainContent">
+    <div class="hero" id="visao-geral">
+      <h1>CorpSIEM v4.3 Enterprise</h1>
+      <p>SIEM / XDR moderno em <strong>Rust (Tantivy + Axum/Rustls) + .NET 10 (ASP.NET Core)</strong> construído para superar soluções JVM pesadas (Wazuh/OpenSearch, Elastic) com fração do consumo de memória, UEBA persistente, contenção nativa de host, forense remota e compliance ao vivo.</p>
+      <div class="hero-badges">
+        <span class="badge badge-ok">75.236 EPS (benchmark real)</span>
+        <span class="badge badge-ok">62 MB RSS</span>
+        <span class="badge">3.084 Regras Ativas</span>
+        <span class="badge">1.889+ CVEs Offline</span>
+        <span class="badge badge-warn">UEBA v2 Persistente</span>
+        <span class="badge">Offline-Ready</span>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi ok"><div class="kpi-label">Throughput</div><div class="kpi-val">75.236</div><div class="kpi-sub">EPS (20k eventos em 0,27 s)</div></div>
+      <div class="kpi ok"><div class="kpi-label">Memória RSS</div><div class="kpi-val">62 MB</div><div class="kpi-sub">vs 2.5–4 GB+ no OpenSearch</div></div>
+      <div class="kpi"><div class="kpi-label">Regras Ativas</div><div class="kpi-val">3.084</div><div class="kpi-sub">Sigma HQ + Wazuh + Nativas</div></div>
+      <div class="kpi warn"><div class="kpi-label">CVEs Offline</div><div class="kpi-val">1.889+</div><div class="kpi-sub">CISA KEV + EPSS + NVD/OSV</div></div>
+      <div class="kpi"><div class="kpi-label">Latência p50</div><div class="kpi-val">9,1 ms</div><div class="kpi-sub">Por lote de 500 eventos</div></div>
+    </div>
+
+    <!-- ARQUITETURA -->
+    <section class="doc-section" id="arquitetura">
+      <h2>Arquitetura</h2>
+      <p>O CorpSIEM separa a ingestão/detecção ultraleve em Rust da camada de gestão corporativa, RBAC, Cases e Compliance em ASP.NET Core 10. O mesmo binário do motor suporta operação single-node (zero-config) ou escala HA com NATS JetStream, PostgreSQL 16 e Cold Storage S3/MinIO.</p>
+
+      <div class="svg-box">
+        <svg viewBox="0 0 880 260" width="100%" xmlns="http://www.w3.org/2000/svg" style="font-family: -apple-system, sans-serif;">
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0,0 L10,5 L0,10 z" fill="#60a5fa"/>
+            </marker>
+          </defs>
+          <!-- Agents -->
+          <rect x="16" y="34" width="160" height="72" rx="10" fill="#151f38" stroke="#3b82f6" stroke-width="1.5"/>
+          <text x="96" y="60" text-anchor="middle" fill="#e6edf7" font-size="13" font-weight="700">Agentes Nativos</text>
+          <text x="96" y="79" text-anchor="middle" fill="#8ea0c0" font-size="11">Windows / Linux (Rust)</text>
+          <text x="96" y="95" text-anchor="middle" fill="#60a5fa" font-size="10">FIM · SCA · CVE · Forense</text>
+
+          <rect x="16" y="142" width="160" height="72" rx="10" fill="#151f38" stroke="#f59e0b" stroke-width="1.5"/>
+          <text x="96" y="168" text-anchor="middle" fill="#e6edf7" font-size="13" font-weight="700">Fontes Externas</text>
+          <text x="96" y="187" text-anchor="middle" fill="#8ea0c0" font-size="11">Syslog · CloudTrail</text>
+          <text x="96" y="203" text-anchor="middle" fill="#fbbf24" font-size="10">Entra ID · GWorkspace</text>
+
+          <!-- Engine -->
+          <rect x="255" y="45" width="215" height="165" rx="12" fill="#0f1b36" stroke="#22c55e" stroke-width="2"/>
+          <text x="362" y="72" text-anchor="middle" fill="#4ade80" font-size="14" font-weight="700">corpsiem-engine (Rust)</text>
+          <text x="362" y="96" text-anchor="middle" fill="#e6edf7" font-size="11.5">Normalização &amp; Parsers</text>
+          <text x="362" y="116" text-anchor="middle" fill="#e6edf7" font-size="11.5">Detector O(1) — 3.084 Regras</text>
+          <text x="362" y="136" text-anchor="middle" fill="#e6edf7" font-size="11.5">UEBA v2 Persistente (T1078)</text>
+          <text x="362" y="156" text-anchor="middle" fill="#e6edf7" font-size="11.5">IOC Matcher + Kill-Chain</text>
+          <text x="362" y="176" text-anchor="middle" fill="#e6edf7" font-size="11.5">Tantivy Mmap Index (&lt;1 ms)</text>
+          <text x="362" y="196" text-anchor="middle" fill="#8ea0c0" font-size="10.5">62 MB RSS · Axum/Rustls · SSE</text>
+
+          <!-- Web Console -->
+          <rect x="545" y="26" width="175" height="96" rx="10" fill="#151f38" stroke="#3b82f6" stroke-width="1.5"/>
+          <text x="632" y="54" text-anchor="middle" fill="#e6edf7" font-size="13" font-weight="700">CorpSOC.Web (.NET 10)</text>
+          <text x="632" y="74" text-anchor="middle" fill="#8ea0c0" font-size="11">Dashboard · UEBA · Cases</text>
+          <text x="632" y="90" text-anchor="middle" fill="#8ea0c0" font-size="11">Compliance · Auditoria</text>
+          <text x="632" y="106" text-anchor="middle" fill="#60a5fa" font-size="10">LDAP · OIDC · SAML · MFA</text>
+
+          <!-- Storage / HA -->
+          <rect x="545" y="142" width="175" height="82" rx="10" fill="#151f38" stroke="#8ea0c0" stroke-width="1.3"/>
+          <text x="632" y="168" text-anchor="middle" fill="#e6edf7" font-size="12.5" font-weight="700">HA &amp; Storage Frio</text>
+          <text x="632" y="187" text-anchor="middle" fill="#8ea0c0" font-size="11">PostgreSQL 16 / SQLite</text>
+          <text x="632" y="203" text-anchor="middle" fill="#8ea0c0" font-size="11">NATS JetStream · S3/MinIO</text>
+
+          <!-- Outputs -->
+          <rect x="760" y="70" width="104" height="110" rx="10" fill="#151f38" stroke="#22c55e" stroke-width="1.3"/>
+          <text x="812" y="98" text-anchor="middle" fill="#e6edf7" font-size="12" font-weight="700">Saídas</text>
+          <text x="812" y="118" text-anchor="middle" fill="#8ea0c0" font-size="10.5">Prometheus</text>
+          <text x="812" y="134" text-anchor="middle" fill="#8ea0c0" font-size="10.5">PagerDuty</text>
+          <text x="812" y="150" text-anchor="middle" fill="#8ea0c0" font-size="10.5">Slack / Teams</text>
+          <text x="812" y="166" text-anchor="middle" fill="#8ea0c0" font-size="10.5">Jira / GLPI</text>
+
+          <!-- Arrows -->
+          <line x1="176" y1="70" x2="250" y2="105" stroke="#60a5fa" stroke-width="1.8" marker-end="url(#arr)"/>
+          <line x1="176" y1="178" x2="250" y2="145" stroke="#60a5fa" stroke-width="1.8" marker-end="url(#arr)"/>
+          <line x1="470" y1="95" x2="540" y2="75" stroke="#60a5fa" stroke-width="1.8" marker-end="url(#arr)"/>
+          <line x1="470" y1="165" x2="540" y2="180" stroke="#60a5fa" stroke-width="1.8" marker-end="url(#arr)"/>
+          <line x1="632" y1="122" x2="632" y2="138" stroke="#60a5fa" stroke-width="1.5" marker-end="url(#arr)"/>
+          <line x1="720" y1="75" x2="756" y2="105" stroke="#60a5fa" stroke-width="1.6" marker-end="url(#arr)"/>
+        </svg>
+      </div>
+    </section>
+
+    <!-- COMPARATIVO -->
+    <section class="doc-section" id="comparativo">
+      <h2>Comparativo vs Wazuh, Elastic e Sentinel</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Recurso</th><th>CorpSIEM v4.3</th><th>Wazuh</th><th>Elastic Security</th><th>Sentinel</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Memória RSS (Indexer/Motor)</strong></td><td><strong>16–62 MB RSS</strong></td><td>2.5–4 GB+ (JVM)</td><td>4–16+ GB (JVM)</td><td>SaaS</td></tr>
+            <tr><td><strong>Throughput (Benchmark)</strong></td><td><strong>75.236 EPS</strong> (p50 9,1 ms)</td><td>GC pauses / maior latência</td><td>Cluster pesado</td><td>SaaS</td></tr>
+            <tr><td><strong>Regras Ativas</strong></td><td><strong>3.084</strong> (Sigma HQ + Wazuh + nativas)</td><td>3.000+ XML</td><td>1.000+ TOML/KQL</td><td>KQL Rules</td></tr>
+            <tr><td><strong>UEBA Comportamental</strong></td><td><strong>UEBA v2 Rust persistente</strong></td><td>Não nativo</td><td>Pago / ML JVM</td><td>Nativo</td></tr>
+            <tr><td><strong>Host Isolation</strong></td><td><strong>Nativa + guardrail DC01 + dead-man switch</strong></td><td>Script manual</td><td>Elastic Defend</td><td>Defender</td></tr>
+            <tr><td><strong>Live Forensics</strong></td><td><strong>Allowlist + cofre + 1 clique → Case</strong></td><td>Não nativa</td><td>Live Query</td><td>Live Response</td></tr>
+            <tr><td><strong>Compliance ao vivo</strong></td><td><strong>LGPD, ISO 27001, PCI, NIST, HIPAA, GDPR</strong></td><td>PCI/HIPAA/GDPR</td><td>Pago</td><td>Workbooks</td></tr>
+            <tr><td><strong>Auditoria Imutável</strong></td><td><strong>Hash-Chain SHA-256 + SBOM</strong></td><td>Padrão</td><td>Pago</td><td>Activity Log</td></tr>
+            <tr><td><strong>Instaladores &amp; GUI</strong></td><td><strong>.deb, .rpm, .pkg, .msi (HSM) + GUI</strong></td><td>Sem GUI</td><td>Fleet CLI</td><td>Cloud</td></tr>
+            <tr><td><strong>Documentação Offline</strong></td><td><strong>Site completo incluso (docs-site/)</strong></td><td>Online</td><td>Online</td><td>Learn</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- INICIO RAPIDO -->
+    <section class="doc-section" id="inicio-rapido">
+      <h2>Início Rápido</h2>
+      <h3>1. Subida em 1 comando (modo desenvolvimento/lab)</h3>
+      <p>O <code>CorpSOC.Web</code> inicia automaticamente o motor Rust via <code>RustEngineHostService</code>, cria o banco SQLite e sincroniza regras Wazuh com indicador visual.</p>
+      <div class="code-wrap"><button class="copy-btn">Copiar</button><pre><code>dotnet run --project src/CorpSOC.Web</code></pre></div>
+
+      <h3>2. Credenciais padrão do primeiro acesso</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Perfil (RBAC)</th><th>Usuário</th><th>Senha</th><th>Observação</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Admin</strong></td><td><code>admin</code></td><td><code>Admin@CorpSec2026!</code></td><td>Recomenda-se alterar no primeiro login</td></tr>
+            <tr><td><strong>Analista L2</strong></td><td><code>analista</code></td><td><code>Soc@2026!</code></td><td>Acesso a Regras, Cases, Isolamento e Forense</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>3. Stack Enterprise (Docker Compose)</h3>
+      <p>Sobe <code>postgres:16-alpine</code>, <code>corpsiem-engine</code>, <code>corpsiem-web</code>, <code>prometheus</code>, <code>nats</code> (JetStream) e <code>minio</code> (S3 cold storage).</p>
+      <div class="code-wrap"><button class="copy-btn">Copiar</button><pre><code>docker compose -f deploy/docker-compose.enterprise.yml up -d --build</code></pre></div>
+
+      <h3>4. Rodando testes automatizados</h3>
+      <div class="code-wrap"><button class="copy-btn">Copiar</button><pre><code>cargo test --release --manifest-path engine/Cargo.toml
+cargo test --release --manifest-path agent/Cargo.toml
+dotnet test tests/CorpSec.Tests/CorpSec.Tests.csproj -c Release</code></pre></div>
+    </section>
+
+    <!-- VARIAVEIS -->
+    <section class="doc-section" id="variaveis">
+      <h2>Variáveis de Ambiente do Motor Rust</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Variável</th><th>Padrão</th><th>Descrição</th></tr></thead>
+          <tbody>
+            <tr><td><code>CORPSIEM_BIND</code></td><td><code>127.0.0.1:9201</code></td><td>Endereço HTTP/HTTPS da API REST e SSE</td></tr>
+            <tr><td><code>CORPSIEM_SYSLOG_BIND</code></td><td><code>0.0.0.0:5514</code></td><td>Listener Syslog RFC 3164 / RFC 5424 (UDP/TCP)</td></tr>
+            <tr><td><code>CORPSIEM_DATA_DIR</code></td><td><code>./data</code></td><td>Índice Tantivy, API keys e <code>ueba-baselines.json</code></td></tr>
+            <tr><td><code>CORPSIEM_RULES_DIR</code></td><td><code>./rules</code></td><td>Regras YAML Sigma/Wazuh, IOCs e catálogos <code>cve-*.yml</code></td></tr>
+            <tr><td><code>CORPSIEM_API_KEY</code></td><td>(vazio)</td><td>Chave mestra <code>X-Api-Key</code> para ingestão e admin</td></tr>
+            <tr><td><code>CORPSIEM_COMMAND_SECRET</code></td><td>(vazio)</td><td>Segredo HMAC-SHA256 para assinar comandos de isolamento/forense</td></tr>
+            <tr><td><code>CORPSIEM_ENROLL_TOKEN</code></td><td>(vazio)</td><td>Token para auto-registro em <code>/api/v1/agents/enroll</code></td></tr>
+            <tr><td><code>CORPSIEM_CANARY_PERCENT</code></td><td><code>100</code></td><td>Percentual de canary rollout (<code>5 → 25 → 100</code>)</td></tr>
+            <tr><td><code>CORPSIEM_NATS_URL</code></td><td>(desativado)</td><td>Conecta worker TCP NATS JetStream para ingestão assíncrona</td></tr>
+            <tr><td><code>CORPSIEM_S3_ENDPOINT</code></td><td>(desativado)</td><td>Upload cold archive S3/MinIO via AWS SigV4 puro</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- MOTOR RUST -->
+    <section class="doc-section" id="motor-rust">
+      <h2>Motor Rust &amp; Busca Tantivy</h2>
+      <p>O motor em <code>engine/src/</code> é compilado nativamente sem Garbage Collector. Cada evento normalizado é indexado no Tantivy (mmap) e avaliado pelo detector O(1), IOC Matcher e UEBA v2.</p>
+      <div class="card-grid">
+        <div class="card"><h4><code>detection.rs</code></h4><p>Índice secundário O(1) por <code>(source, event_code)</code> que elevou o throughput de 4.373 para <strong>75.236 EPS</strong> com 3.084 regras.</p></div>
+        <div class="card"><h4><code>index.rs</code></h4><p>Full-text Tantivy com queries estilo Lucene, agregações temporais, retenção automática e busca sub-milissegundo.</p></div>
+        <div class="card"><h4><code>parsers.rs</code> &amp; <code>syslog.rs</code></h4><p>Normaliza Windows Event Log (4624/4625/4104/4769), Sysmon, <code>pfirewall.log</code>, IIS W3C, Nginx, Wazuh JSON e App Audit .NET.</p></div>
+        <div class="card"><h4><code>playbooks.rs</code></h4><p>SOAR automático em YAML com fila de aprovação humana e guardrail para hosts críticos.</p></div>
+        <div class="card"><h4><code>nats_worker.rs</code></h4><p>Consumidor TCP NATS zero-dependência para desacoplar picos de ingestão.</p></div>
+        <div class="card"><h4><code>cold_storage.rs</code></h4><p>Exportação e upload automático para S3/MinIO usando assinatura AWS SigV4 em Rust puro.</p></div>
+      </div>
+
+      <h3>Exemplos de busca Tantivy/Lucene</h3>
+      <div class="code-wrap"><button class="copy-btn">Copiar</button><pre><code>src_ip:192.168.10.99
+event_code:4625 AND outcome:failure
+mitre:T1059.001
+source:ueba
+source:fim AND wwwroot</code></pre></div>
+    </section>
+
+    <!-- UEBA -->
+    <section class="doc-section" id="ueba">
+      <h2>UEBA v2 — Detecção Comportamental Persistente</h2>
+      <p>Implementado em <code>engine/src/ueba.rs</code>, sem JVM nem ML externo. O motor aprende automaticamente o perfil de cada usuário a partir de autenticações bem-sucedidas (<code>category=authentication</code>, <code>outcome=success</code>) e persiste o baseline em <code>data/ueba-baselines.json</code> para sobreviver a reinicializações.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Rule ID</th><th>Severidade</th><th>MITRE</th><th>Condição de Disparo</th></tr></thead>
+          <tbody>
+            <tr><td><code>UEBA-NEW-HOST</code></td><td>8 (HIGH)</td><td><code>T1078</code></td><td>Login bem-sucedido em host inédito após baseline inicial</td></tr>
+            <tr><td><code>UEBA-SENSITIVE-HOST</code></td><td>9 (HIGH)</td><td><code>T1078</code></td><td>Primeiro acesso a host crítico (<code>DC0x</code>, <code>KDC</code>, <code>ADFS</code>, <code>PKI</code>)</td></tr>
+            <tr><td><code>UEBA-NEW-IP</code></td><td>7 (HIGH)</td><td><code>T1078</code></td><td>Login bem-sucedido a partir de IP de origem inédito</td></tr>
+            <tr><td><code>UEBA-UNUSUAL-HOUR</code></td><td>6 (MED)</td><td><code>T1078</code></td><td>Login fora da janela horária habitual (&gt; 2h circular, após ≥ 3 logins)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- REGRAS -->
+    <section class="doc-section" id="regras">
+      <h2>Regras YAML &amp; Sigma HQ</h2>
+      <p>O CorpSIEM vem pré-carregado com <strong>3.084 regras únicas (0 duplicadas)</strong>: 2.468 convertidas do <strong>Sigma HQ</strong>, 577 importadas do <strong>Wazuh v4.9.0</strong> e 39 nativas otimizadas.</p>
+      <div class="code-wrap"><button class="copy-btn">Copiar</button><pre><code>- id: CORP-AD-001
+  name: Password Spraying Detectado
+  severity: 9
+  source: winevent
+  event_code: "4625"
+  mitre: [T1110.003]
+  threshold:
+    count: 5
+    distinct: user
+    group_by: src_ip
+    window_secs: 120
+  description: Múltiplas falhas de logon para usuários distintos vindas do mesmo IP.</code></pre></div>
+    </section>
+
+    <!-- CVES -->
+    <section class="doc-section" id="cves">
+      <h2>CVEs &amp; Threat Intelligence</h2>
+      <p>O scanner offline carrega todos os arquivos <code>engine/rules/cve-*.yml</code> (deduplicados por CVE ID) e suporta <strong>hot-reload sem reiniciar o motor</strong> via <code>POST /api/v1/cves/reload</code> ou botão na interface.</p>
+      <div class="code-wrap"><button class="copy-btn">Copiar</button><pre><code># Atualizar catálogo CISA KEV + score EPSS (FIRST.org)
+python3 scripts/sync-nvd-kev.py --limit 2000 --with-epss --out-yaml engine/rules/cve-kev-live.yml
+
+# Enriquecer em lote com NVD REST API 2.0 + OSV.dev
+python3 scripts/sync-nvd-kev.py --skip-kev --with-nvd --nvd-keyword openssl --nvd-limit 50 --with-osv --out-yaml engine/rules/cve-osv-live.yml
+
+# Sincronizar indicadores STIX/TAXII 2.1 (MISP/OpenCTI)
+python3 scripts/sync-stix-taxii.py --help</code></pre></div>
+    </section>
+
+    <!-- AGENTE -->
+    <section class="doc-section" id="agente">
+      <h2>Agente Nativo (Windows &amp; Linux)</h2>
+      <p>Escrito em Rust (<code>agent/src/main.rs</code>), o agente envia telemetria com baixíssimo overhead:</p>
+      <div class="card-grid">
+        <div class="card"><h4>Coleta Windows com Checkpoint</h4><p>Usa <code>wevtutil</code> com cursor <code>EventRecordID</code> XPath por canal (<code>Security</code>, <code>System</code>, <code>Application</code>, <code>Sysmon</code>, <code>PowerShell</code>) — zero eventos duplicados ou perdidos.</p></div>
+        <div class="card"><h4>FIM SHA-256</h4><p>Monitora alterações, criações e exclusões de arquivos críticos e chaves de Registro.</p></div>
+        <div class="card"><h4>SCA &amp; Inventário</h4><p>Avalia controles CIS/Hardening e coleta pacotes (<code>dpkg-query</code> / Registry) + portas em escuta.</p></div>
+      </div>
+    </section>
+
+    <!-- ISOLAMENTO -->
+    <section class="doc-section" id="isolamento">
+      <h2>Host Isolation &amp; Live Forensics</h2>
+      <div class="callout warn"><strong>Guardrail DC01:</strong> Isolar um Domain Controller exige confirmação explícita (<code>confirm_critical_host=true</code>) para evitar indisponibilidade de AD/DNS.</div>
+      <p>Quando uma ameaça é detectada, o analista pode <strong>isolar o host</strong> (<code>iptables</code> / <code>netsh</code>), mantendo apenas o canal do agente ativo — com suporte a <strong>dead-man switch</strong> (TTL automático caso o host perca contato).</p>
+      <p>Ações forenses permitidas por allowlist (assinadas via <strong>HMAC-SHA256</strong>): <code>collect_processes</code>, <code>collect_connections</code>, <code>collect_persistence</code>, <code>hash_file</code>, <code>quarantine_file</code> (cofre) e <code>kill_process</code>. Qualquer coleta concluída pode virar um <strong>Case em 1 clique</strong>.</p>
+    </section>
+
+    <!-- INSTALADORES -->
+    <section class="doc-section" id="instaladores">
+      <h2>Instaladores &amp; App Desktop Configurator</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Plataforma</th><th>Formato</th><th>Caminho / Script</th></tr></thead>
+          <tbody>
+            <tr><td>Debian / Ubuntu / Kali</td><td><code>.deb</code></td><td><code>packaging/build-deb.sh</code></td></tr>
+            <tr><td>RHEL / Rocky / Oracle</td><td><code>.rpm</code></td><td><code>packaging/rpm/corpsiem-agent.spec</code></td></tr>
+            <tr><td>macOS</td><td><code>.pkg</code></td><td><code>packaging/macos/build-pkg.sh</code></td></tr>
+            <tr><td>Windows</td><td><code>.msi</code> (WiX v4)</td><td><code>packaging/windows/Build-SignedMsi.ps1</code> (PFX / Azure Key Vault HSM / <code>-SelfSignedLab</code>)</td></tr>
+            <tr><td>Desktop GUI (Win/Linux)</td><td>Python Tkinter</td><td><code>tools/agent-configurator/corpsiem_agent_gui.py</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- CONSOLE -->
+    <section class="doc-section" id="console">
+      <h2>Console Web CorpSOC.Web (.NET 10)</h2>
+      <p>Interface 100% self-contained (zero CDN) com <strong>9 abas</strong> no Dashboard principal e páginas dedicadas:</p>
+      <div class="card-grid">
+        <div class="card"><h4>SIEM &amp; Kill-Chain</h4><p>Busca Tantivy, quick-hunts, incidentes multi-estágio com Risk Score 0–100 e modal de Diagnóstico.</p></div>
+        <div class="card"><h4>UEBA Lite / v2</h4><p>KPIs comportamentais, avatares por usuário, hosts/IPs/horários aprendidos e alertas <code>T1078</code>.</p></div>
+        <div class="card"><h4>Agentes &amp; Forense</h4><p>Barras de CPU/RAM, status online/stale/isolado, botões Isolar/Liberar e Live Response.</p></div>
+        <div class="card"><h4>CVEs &amp; Portas</h4><p>Contador do catálogo offline, botão Hot-Reload, filtro instantâneo e portas em escuta.</p></div>
+        <div class="card"><h4>Cases &amp; SLA</h4><p>Criação com SLA automático, timeline vertical de auditoria, avatares e notas de evidência.</p></div>
+        <div class="card"><h4>Relatórios &amp; Compliance</h4><p>Medidor visual de score para 6 frameworks + exportação CSV e impressão PDF.</p></div>
+      </div>
+    </section>
+
+    <!-- COMPLIANCE -->
+    <section class="doc-section" id="compliance">
+      <h2>Compliance, Auditoria SHA-256 &amp; SSO</h2>
+      <ul>
+        <li><strong>Frameworks ao vivo:</strong> <code>LGPD</code>, <code>ISO 27001</code>, <code>PCI-DSS 4.0</code>, <code>NIST CSF</code>, <code>HIPAA</code> e <code>GDPR</code> com evidências reais e exportação CSV.</li>
+        <li><strong>Auditoria imutável (WORM/Hash-Chain):</strong> cada entrada encadeia SHA-256 com a anterior; verificável em 1 clique em <strong>Auditoria</strong> ou <code>GET /api/siem/audit/verify</code>.</li>
+        <li><strong>Identidade corporativa:</strong> Local PBKDF2 + <strong>TOTP MFA</strong> (RFC 6238), <strong>LDAP/LDAPS real</strong>, <strong>OIDC SSO</strong> e <strong>SAML 2.0 SP</strong> (<code>/Account/Saml/Metadata</code>, <code>/Login</code>, <code>/Acs</code>).</li>
+      </ul>
+    </section>
+
+    <!-- API -->
+    <section class="doc-section" id="api">
+      <h2>Referência da API REST (Motor Rust)</h2>
+      <div class="filter-bar">
+        <input id="apiSearch" type="search" placeholder="Filtrar endpoints..." />
+        <button class="btn btn-active" data-method="ALL">ALL</button>
+        <button class="btn" data-method="GET">GET</button>
+        <button class="btn" data-method="POST">POST</button>
+        <button class="btn" data-method="DELETE">DELETE</button>
+      </div>
+      <div class="table-wrap">
+        <table id="apiTable">
+          <thead><tr><th>Método</th><th>Endpoint</th><th>Auth</th><th>Descrição</th></tr></thead>
+          <tbody>
+            <tr data-m="GET"><td><span class="method m-get">GET</span></td><td><code>/health</code></td><td>Público</td><td>Status básico, versão, docs indexados, agentes online</td></tr>
+            <tr data-m="GET"><td><span class="method m-get">GET</span></td><td><code>/metrics</code></td><td>Público</td><td>Métricas Prometheus (<code>corpsiem_active_rules</code>, <code>corpsiem_cve_catalog_total</code>)</td></tr>
+            <tr data-m="POST"><td><span class="method m-post">POST</span></td><td><code>/api/v1/ingest</code></td><td>API Key</td><td>Ingestão em lote (Syslog, WinEvent, pfirewall, IIS, App Audit)</td></tr>
+            <tr data-m="GET"><td><span class="method m-get">GET</span></td><td><code>/api/v1/search</code></td><td>API Key</td><td>Busca Tantivy/Lucene com janela temporal e filtros</td></tr>
+            <tr data-m="GET"><td><span class="method m-get">GET</span></td><td><code>/api/v1/alerts</code></td><td>API Key</td><td>Consulta alertas gerados na janela selecionada</td></tr>
+            <tr data-m="GET"><td><span class="method m-get">GET</span></td><td><code>/api/v1/stream</code></td><td>API Key</td><td>Stream SSE em tempo real de alertas</td></tr>
+            <tr data-m="GET"><td><span class="method m-get">GET</span></td><td><code>/api/v1/stats</code></td><td>API Key</td><td>Agregações (timeline, MITRE, top IPs/hosts/usuários)</td></tr>
+            <tr data-m="GET"><td><span class="method m-get">GET</span></td><td><code>/api/v1/rules</code></td><td>Público</td><td>Lista regras YAML carregadas</td></tr>
+            <tr data-m="POST"><td><span class="method m-post">POST</span></td><td><code>/api/v1/rules/reload</code></td><td>API Key</td><td>Hot-reload das regras YAML e IOCs</td></tr>
+            <tr data-m="POST"><td><span class="method m-post">POST</span></td><td><code>/api/v1/cves/reload</code></td><td>API Key</td><td>Hot-reload de todos os catálogos <code>cve-*.yml</code></td></tr>
+            <tr data-m="GET"><td><span class="method m-get">GET</span></td><td><code>/api/v1/ueba/baselines</code></td><td>API Key</td><td>Perfis UEBA v2 aprendidos (hosts, IPs, horas, anomalias)</td></tr>
+            <tr data-m="GET"><td><span class="method m-get">GET</span></td><td><code>/api/v1/diagnostics</code></td><td>API Key</td><td>Snapshot enterprise de saúde, CVEs, UEBA e hosts isolados</td></tr>
+            <tr data-m="POST"><td><span class="method m-post">POST</span></td><td><code>/api/v1/isolation</code></td><td>API Key</td><td>Isolar ou liberar host (guardrail <code>DC01</code> + TTL dead-man switch)</td></tr>
+            <tr data-m="POST"><td><span class="method m-post">POST</span></td><td><code>/api/v1/forensics</code></td><td>API Key</td><td>Enfileirar tarefa forense allowlistada no agente</td></tr>
+            <tr data-m="POST"><td><span class="method m-post">POST</span></td><td><code>/api/v1/cloud/ingest</code></td><td>API Key</td><td>Ingestão Cloud (<code>?provider=cloudtrail|entra|workspace</code>)</td></tr>
+            <tr data-m="POST"><td><span class="method m-post">POST</span></td><td><code>/api/v1/archive/export</code></td><td>API Key</td><td>Exporta arquivo frio NDJSON (e upload S3 se configurado)</td></tr>
+            <tr data-m="GET"><td><span class="method m-get">GET</span></td><td><code>/api/v1/suppressions</code></td><td>API Key</td><td>Lista supressões (tuning) de alertas</td></tr>
+            <tr data-m="DELETE"><td><span class="method m-delete">DELETE</span></td><td><code>/api/v1/suppressions/{id}</code></td><td>API Key</td><td>Remove regra de supressão por ID</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="code-wrap"><button class="copy-btn">Copiar</button><pre><code>curl -s http://127.0.0.1:9201/api/v1/diagnostics -H "X-Api-Key: SUA_CHAVE" | jq .
+curl -s -X POST http://127.0.0.1:9201/api/v1/cves/reload -H "X-Api-Key: SUA_CHAVE"</code></pre></div>
+    </section>
+
+    <!-- TROUBLESHOOTING -->
+    <section class="doc-section" id="troubleshooting">
+      <h2>Troubleshooting &amp; Boas Práticas</h2>
+      <div class="card-grid">
+        <div class="card"><h4>Motor Rust offline no Dashboard</h4><p>Confirme se <code>corpsiem-engine</code> está escutando em <code>127.0.0.1:9201</code> ou suba tudo com <code>dotnet run --project src/CorpSOC.Web</code>.</p></div>
+        <div class="card"><h4>Erro 401 no agente</h4><p>A variável <code>CORPSIEM_API_KEY</code> tem precedência sobre o arquivo de configuração; valide se corresponde à chave ativa no console.</p></div>
+        <div class="card"><h4>Isolamento do Cyber Range</h4><p>Mantenha aplicações intencionalmente vulneráveis apenas na rede host-only (<code>vboxnet0</code>), preservando <code>DC01</code>, GPOs e compartilhamentos.</p></div>
+      </div>
+    </section>
+
+    <footer style="border-top:1px solid var(--border);padding-top:18px;color:var(--muted);font-size:12.5px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+      <span>CorpSec Cyber Range &middot; CorpSIEM v4.3 Documentation Site</span>
+      <span>100% offline-ready &middot; Zero dependências externas</span>
+    </footer>
+  </main>
+</div>
+
+<script>
+(() => {
+  // Theme toggle
+  const btnTheme = document.getElementById('btnTheme');
+  if (localStorage.getItem('corpsiem_docs_theme') === 'light') document.body.classList.add('light');
+  btnTheme?.addEventListener('click', () => {
+    document.body.classList.toggle('light');
+    localStorage.setItem('corpsiem_docs_theme', document.body.classList.contains('light') ? 'light' : 'dark');
+  });
+
+  // Mobile menu
+  document.getElementById('btnMobileMenu')?.addEventListener('click', () => {
+    document.getElementById('sidebar')?.classList.toggle('open');
+  });
+  document.querySelectorAll('#sidebarNav a').forEach(a => {
+    a.addEventListener('click', () => document.getElementById('sidebar')?.classList.remove('open'));
+  });
+
+  // Copy buttons
+  document.querySelectorAll('.copy-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const code = btn.parentElement.querySelector('pre')?.textContent || '';
+      navigator.clipboard?.writeText(code.trim()).then(() => {
+        const old = btn.textContent;
+        btn.textContent = 'Copiado!';
+        setTimeout(() => btn.textContent = old, 1600);
+      });
+    });
+  });
+
+  // Docs search
+  const docSearch = document.getElementById('docSearch');
+  docSearch?.addEventListener('input', () => {
+    const q = docSearch.value.trim().toLowerCase();
+    document.querySelectorAll('section.doc-section').forEach(sec => {
+      sec.classList.toggle('hidden', q !== '' && !sec.textContent.toLowerCase().includes(q));
+    });
+  });
+
+  // API table filter
+  let activeMethod = 'ALL';
+  const apiSearch = document.getElementById('apiSearch');
+  function filterApi() {
+    const q = (apiSearch?.value || '').trim().toLowerCase();
+    document.querySelectorAll('#apiTable tbody tr').forEach(tr => {
+      const m = tr.getAttribute('data-m');
+      const okMethod = activeMethod === 'ALL' || m === activeMethod;
+      const okText = !q || tr.textContent.toLowerCase().includes(q);
+      tr.style.display = (okMethod && okText) ? '' : 'none';
+    });
+  }
+  apiSearch?.addEventListener('input', filterApi);
+  document.querySelectorAll('[data-method]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeMethod = btn.getAttribute('data-method');
+      document.querySelectorAll('[data-method]').forEach(b => b.classList.toggle('btn-active', b === btn));
+      filterApi();
+    });
+  });
+
+  // Active nav highlight on scroll
+  const links = Array.from(document.querySelectorAll('#sidebarNav a'));
+  window.addEventListener('scroll', () => {
+    const y = window.scrollY + 120;
+    let current = '#visao-geral';
+    document.querySelectorAll('[id]').forEach(el => {
+      if ((el.classList.contains('doc-section') || el.id === 'visao-geral') && el.offsetTop <= y) {
+        current = '#' + el.id;
+      }
+    });
+    links.forEach(a => a.classList.toggle('active', a.getAttribute('href') === current));
+  }, { passive: true });
+})();
+</script>
+</body>
+</html>

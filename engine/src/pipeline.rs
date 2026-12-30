@@ -98,7 +98,7 @@ impl Pipeline {
             store,
             xdr,
             playbooks,
-            ueba: crate::ueba::UebaEngine::new(),
+            ueba: crate::ueba::UebaEngine::with_persistence(data_dir.join("ueba-baselines.json")),
             detector: Mutex::new(detector),
             ioc: Mutex::new(ioc),
             rules_dir,
