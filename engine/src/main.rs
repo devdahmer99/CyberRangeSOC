@@ -2,11 +2,13 @@
 //! (Tantivy + Axum/Rustls HTTPS + Sigma Importer + IOC + Syslog + SSE + SOAR Playbooks + FIM/SCA/CVE/Kill-Chain).
 
 mod api;
+mod cold_storage;
 mod config;
 mod detection;
 mod event;
 mod index;
 mod ioc;
+mod nats_worker;
 mod parsers;
 mod pipeline;
 mod playbooks;
@@ -121,6 +123,8 @@ async fn main() -> Result<()> {
     }
 
     tailer::spawn_tailers(Arc::clone(&pipeline), cfg.data_dir.clone(), cfg.tail.clone());
+    nats_worker::spawn_nats_worker(Arc::clone(&pipeline));
+    cold_storage::spawn_cold_archive_worker(Arc::clone(&pipeline), cfg.data_dir.clone());
 
     if let Some(syslog_addr) = cfg.syslog_bind.clone() {
         syslog::spawn_syslog_listeners(Arc::clone(&pipeline), syslog_addr);

@@ -28,8 +28,10 @@ builder.Services.AddDbContext<CorpSocDbContext>(opts =>
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<IPasswordHasher<AppUser>, PasswordHasher<AppUser>>();
 builder.Services.AddSingleton<LdapAuthService>();
+builder.Services.AddSingleton<SamlAuthService>();
 builder.Services.AddSingleton<NotificationService>();
 builder.Services.AddScoped<ComplianceService>();
+builder.Services.AddHostedService<CloudPollerService>();
 var authBuilder = builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(opts =>
     {
@@ -329,6 +331,77 @@ app.MapGet("/api/siem/compliance/export-csv", async (
         sb.AppendLine($"{r.Framework},{r.TenantId},{c.Id},{c.Status},\"{c.Title.Replace('"', '\'')}\",\"{c.Evidence.Replace('"', '\'')}\"");
     return Results.File(Encoding.UTF8.GetBytes(sb.ToString()), "text/csv; charset=utf-8", $"corpsiem-compliance-{r.Framework.ToLowerInvariant()}.csv");
 }).RequireAuthorization(new AuthorizeAttribute { Roles = AppRoles.CanViewAudit });
+
+app.MapGet("/Account/Saml/Metadata", (SamlAuthService saml, HttpRequest req) =>
+{
+    var acsUrl = $"{req.Scheme}://{req.Host}/Account/Saml/Acs";
+    return Results.Content(saml.BuildSpMetadataXml(acsUrl), "application/xml", Encoding.UTF8);
+}).AllowAnonymous();
+
+app.MapGet("/Account/Saml/Login", (SamlAuthService saml, HttpRequest req) =>
+{
+    if (!saml.IsEnabled)
+        return Results.BadRequest(new { error = "SAML 2.0 desabilitado (defina Saml:Enabled=true)." });
+    var acsUrl = $"{req.Scheme}://{req.Host}/Account/Saml/Acs";
+    var url = saml.BuildLoginRedirectUrl(acsUrl);
+    return url is null ? Results.BadRequest(new { error = "Saml:IdpSsoUrl não configurado." }) : Results.Redirect(url);
+}).AllowAnonymous();
+
+app.MapPost("/Account/Saml/Acs", async (
+    SamlAuthService saml,
+    CorpSocDbContext db,
+    AuditTrailService audit,
+    HttpContext http,
+    CancellationToken ct) =>
+{
+    if (!saml.IsEnabled)
+        return Results.BadRequest(new { error = "SAML 2.0 desabilitado." });
+    var form = await http.Request.ReadFormAsync(ct);
+    var samlResp = form["SAMLResponse"].ToString();
+    var parsed = saml.ParseAssertion(samlResp);
+    if (!parsed.Valid || string.IsNullOrWhiteSpace(parsed.NameId))
+    {
+        await audit.LogAsync("anonymous", "auth.saml_failed", "saml", "Denied", parsed.Error ?? "Asserção inválida.");
+        return Results.Unauthorized();
+    }
+
+    var uname = parsed.NameId.Split('@')[0].ToLowerInvariant();
+    var user = await db.Users.FirstOrDefaultAsync(u => u.Username.ToLower() == uname, ct);
+    if (user is null)
+    {
+        user = new AppUser
+        {
+            Username = uname,
+            DisplayName = parsed.DisplayName ?? uname,
+            Email = parsed.Email ?? string.Empty,
+            Role = parsed.Role,
+            PasswordHash = "SAML_MANAGED",
+            IsActive = true,
+            IsDomainAccount = true
+        };
+        db.Users.Add(user);
+    }
+    else
+    {
+        user.Role = parsed.Role;
+        user.LastLoginAt = DateTimeOffset.UtcNow;
+    }
+    await db.SaveChangesAsync(ct);
+
+    var claims = new List<System.Security.Claims.Claim>
+    {
+        new(System.Security.Claims.ClaimTypes.NameIdentifier, user.Id.ToString()),
+        new(System.Security.Claims.ClaimTypes.Name, user.Username),
+        new("display_name", user.DisplayName),
+        new(System.Security.Claims.ClaimTypes.Email, user.Email),
+        new(System.Security.Claims.ClaimTypes.Role, user.Role)
+    };
+    var identity = new System.Security.Claims.ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+    await Microsoft.AspNetCore.Authentication.AuthenticationHttpContextExtensions.SignInAsync(
+        http, CookieAuthenticationDefaults.AuthenticationScheme, new System.Security.Claims.ClaimsPrincipal(identity));
+    await audit.LogAsync(user.Username, "auth.saml_login", "saml", "Success", $"Login SAML 2.0 OK -> {user.Role}");
+    return Results.Redirect("/");
+}).AllowAnonymous();
 
 app.MapPost("/api/siem/demo-seed", async (
     SiemEngineClient siem,

@@ -13,9 +13,14 @@
     .\Build-SignedMsi.ps1 -SelfSignedLab -Version 0.3.0
 #>
 param(
-    [string]$Version = "0.3.0",
+    [string]$Version = "0.4.0",
     [string]$CertPfx = "",
     [string]$CertPassword = "",
+    [string]$AzureKeyVaultUri = "",
+    [string]$KeyVaultCertName = "",
+    [string]$KeyVaultTenantId = "",
+    [string]$KeyVaultClientId = "",
+    [string]$KeyVaultClientSecret = "",
     [string]$TimestampUrl = "http://timestamp.digicert.com",
     [switch]$SelfSignedLab
 )
@@ -77,7 +82,28 @@ if ($SelfSignedLab -and -not $CertPfx) {
     Write-Host "Importe corpsiem-lab-codesign.cer em 'Autoridades de Certificacao Raiz Confiaveis' nas maquinas do dominio (GPO)." -ForegroundColor Yellow
 }
 
-if ($CertPfx -and (Test-Path $CertPfx)) {
+if ($AzureKeyVaultUri -and $KeyVaultCertName) {
+    if (-not (Get-Command AzureSignTool -ErrorAction SilentlyContinue)) {
+        Write-Host "Instalando AzureSignTool (dotnet tool) para assinatura EV / Cloud HSM..." -ForegroundColor Cyan
+        dotnet tool install --global AzureSignTool
+    }
+    Write-Host "Assinando $MsiPath via Cloud HSM / Azure Key Vault ($KeyVaultCertName)..." -ForegroundColor Green
+    $azArgs = @(
+        "sign",
+        "-kvu", $AzureKeyVaultUri,
+        "-kvc", $KeyVaultCertName,
+        "-tr", $TimestampUrl,
+        "-td", "sha256",
+        "-fd", "sha256",
+        "-d", "CorpSIEM Agent Installer"
+    )
+    if ($KeyVaultTenantId)     { $azArgs += @("-kvt", $KeyVaultTenantId) }
+    if ($KeyVaultClientId)     { $azArgs += @("-kvi", $KeyVaultClientId) }
+    if ($KeyVaultClientSecret) { $azArgs += @("-kvs", $KeyVaultClientSecret) }
+    $azArgs += $MsiPath
+    AzureSignTool @azArgs
+    if ($LASTEXITCODE -ne 0) { throw "Falha ao assinar via Azure Key Vault (exit=$LASTEXITCODE)" }
+} elseif ($CertPfx -and (Test-Path $CertPfx)) {
     if (-not $SignTool) {
         Write-Warning "signtool.exe nao encontrado (instale Windows SDK). MSI gerado SEM assinatura: $MsiPath"
     } else {
