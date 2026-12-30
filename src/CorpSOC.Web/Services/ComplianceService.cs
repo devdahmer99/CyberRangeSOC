@@ -51,7 +51,7 @@ public sealed class ComplianceService(
         try
         {
             var ov = await siem.GetOverviewAsync(null, null, null, null, null, 60, 1);
-            engineHealth = ov is not null;
+            engineHealth = ov?.EngineOnline == true;
         }
         catch
         {

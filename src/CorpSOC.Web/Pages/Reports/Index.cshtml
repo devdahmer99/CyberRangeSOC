@@ -61,3 +61,53 @@
         </div>
     </section>
 }
+
+<section class="card panel">
+    <div class="panel-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <h2>Compliance ao Vivo (LGPD / ISO 27001 / PCI-DSS 4.0 / NIST CSF)</h2>
+        <div style="display:flex;gap:8px;align-items:center;" class="no-print">
+            <select id="fwSelect">
+                <option value="lgpd">LGPD</option>
+                <option value="iso27001">ISO 27001</option>
+                <option value="pci">PCI-DSS 4.0</option>
+                <option value="nist">NIST CSF</option>
+            </select>
+            <button id="btnLoadCompliance" type="button" class="btn btn-primary btn-sm">Avaliar agora</button>
+        </div>
+    </div>
+    <div id="complianceSummary" class="panel-hint" style="margin-bottom:8px;">Clique em "Avaliar agora" para gerar as evidências vivas do framework selecionado.</div>
+    <div class="table-wrap">
+        <table class="events-table">
+            <thead>
+                <tr><th>Controle</th><th>Requisito</th><th>Status</th><th>Evidência</th></tr>
+            </thead>
+            <tbody id="complianceBody">
+                <tr><td colspan="4" class="empty">Nenhuma avaliação executada ainda.</td></tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<script>
+document.getElementById('btnLoadCompliance')?.addEventListener('click', async () => {
+    const fw = document.getElementById('fwSelect').value;
+    const sum = document.getElementById('complianceSummary');
+    const body = document.getElementById('complianceBody');
+    sum.textContent = 'Gerando relatório de conformidade...';
+    try {
+        const res = await fetch(`/api/siem/compliance/report?framework=${encodeURIComponent(fw)}`, { cache: 'no-store' });
+        if (!res.ok) {
+            sum.textContent = `Acesso negado ou erro HTTP ${res.status} (requer perfil Admin/Auditor).`;
+            return;
+        }
+        const d = await res.json();
+        sum.innerHTML = `Framework: <strong>${d.framework}</strong> &middot; Score: <strong>${d.scorePercent}%</strong> (${d.passedControls}/${d.totalControls} controles em PASS)`;
+        body.innerHTML = (d.controls || []).map(c => {
+            const cls = c.status === 'PASS' ? 'badge-real' : (c.status === 'WARN' ? 'badge-sim' : 'badge-err');
+            return `<tr><td><code>${c.id}</code></td><td>${c.title}</td><td><span class="badge ${cls}">${c.status}</span></td><td class="msg-cell">${c.evidence}</td></tr>`;
+        }).join('');
+    } catch (e) {
+        sum.textContent = 'Erro ao carregar compliance: ' + e.message;
+    }
+});
+</script>

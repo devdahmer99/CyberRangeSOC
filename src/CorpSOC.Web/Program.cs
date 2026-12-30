@@ -28,6 +28,7 @@ builder.Services.AddDbContext<CorpSocDbContext>(opts =>
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<IPasswordHasher<AppUser>, PasswordHasher<AppUser>>();
 builder.Services.AddSingleton<LdapAuthService>();
+builder.Services.AddSingleton<NotificationService>();
 builder.Services.AddScoped<ComplianceService>();
 var authBuilder = builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(opts =>
@@ -268,6 +269,7 @@ app.MapPost("/api/siem/forensics", async (
 app.MapPost("/api/siem/forensics/to-case", async (
     CorpSocDbContext db,
     AuditTrailService audit,
+    NotificationService notify,
     HttpContext http,
     System.Text.Json.JsonElement payload,
     CancellationToken ct) =>
@@ -298,6 +300,7 @@ app.MapPost("/api/siem/forensics/to-case", async (
     db.Cases.Add(c);
     await db.SaveChangesAsync(ct);
     await audit.LogAsync(user, "case.create_from_forensics", caseNum, "Success", $"Host {host} / {taskId}");
+    await notify.NotifyIncidentAsync(c.CaseNumber, c.Title, c.Severity, host, ct);
     return Results.Ok(new { id = c.Id, caseNumber = c.CaseNumber });
 }).RequireAuthorization(new AuthorizeAttribute { Roles = AppRoles.CanManageCases });
 

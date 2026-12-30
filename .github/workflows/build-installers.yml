@@ -52,3 +52,24 @@ jobs:
         with:
           name: corpsiem-agent-windows-msi
           path: dist/*.msi
+
+  build-linux-rpm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install rpmbuild
+        run: sudo apt-get update && sudo apt-get install -y rpm
+      - name: Build .rpm package
+        run: |
+          cargo build --release --manifest-path agent/Cargo.toml
+          mkdir -p ~/rpmbuild/{BUILD,RPMS,SOURCES,SPECS,SRPMS}
+          cp agent/target/release/corpsiem-agent ~/rpmbuild/SOURCES/
+          cp tools/agent-configurator/corpsiem_agent_gui.py ~/rpmbuild/SOURCES/
+          cp deploy/agent.config.example.json ~/rpmbuild/SOURCES/
+          rpmbuild -bb packaging/rpm/corpsiem-agent.spec
+          mkdir -p dist && cp ~/rpmbuild/RPMS/x86_64/*.rpm dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: corpsiem-agent-linux-rpm
+          path: dist/*.rpm

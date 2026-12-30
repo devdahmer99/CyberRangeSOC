@@ -5,19 +5,24 @@
 }
 
 <section class="card panel">
-    <div class="panel-header">
-        <h2>Trilha de Auditoria da Plataforma (SQLite)</h2>
-        <span class="panel-hint">Últimos @Model.Logs.Count registros administrativos e de autenticação</span>
+    <div class="panel-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <div>
+            <h2>Trilha de Auditoria da Plataforma (Imutável — Hash-Chain SHA-256)</h2>
+            <span class="panel-hint">Últimos @Model.Logs.Count registros administrativos e de autenticação</span>
+        </div>
+        <button id="btnVerifyChain" type="button" class="btn btn-primary btn-sm">Verificar Integridade (SHA-256)</button>
     </div>
+    <div id="chainStatus" class="panel-hint" style="margin-bottom:10px;"></div>
     <div class="table-wrap">
         <table class="events-table">
             <thead>
-                <tr><th>Data/Hora</th><th>Usuário</th><th>Ação</th><th>Alvo</th><th>Resultado</th><th>IP</th><th>Detalhes</th></tr>
+                <tr><th>Data/Hora</th><th>Usuário</th><th>Ação</th><th>Alvo</th><th>Resultado</th><th>IP</th><th>Hash (início)</th><th>Detalhes</th></tr>
             </thead>
             <tbody>
                 @foreach (var log in Model.Logs)
                 {
                     var pill = log.Outcome == "Success" ? "pill-allow" : "pill-drop";
+                    var h = string.IsNullOrEmpty(log.EntryHash) ? "-" : log.EntryHash[..Math.Min(12, log.EntryHash.Length)];
                     <tr>
                         <td>@log.Timestamp.LocalDateTime.ToString("dd/MM/yyyy HH:mm:ss")</td>
                         <td><strong>@log.Actor</strong></td>
@@ -25,6 +30,7 @@
                         <td>@log.Target</td>
                         <td><span class="@pill">@log.Outcome</span></td>
                         <td>@(log.IpAddress ?? "-")</td>
+                        <td><code>@h</code></td>
                         <td class="msg-cell">@log.Details</td>
                     </tr>
                 }
@@ -32,3 +38,19 @@
         </table>
     </div>
 </section>
+
+<script>
+document.getElementById('btnVerifyChain')?.addEventListener('click', async () => {
+    const el = document.getElementById('chainStatus');
+    el.textContent = 'Verificando cadeia SHA-256...';
+    try {
+        const res = await fetch('/api/siem/audit/verify', { cache: 'no-store' });
+        const d = await res.json();
+        el.innerHTML = d.valid
+            ? `<span class="badge badge-real">ÍNTEGRA</span> ${d.message}`
+            : `<span class="badge badge-err">ADULTERAÇÃO DETECTADA</span> ${d.message}`;
+    } catch (e) {
+        el.textContent = 'Erro ao verificar cadeia: ' + e.message;
+    }
+});
+</script>
